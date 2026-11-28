@@ -13,31 +13,17 @@ import {
 import { useToast } from "../ui/Toast";
 import { Button } from "../ui/Button";
 import { Skeleton } from "../ui/Skeleton";
-import {
-  ClassroomPresetToggle,
-  SCENARIO_A,
-} from "./ClassroomPresetToggle";
-import { ConstraintsBadges } from "./ConstraintsBadges";
+import { NOISE_LABELS, RESOURCE_LABELS } from "../../lib/labels";
+import { RoomLimits } from "./RoomLimits";
+import { DEFAULT_ROOM_ID, RoomPicker } from "./RoomPicker";
 import type {
   ClassroomContext,
   ClassroomResource,
   NoiseLevel,
 } from "../../types/domain";
 
-const RESOURCE_OPTIONS: Array<{ value: ClassroomResource; label: string }> = [
-  { value: "whiteboard", label: "Quadro branco" },
-  { value: "printed_handouts", label: "Material impresso" },
-  { value: "projector", label: "Projetor" },
-  { value: "internet", label: "Internet" },
-  { value: "individual_tablets", label: "Tablets individuais" },
-  { value: "audio_system", label: "Caixa de som" },
-];
-
-const NOISE_OPTIONS: Array<{ value: NoiseLevel; label: string }> = [
-  { value: "low", label: "Baixo" },
-  { value: "moderate", label: "Moderado" },
-  { value: "high", label: "Alto" },
-];
+const RESOURCE_OPTIONS = Object.keys(RESOURCE_LABELS) as ClassroomResource[];
+const NOISE_OPTIONS = Object.keys(NOISE_LABELS) as NoiseLevel[];
 
 function editable(room: ClassroomContext) {
   return {
@@ -51,17 +37,20 @@ function editable(room: ClassroomContext) {
 
 function messageOf(error: unknown): string {
   if (error instanceof ApiRequestError) return error.message;
-  return "Não foi possível falar com a API local.";
+  return "O Simulador não respondeu. Tente de novo em instantes.";
 }
 
 export function ContextConfigurator({
   classroomId,
   onSelect,
   onFingerprint,
+  onLoaded,
 }: {
   classroomId: string | null;
   onSelect: (id: string, fingerprint?: string | null) => void;
   onFingerprint: (fingerprint: string | null) => void;
+  /** Avisa a página sobre a sala carregada, para a frase de preparação. */
+  onLoaded?: (response: ClassroomConstraintsResponse | null) => void;
 }) {
   const { push } = useToast();
   const [classrooms, setClassrooms] = useState<ClassroomContext[]>([]);
@@ -95,7 +84,7 @@ export function ContextConfigurator({
     if (!classroomId) {
       if (classrooms.length) {
         const preferred =
-          classrooms.find((room) => room.id === SCENARIO_A) ?? classrooms[0];
+          classrooms.find((room) => room.id === DEFAULT_ROOM_ID) ?? classrooms[0];
         onSelect(preferred.id);
       }
       return;
@@ -123,6 +112,10 @@ export function ContextConfigurator({
     };
   }, [classroomId, classrooms, onFingerprint, onSelect, attempt]);
 
+  useEffect(() => {
+    onLoaded?.(constraints);
+  }, [constraints, onLoaded]);
+
   const dirty = useMemo(() => {
     if (!constraints || !draft) return false;
     return (
@@ -146,7 +139,7 @@ export function ContextConfigurator({
       setDraft(editable(response.classroom));
       onSelect(response.classroom.id, response.constraint_fingerprint);
       onFingerprint(response.constraint_fingerprint);
-      push("Restrições da sala atualizadas.", "success");
+      push("Ajustes da sala salvos.", "success");
     } catch (cause) {
       setError(messageOf(cause));
       push(messageOf(cause), "danger");
@@ -171,14 +164,14 @@ export function ContextConfigurator({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {loadingList ? (
         <div className="grid gap-3 md:grid-cols-2" aria-busy="true">
-          <Skeleton className="h-32" />
-          <Skeleton className="h-32" />
+          <Skeleton className="h-24" />
+          <Skeleton className="h-24" />
         </div>
-      ) : (
-        <ClassroomPresetToggle
+      ) : error && !classrooms.length ? null : (
+        <RoomPicker
           classrooms={classrooms}
           selectedId={classroomId}
           onSelect={(id) => onSelect(id)}
@@ -189,7 +182,7 @@ export function ContextConfigurator({
       {error ? (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900"
+          className="notice notice-error flex flex-wrap items-center justify-between gap-3"
         >
           <span>{error}</span>
           <Button
@@ -201,45 +194,38 @@ export function ContextConfigurator({
             }}
             icon={<RefreshCw aria-hidden="true" className="h-4 w-4" />}
           >
-            Tentar novamente
+            Tentar de novo
           </Button>
         </div>
       ) : null}
 
       {loadingConstraints && !constraints ? (
         <div className="space-y-2" aria-busy="true">
-          <Skeleton className="h-8 w-64 rounded-badge" />
-          <Skeleton className="h-8 w-full max-w-xl rounded-badge" />
+          <Skeleton className="h-6 w-64" />
+          <Skeleton className="h-6 w-full max-w-xl" />
         </div>
       ) : null}
 
       {constraints ? (
-        <div className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
+        <div className="grid gap-8 lg:grid-cols-[1.2fr_0.8fr]">
           <form
-            className="surface space-y-4"
+            className="space-y-5"
             onSubmit={(event) => {
               event.preventDefault();
               void apply();
             }}
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 className="text-base">Ajustes finos da sala</h3>
-                <p className="muted">
-                  Alterar tempo, lotação, ruído ou recursos muda o fingerprint e
-                  as regras do Juiz.
-                </p>
-              </div>
-              {dirty ? (
-                <span className="rounded-badge bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-900">
-                  Ajustes não aplicados
-                </span>
-              ) : null}
+            <div>
+              <h3 className="text-base">Ajustar esta sala</h3>
+              <p className="muted mt-1">
+                Mudou o tempo, a lotação, o barulho ou os recursos? O plano é
+                refeito para a sala nova.
+              </p>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block text-sm font-semibold text-slate-800">
-                Duração (min)
+            <div className="grid gap-4 sm:grid-cols-3">
+              <label className="field-label">
+                Duração da aula (min)
                 <input
                   type="number"
                   min={15}
@@ -255,11 +241,11 @@ export function ContextConfigurator({
                         : current,
                     )
                   }
-                  className="mt-1 min-h-11 w-full rounded-card border border-slate-300 px-3 py-2 font-normal"
+                  className="field"
                 />
               </label>
-              <label className="block text-sm font-semibold text-slate-800">
-                Lotação
+              <label className="field-label">
+                Alunos na sala
                 <input
                   type="number"
                   min={1}
@@ -272,11 +258,11 @@ export function ContextConfigurator({
                         : current,
                     )
                   }
-                  className="mt-1 min-h-11 w-full rounded-card border border-slate-300 px-3 py-2 font-normal"
+                  className="field"
                 />
               </label>
-              <label className="block text-sm font-semibold text-slate-800">
-                Ruído
+              <label className="field-label">
+                Barulho
                 <select
                   value={draft?.noise_level ?? "high"}
                   onChange={(event) =>
@@ -289,93 +275,84 @@ export function ContextConfigurator({
                         : current,
                     )
                   }
-                  className="mt-1 min-h-11 w-full rounded-card border border-slate-300 bg-white px-3 py-2 font-normal"
+                  className="field"
                 >
                   {NOISE_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
+                    <option key={option} value={option}>
+                      {NOISE_LABELS[option]}
                     </option>
                   ))}
                 </select>
               </label>
-              <label className="flex min-h-11 items-center gap-2 self-end text-sm font-semibold text-slate-800">
-                <input
-                  type="checkbox"
-                  checked={draft?.teaching_assistant_present ?? false}
-                  onChange={(event) =>
-                    setDraft((current) =>
-                      current
-                        ? {
-                            ...current,
-                            teaching_assistant_present: event.target.checked,
-                          }
-                        : current,
-                    )
-                  }
-                  className="h-5 w-5 rounded border-slate-300"
-                />
-                Assistente presente
-              </label>
             </div>
 
             <fieldset>
-              <legend className="text-sm font-semibold text-slate-800">
-                Recursos disponíveis
-              </legend>
-              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              <legend className="field-label">O que a sala tem</legend>
+              <div className="mt-1 grid gap-x-6 sm:grid-cols-2">
                 {RESOURCE_OPTIONS.map((option) => (
                   <label
-                    key={option.value}
-                    className="flex min-h-10 items-center gap-2 rounded-card border border-slate-200 px-3 py-2 text-sm"
+                    key={option}
+                    className="flex min-h-11 cursor-pointer items-center gap-3"
                   >
                     <input
                       type="checkbox"
-                      checked={
-                        draft?.available_resources.includes(option.value) ?? false
-                      }
-                      onChange={() => toggleResource(option.value)}
-                      className="h-4 w-4 rounded border-slate-300"
+                      checked={draft?.available_resources.includes(option) ?? false}
+                      onChange={() => toggleResource(option)}
+                      className="h-5 w-5"
                     />
-                    {option.label}
+                    {RESOURCE_LABELS[option]}
                   </label>
                 ))}
+                <label className="flex min-h-11 cursor-pointer items-center gap-3">
+                  <input
+                    type="checkbox"
+                    checked={draft?.teaching_assistant_present ?? false}
+                    onChange={(event) =>
+                      setDraft((current) =>
+                        current
+                          ? {
+                              ...current,
+                              teaching_assistant_present: event.target.checked,
+                            }
+                          : current,
+                      )
+                    }
+                    className="h-5 w-5"
+                  />
+                  Assistente ou professor de apoio
+                </label>
               </div>
             </fieldset>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-3">
               <Button type="submit" disabled={!dirty} isLoading={saving}>
-                Aplicar ajustes
+                Salvar ajustes da sala
               </Button>
-              <Button
-                variant="ghost"
-                disabled={!dirty || saving}
-                onClick={() => setDraft(editable(constraints.classroom))}
-              >
-                Descartar mudanças
-              </Button>
+              {dirty ? (
+                <Button
+                  variant="ghost"
+                  disabled={saving}
+                  onClick={() => setDraft(editable(constraints.classroom))}
+                >
+                  Desfazer
+                </Button>
+              ) : null}
+              {dirty ? (
+                <span className="text-sm font-bold text-hi-deep" role="status">
+                  Ajustes ainda não salvos.
+                </span>
+              ) : null}
             </div>
           </form>
 
-          <div className="surface">
-            <h3 className="text-base">{constraints.classroom.name}</h3>
+          <div className="self-start border-l-[3px] border-mark pl-4">
+            <h3 className="text-base">O que esta sala não permite</h3>
             <p className="muted mt-1">
-              {constraints.classroom.grade_level} ·{" "}
-              {constraints.classroom.subject} ·{" "}
-              {constraints.classroom.duration_minutes} min ·{" "}
-              {constraints.classroom.student_count} alunos
+              Nenhuma sugestão do plano pode pedir o que está nesta lista.
             </p>
-            <div className="mt-4">
-              <ConstraintsBadges
-                rules={constraints.active_rules}
-                fingerprint={constraints.constraint_fingerprint}
-                loading={loadingConstraints}
-              />
+            <div className="mt-3">
+              <RoomLimits rules={constraints.active_rules} loading={loadingConstraints} />
             </div>
-            <p className="muted mt-4">
-              As regras são derivadas no backend. O fingerprint muda quando
-              tempo, lotação, ruído, recursos ou assistente mudam — e não muda
-              com nome ou observações.
-            </p>
           </div>
         </div>
       ) : null}
