@@ -13,3 +13,8 @@ __pycache__/
 .hypothesis/
 *.egg-info/
 fixtures/*.pdf
+
+# Originais pesados dos pisos do mapa (72 MB e 7,6 MB). O site usa as versões leves
+# de frontend/public/sala, geradas por scripts/room_assets.py.
+imagens/chao.png
+imagens/piso.png
