@@ -1,0 +1,48 @@
+import re
+
+from app.schemas.student import ErrorPattern, EvidenceRef, TechnicalGapMap
+
+
+def gaps(payload):
+    mastered, patterns = [], []
+    for page, text in enumerate(payload["exam_pages"], 1):
+        for match in re.finditer(
+            r"\b(Q[1-4])\b\s*[:.)-]?\s*(.*?)(?=\bQ[1-4]\b|\Z)", text, re.S | re.I
+        ):
+            question, excerpt = match[1].upper(), " ".join(match[2].split())
+            if question in ("Q1", "Q2") and re.search(r"\bx\s*=\s*5\b", excerpt):
+                mastered.append(f"Equação linear direta ({question})")
+            elif question == "Q3" and re.search("em branco|não entendi", excerpt, re.I):
+                topic, barrier = "Leitura de enunciados longos", "TEXT_COMPREHENSION"
+            elif question == "Q4" and re.search(r"somou\s+2\s*\+\s*3", excerpt, re.I):
+                topic, barrier = "Operações com frações", "PREREQUISITE_GAP"
+            else:
+                continue
+            if question in ("Q3", "Q4"):
+                evidence = EvidenceRef(
+                    source="exam",
+                    page_index=page,
+                    question_id=question,
+                    excerpt=excerpt[:160],
+                )
+                patterns.append(
+                    ErrorPattern(
+                        topic=topic,
+                        barrier_type=barrier,
+                        severity="HIGH",
+                        confidence=0.8,
+                        evidence=[evidence],
+                    )
+                )
+    return TechnicalGapMap(
+        mastered_skills=mastered,
+        error_patterns=patterns,
+        source_exam_id=payload["exam_id"],
+        recommended_scaffolding=[
+            "Separar o enunciado em passos.",
+            "Resolver um exemplo guiado.",
+        ],
+        extraction_notes=[]
+        if patterns
+        else ["Sem evidência suficiente nas questões reconhecidas pelo mock."],
+    )

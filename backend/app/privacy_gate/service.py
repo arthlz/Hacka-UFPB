@@ -1,0 +1,45 @@
+from time import perf_counter
+
+from starlette.concurrency import run_in_threadpool
+
+from app.privacy_gate.alias_registry import SessionAliasRegistry
+from app.privacy_gate.anonymizer import scrub
+from app.privacy_gate.pdf_extractor import MAX_BYTES, extract
+
+
+async def file_bytes(upload):
+    try:
+        return await upload.read(MAX_BYTES + 1)
+    finally:
+        await upload.close()
+
+
+async def review(observation, data, start=0):
+    registry = SessionAliasRegistry(start)
+    begin = perf_counter()
+    raw_pages = (
+        await run_in_threadpool(extract, data, allow_image=True)
+        if data is not None
+        else []
+    )
+    extract_ms = (perf_counter() - begin) * 1000
+    audit = scrub(observation, registry)
+    pages = [scrub(page.text, registry) for page in raw_pages]
+    if any(not page.text for page in raw_pages):
+        audit.residual_risk_notes.append(
+            "Imagem descartada. Envie prova em PDF nativo para analisar a correção."
+        )
+    audit.latency_breakdown["extract"] = extract_ms
+    audit.latency_ms = (perf_counter() - begin) * 1000
+    audit.token_map_hash = registry.hash_map()
+    return registry, audit, pages
+
+
+async def save_audit(conn, audit, scope):
+    body = audit.model_dump(exclude={"sanitized_text", "entities_removed"})
+    import json
+
+    await conn.execute(
+        "INSERT INTO privacy_audits VALUES(?,?)",
+        (audit.audit_id, json.dumps(body | {"scope": scope})),
+    )

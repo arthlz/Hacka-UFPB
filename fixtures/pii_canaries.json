@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0",
+  "description": "Strings sentinela que NUNCA podem aparecer em payloads ao provedor, logs, banco ou respostas públicas.",
+  "names": [
+    "Gabriel Henrique Albuquerque",
+    "Mariana Costa Lima",
+    "João Pedro de Souza",
+    "Lucas Gabriel Almeida"
+  ],
+  "cpfs": [
+    "391.482.770-15",
+    "442.118.900-02",
+    "123.456.789-00"
+  ],
+  "school_ids": [
+    "2026-048291",
+    "2026-441"
+  ],
+  "orgs": [
+    "Escola Estadual Professor Antônio Carlos Mendes",
+    "E.E. Dom Bosco"
+  ],
+  "emails": [
+    "mae@email.com"
+  ],
+  "phones": [
+    "(81) 99999-0000"
+  ],
+  "addresses": [
+    "Rua das Flores, 120"
+  ],
+  "birth_dates": [
+    "12/04/2012",
+    "14/05/2012"
+  ]
+}

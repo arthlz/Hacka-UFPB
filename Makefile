@@ -1,0 +1,25 @@
+SHELL := /bin/bash
+PY := .venv/bin/python
+export NEXT_TELEMETRY_DISABLED := 1
+
+.PHONY: install dev test fixtures
+install:
+	python3 -m venv .venv
+	$(PY) -m pip install -e './backend[test]'
+	npm ci --prefix frontend
+
+dev:
+	@set -e; $(PY) -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --no-access-log & api=$$!; \
+	frontend/node_modules/.bin/next dev frontend -H 127.0.0.1 -p 3000 & web=$$!; \
+	trap 'kill $$api $$web 2>/dev/null || true; wait' EXIT; trap 'exit 0' INT TERM; wait -n $$api $$web
+
+test:
+	$(PY) -m pytest -q backend/tests
+	npm run typecheck --prefix frontend
+
+fixtures:
+	$(PY) scripts/make_fixtures.py
+
+.PHONY: demo
+demo:
+	$(PY) scripts/demo.py

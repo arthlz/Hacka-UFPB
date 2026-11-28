@@ -1,0 +1,7 @@
+{
+  "name": "simulador-pei-web",
+  "private": true,
+  "scripts": { "dev": "next dev", "typecheck": "tsc --noEmit", "build": "next build" },
+  "dependencies": { "next": "^15.5.12", "react": "^19.1.4", "react-dom": "^19.1.4" },
+  "devDependencies": { "typescript": "~5.8.3", "@types/react": "^19", "@types/node": "^22", "@types/react-dom": "^19" }
+}
