@@ -6,6 +6,8 @@ Uma jornada de 2 minutos para o professor testar a aula antes da aula. O sistema
 
 **Prática do aluno:** [emitir um link individual, abrir o portal e acompanhar a atividade](docs/portal-aluno.md). O portal roda separado da API docente.
 
+**Submeter uma aula:** [guia do professor para descrever a sala, cadastrar alunos e testar a aula](docs/guia-submissao-aula.md).
+
 ## Stack
 
 - **Backend:** FastAPI + Pydantic v2 + SQLite (`aiosqlite`), SSE, jobs em `asyncio`.

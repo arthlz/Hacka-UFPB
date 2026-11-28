@@ -53,6 +53,8 @@ O cadastro é local: fica no `localStorage` do navegador (`lib/teacher.ts`), sem
 
 ### Planejamento (`app/planejar/page.tsx`)
 
+> **Guia de uso do professor:** passo a passo de submissão de aula em `docs/guia-submissao-aula.md` (e, no app, em `/ajuda`).
+
 **Frase de preparação (`plan/PrepSentence.tsx`).** "Uma aula de [50 min para …, com 38 alunos, quadro branco e material impresso], acompanhando de perto [Alunos A, B e C]. O material é [arquivo, com 6 páginas]." Cada trecho abre o painel correspondente; o que falta aparece grifado de marca-texto.
 
 - **A sala (`components/classroom/`).** `RoomPicker` lista todas as salas da API; `ContextConfigurator` ajusta duração, lotação, barulho, recursos e apoio; `RoomLimits` mostra "O que esta sala não permite". Alterar um campo muda o `constraint_fingerprint` e, se já houver plano, exibe o aviso de sala alterada.
