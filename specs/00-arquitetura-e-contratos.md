@@ -142,7 +142,7 @@ Hacka-UFPB/
 │   │   │   ├── untrusted.py        # neutraliza texto que imita instrução
 │   │   │   ├── audio.py            # relato falado, transcrito no servidor
 │   │   │   └── service.py          # prévia de privacidade e auditoria
-│   │   ├── agents/                 # simulador de /planejar (mock determinístico)
+│   │   ├── agents/                 # Avaliação da aula de /planejar (mock determinístico)
 │   │   │   ├── router.py           # provider mock e métricas de chamada
 │   │   │   ├── mock_agents.py      # gêmeos, Agente Turma e Juiz por regras
 │   │   │   ├── gap_extractor.py    # lacunas a partir da prova
@@ -153,14 +153,15 @@ Hacka-UFPB/
 │   │   │   ├── constraints.py      # motor puro de Hard Constraints
 │   │   │   ├── orchestrator.py     # execução da simulação
 │   │   │   └── jobs.py             # tarefas em segundo plano e eventos SSE
-│   │   ├── orquestracao/           # motor agêntico real de /orquestrar (DeepSeek/OpenRouter)
+│   │   ├── orquestracao/           # motor real de Criar plano de aula e de /orquestrar (DeepSeek/OpenRouter)
 │   │   │   ├── servico.py          # jobs em background + SSE
 │   │   │   ├── llm.py              # cliente DeepSeek/OpenRouter e teto de gasto
 │   │   │   ├── etapas.py           # visão, estruturação, rodadas, Juiz e slides
 │   │   │   ├── classroom.py        # geometria e atrito por código
 │   │   │   ├── validacao.py        # validações determinísticas
+│   │   │   ├── inclusao.py         # regras de inclusão do plano, conferidas por código
 │   │   │   ├── bncc.py             # catálogo BNCC local (bncc/matematica.json)
-│   │   │   ├── exportador.py       # plano e roteiro de slides em Markdown
+│   │   │   ├── exportador.py       # plano em Markdown e PDF e roteiro de slides
 │   │   │   ├── schemas.py          # contratos próprios
 │   │   │   └── prompts/
 │   │   ├── api/
@@ -218,6 +219,7 @@ Hacka-UFPB/
         ├── lib/
         │   ├── api.ts              # cliente tipado da API
         │   ├── orquestracaoApi.ts  # cliente tipado de /api/orquestracao
+        │   ├── orquestracaoDeTurma.ts # leva sala e alunos da turma à orquestração
         │   ├── teacher.ts          # sessão, conta e atalho de demonstração
         │   ├── studentNames.ts     # nomes dos alunos, só no navegador
         │   ├── cofreNomes.ts       # idem, para as turmas orquestradas
@@ -243,7 +245,7 @@ Hacka-UFPB/
             ├── auth/
             ├── cadastro/
             ├── landing/
-            ├── workspace/          # sala, alunos, simular, materiais e pós-aula
+            ├── workspace/          # sala, alunos, criar plano, avaliação, materiais e pós-aula
             ├── room/               # cena 2D da sala
             ├── plan/
             ├── simulation/
