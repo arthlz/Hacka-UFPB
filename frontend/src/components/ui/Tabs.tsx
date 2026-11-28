@@ -35,7 +35,7 @@ export function Tabs({ items, value, onChange, label, className }: TabsProps) {
       <div
         role="tablist"
         aria-label={label}
-        className="flex flex-wrap gap-1 border-b border-slate-200"
+        className="flex flex-wrap gap-1 border-b border-line print:hidden"
       >
         {items.map((item, index) => {
           const selected = item.id === active?.id;
@@ -68,10 +68,10 @@ export function Tabs({ items, value, onChange, label, className }: TabsProps) {
                 }
               }}
               className={cn(
-                "min-h-11 rounded-t-card border-b-2 px-4 py-2 text-sm font-semibold transition-colors",
+                "-mb-px min-h-11 border-b-[3px] px-4 py-2 text-base font-bold transition-colors",
                 selected
-                  ? "border-indigo-600 text-indigo-800"
-                  : "border-transparent text-slate-600 hover:bg-slate-50 hover:text-slate-900",
+                  ? "border-board text-ink"
+                  : "border-transparent text-ink-soft hover:border-line-strong hover:text-ink",
               )}
             >
               {item.label}
@@ -85,7 +85,7 @@ export function Tabs({ items, value, onChange, label, className }: TabsProps) {
           id={`${base}-panel-${active.id}`}
           aria-labelledby={`${base}-tab-${active.id}`}
           tabIndex={0}
-          className="pt-5"
+          className="pt-6 outline-offset-4"
         >
           {active.content}
         </div>

@@ -5,11 +5,11 @@ import { cn } from "../../lib/cn";
 type Tone = "neutral" | "info" | "success" | "warning" | "danger";
 
 const TONES: Record<Tone, string> = {
-  neutral: "border-slate-300 bg-slate-100 text-slate-800",
-  info: "border-indigo-200 bg-indigo-50 text-indigo-800",
-  success: "border-emerald-200 bg-emerald-50 text-emerald-800",
-  warning: "border-amber-200 bg-amber-50 text-amber-900",
-  danger: "border-red-200 bg-red-50 text-red-800",
+  neutral: "border-line bg-paper-dim text-ink",
+  info: "border-pen-line bg-pen-tint text-pen",
+  success: "border-board-line bg-board-tint text-board",
+  warning: "border-hi-line bg-hi-tint text-hi-deep",
+  danger: "border-mark-line bg-mark-tint text-mark-deep",
 };
 
 export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
@@ -27,7 +27,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-badge border px-2.5 py-1 text-xs font-semibold",
+        "inline-flex items-center gap-1.5 rounded-badge border px-2.5 py-0.5 text-xs font-bold",
         TONES[tone],
         className,
       )}

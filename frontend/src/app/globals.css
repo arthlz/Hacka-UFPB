@@ -2,44 +2,50 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --color-ink: #0f172a;
-  --color-muted: #475569;
-  --color-line: #e2e8f0;
-  --color-surface: #f8fafc;
-  --color-primary: #4f46e5;
-  --color-primary-strong: #4338ca;
-}
-
 @layer base {
   html {
     color-scheme: light;
     scroll-behavior: smooth;
+    scroll-padding-top: 6rem;
   }
 
   body {
-    @apply bg-slate-50 font-sans text-base text-slate-900 antialiased;
+    @apply bg-paper font-sans text-base text-ink antialiased;
     min-height: 100vh;
   }
 
   :focus-visible {
-    outline: 3px solid var(--color-primary);
-    outline-offset: 3px;
+    outline: 3px solid theme("colors.pen.DEFAULT");
+    outline-offset: 2px;
   }
 
   ::selection {
-    @apply bg-indigo-200 text-slate-950;
+    background: theme("colors.hi.DEFAULT");
+    color: theme("colors.ink.DEFAULT");
   }
 
   h1,
-  h2,
+  h2 {
+    @apply font-display font-semibold text-ink;
+    text-wrap: balance;
+  }
+
   h3,
-  h4 {
-    @apply font-semibold tracking-tight text-slate-950;
+  h4,
+  h5 {
+    @apply font-sans font-bold text-ink;
   }
 
   a {
-    @apply text-indigo-700 underline underline-offset-4;
+    @apply text-pen underline underline-offset-4;
+  }
+
+  mark {
+    background: theme("colors.hi.DEFAULT");
+    color: inherit;
+    padding: 0.05em 0.2em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
   }
 
   input,
@@ -48,11 +54,16 @@
   button {
     font: inherit;
   }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: theme("colors.board.DEFAULT");
+  }
 }
 
 @layer components {
   .skip-link {
-    @apply fixed left-4 top-4 z-50 -translate-y-24 rounded-card bg-slate-950 px-4 py-3 text-sm font-semibold text-white no-underline transition-transform;
+    @apply fixed left-4 top-4 z-50 -translate-y-24 rounded-control bg-ink px-4 py-3 text-sm font-bold text-white no-underline transition-transform;
   }
 
   .skip-link:focus {
@@ -60,39 +71,62 @@
   }
 
   .surface {
-    @apply rounded-card border border-slate-200 bg-white p-5 shadow-sm;
-  }
-
-  .eyebrow {
-    @apply text-xs font-semibold uppercase tracking-[0.14em] text-indigo-700;
+    @apply rounded-card border border-line bg-sheet p-5;
   }
 
   .muted {
-    @apply text-sm text-slate-600;
+    @apply text-sm text-ink-soft;
   }
 
-  .prose-plan {
-    @apply space-y-3 text-sm leading-6 text-slate-700;
+  .field-label {
+    @apply block text-sm font-bold text-ink;
   }
 
-  .prose-plan h3,
-  .prose-plan h4 {
-    @apply mt-4 text-base;
+  .field {
+    @apply mt-1 min-h-11 w-full rounded-control border border-line-strong bg-sheet px-3 py-2 font-normal text-ink;
   }
 
-  .prose-plan ul {
-    @apply list-disc space-y-1 pl-5;
+  .field[aria-invalid="true"] {
+    @apply border-mark;
   }
 
-  .prose-plan ol {
-    @apply list-decimal space-y-1 pl-5;
+  .notice {
+    @apply rounded-card border px-4 py-3 text-sm;
+  }
+
+  .notice-warn {
+    @apply border-hi-line bg-hi-tint text-hi-deep;
+  }
+
+  .notice-error {
+    @apply border-mark-line bg-mark-tint text-mark-deep;
   }
 }
 
+/* Marcas da régua: a única animação que não responde a um clique. */
+@keyframes mark-land {
+  from {
+    opacity: 0;
+    transform: translateY(-0.6rem) scale(0.5);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.mark-land {
+  animation: mark-land 320ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  animation-delay: calc(var(--mark-order, 0) * 70ms + 200ms);
+}
+
+html[data-reading="comfortable"] {
+  font-size: 118%;
+}
+
 html[data-reading="comfortable"] body {
-  font-size: 18px;
-  line-height: 1.75;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.012em;
+  word-spacing: 0.06em;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -101,7 +135,27 @@ html[data-reading="comfortable"] body {
   *::after {
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  @page {
+    margin: 16mm 14mm;
+  }
+
+  html {
+    font-size: 11pt;
+  }
+
+  body {
+    background: #fff;
+  }
+
+  article,
+  li {
+    break-inside: avoid;
   }
 }

@@ -26,10 +26,10 @@ interface ToastContextValue {
 const ToastContext = createContext<ToastContextValue | null>(null);
 
 const TONES: Record<Tone, string> = {
-  info: "border-indigo-300 bg-indigo-50 text-indigo-950",
-  success: "border-emerald-300 bg-emerald-50 text-emerald-950",
-  warning: "border-amber-300 bg-amber-50 text-amber-950",
-  danger: "border-red-300 bg-red-50 text-red-950",
+  info: "border-pen-line bg-pen-tint text-pen",
+  success: "border-board-line bg-board-tint text-board",
+  warning: "border-hi-line bg-hi-tint text-hi-deep",
+  danger: "border-mark-line bg-mark-tint text-mark-deep",
 };
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -51,7 +51,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={{ push }}>
       {children}
       <div
-        className="pointer-events-none fixed bottom-4 right-4 z-50 flex w-full max-w-sm flex-col gap-2 p-2"
+        className="pointer-events-none fixed bottom-4 right-4 z-50 print:hidden flex w-full max-w-sm flex-col gap-2 p-2"
         aria-live="polite"
         aria-atomic="false"
       >

@@ -9,7 +9,7 @@ export function Skeleton({
   return (
     <div
       aria-hidden="true"
-      className={cn("animate-pulse rounded-card bg-slate-200", className)}
+      className={cn("animate-pulse rounded-card bg-line", className)}
       {...props}
     />
   );

@@ -79,7 +79,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-slate-950/55 p-4 sm:p-8"
+      className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-ink/55 p-4 sm:p-8"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -92,11 +92,11 @@ export function Modal({
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
         className={cn(
-          "my-auto w-full max-w-3xl rounded-card bg-white shadow-overlay outline-none",
+          "my-auto w-full max-w-3xl rounded-card bg-sheet shadow-overlay outline-none",
           className,
         )}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-slate-200 p-5">
+        <div className="flex items-start justify-between gap-4 border-b border-line p-5">
           <div>
             <h2 id={titleId} className="text-xl">
               {title}
@@ -110,7 +110,7 @@ export function Modal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-card px-2 py-1 text-2xl leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-2xl leading-none text-ink-soft hover:bg-paper-dim hover:text-ink"
             aria-label="Fechar"
           >
             ×
@@ -118,7 +118,7 @@ export function Modal({
         </div>
         <div className="p-5">{children}</div>
         {footer ? (
-          <div className="flex flex-wrap justify-end gap-3 border-t border-slate-200 p-5">
+          <div className="flex flex-wrap justify-end gap-3 border-t border-line p-5">
             {footer}
           </div>
         ) : null}

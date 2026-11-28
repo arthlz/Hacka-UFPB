@@ -3,23 +3,37 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { cn } from "../../lib/cn";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
-type Size = "sm" | "md";
+type Size = "sm" | "md" | "lg";
 
 const VARIANTS: Record<Variant, string> = {
   primary:
-    "bg-indigo-600 text-white hover:bg-indigo-700 disabled:bg-slate-300 disabled:text-slate-600",
+    "bg-board text-white hover:bg-board-deep disabled:bg-line disabled:text-ink-soft",
   secondary:
-    "border border-slate-300 bg-white text-slate-800 hover:border-indigo-400 hover:text-indigo-800 disabled:text-slate-400",
-  ghost:
-    "text-slate-700 hover:bg-slate-100 disabled:text-slate-400",
+    "border border-line-strong bg-sheet text-ink hover:border-board hover:text-board disabled:border-line disabled:text-ink-faint",
+  ghost: "text-ink-soft hover:bg-paper-dim hover:text-ink disabled:text-ink-faint",
   danger:
-    "border border-red-300 bg-white text-red-800 hover:bg-red-50 disabled:text-red-300",
+    "border border-mark-line bg-sheet text-mark-deep hover:bg-mark-tint disabled:text-mark-line",
 };
 
 const SIZES: Record<Size, string> = {
-  sm: "min-h-9 px-3 py-1.5 text-sm",
+  sm: "min-h-10 px-3 py-1.5 text-sm",
   md: "min-h-11 px-4 py-2 text-base",
+  lg: "min-h-14 px-6 py-3 text-lg",
 };
+
+/** Mesma aparência para `<button>` e para `<Link>`. */
+export function buttonClass({
+  variant = "primary",
+  size = "md",
+  className,
+}: { variant?: Variant; size?: Size; className?: string } = {}) {
+  return cn(
+    "inline-flex cursor-pointer items-center justify-center gap-2 rounded-control font-bold no-underline transition-colors disabled:cursor-not-allowed",
+    VARIANTS[variant],
+    SIZES[size],
+    className,
+  );
+}
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
@@ -42,12 +56,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-card font-semibold transition-colors disabled:cursor-not-allowed",
-        VARIANTS[variant],
-        SIZES[size],
-        className,
-      )}
+      className={buttonClass({ variant, size, className })}
       disabled={disabled || isLoading}
       aria-busy={isLoading || undefined}
       {...props}
