@@ -1,0 +1,399 @@
+import type {
+  AnonymizationResult,
+  ApiError as ApiErrorPayload,
+  ClassroomContext,
+  ClassroomResource,
+  JudgeSynthesisOutput,
+  LessonDocument,
+  NoiseLevel,
+  PiiEntityMatch,
+  SimulationEvent,
+  SimulationStatus,
+  SimulationTelemetry,
+  StudentProfile,
+} from "../types/domain";
+
+export const API_BASE =
+  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ?? "http://127.0.0.1:8000";
+
+export class ApiRequestError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly requestId: string;
+  readonly retryable: boolean;
+  readonly details: Record<string, unknown> | null;
+
+  constructor(
+    payload: Partial<ApiErrorPayload>,
+    status: number,
+    requestId: string,
+  ) {
+    super(payload.message ?? "Não foi possível concluir a requisição.");
+    this.name = "ApiRequestError";
+    this.status = status;
+    this.code = payload.code ?? "INTERNAL_ERROR";
+    this.requestId = payload.request_id ?? requestId;
+    this.retryable = payload.retryable ?? status >= 500;
+    this.details = payload.details ?? null;
+  }
+}
+
+export interface ListResponse<T> {
+  schema_version: string;
+  items: T[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface HealthResponse {
+  schema_version: string;
+  status: "ok" | "error";
+  checks: {
+    database: string;
+    spacy_model: string;
+    privacy_gate_ready: boolean;
+    llm_provider: string;
+    llm_key_present: boolean;
+  };
+  version: string;
+  uptime_s: number;
+}
+
+export interface ClassroomConstraintsResponse {
+  schema_version: string;
+  classroom: ClassroomContext;
+  constraint_fingerprint: string;
+  active_rules: string[];
+}
+
+export interface ClassroomInput {
+  schema_version?: string;
+  name: string;
+  grade_level: string;
+  subject: string;
+  duration_minutes: number;
+  student_count: number;
+  noise_level: NoiseLevel;
+  available_resources: ClassroomResource[];
+  teaching_assistant_present: boolean;
+  notes?: string;
+  is_preset?: boolean;
+}
+
+export type ClassroomPatch = Partial<Omit<ClassroomInput, "schema_version">>;
+
+export interface ExamPreviewPage {
+  page_index: number;
+  sanitized_text: string;
+  text_quality: "GOOD" | "PARTIAL" | "POOR";
+  has_pii_header: boolean;
+  entities_removed: PiiEntityMatch[];
+  entity_counts: Record<string, number>;
+}
+
+export interface PreviewPrivacyResponse {
+  schema_version: string;
+  privacy: AnonymizationResult;
+  exam_preview: { pages: ExamPreviewPage[] };
+}
+
+export interface StudentCreationResponse {
+  schema_version: string;
+  student: StudentProfile;
+  privacy: AnonymizationResult;
+  gap_extraction: { status: string; is_fallback: boolean };
+}
+
+export interface LessonUploadResponse {
+  schema_version: string;
+  lesson: LessonDocument;
+  privacy: AnonymizationResult;
+}
+
+export interface SimulationRunInput {
+  classroom_id: string;
+  lesson_id: string;
+  student_ids: string[];
+  reviewed?: boolean;
+}
+
+export interface SwitchContextInput {
+  base_simulation_id: string;
+  target_classroom_id: string;
+  mode: "full" | "judge_only";
+}
+
+export interface AcceptedSimulation {
+  schema_version: string;
+  simulation_id: string;
+  status: SimulationStatus;
+  events_url: string;
+  result_url: string;
+}
+
+export interface SimulationRecord {
+  schema_version: string;
+  id: string;
+  status: SimulationStatus;
+  classroom: ClassroomContext;
+  lesson: LessonDocument;
+  students: StudentProfile[];
+  parallel_feedback: {
+    class: Record<string, unknown> | null;
+    students: Array<Record<string, unknown>>;
+  } | null;
+  judge_output: JudgeSynthesisOutput | null;
+  telemetry: SimulationTelemetry | null;
+  failed_agents: string[];
+  reused_parallel_feedback: boolean;
+  error: { code: string; message: string; retryable?: boolean } | null;
+  created_at: string;
+  finished_at: string | null;
+}
+
+export interface PreviewPrivacyInput {
+  teacherObservations?: string;
+  examFile?: File | null;
+}
+
+export interface CreateStudentInput {
+  classroomId: string;
+  cognitiveProfile: string;
+  teacherObservations?: string;
+  sensoryTriggers?: string[];
+  examFile?: File | null;
+  reviewed?: boolean;
+}
+
+type RequestBody = BodyInit | object | null | undefined;
+
+interface RequestOptions extends Omit<RequestInit, "body"> {
+  body?: RequestBody;
+}
+
+function isFormData(value: unknown): value is FormData {
+  return typeof FormData !== "undefined" && value instanceof FormData;
+}
+
+async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const { body, headers, ...init } = options;
+  const jsonBody =
+    body !== undefined &&
+    body !== null &&
+    !isFormData(body) &&
+    typeof body !== "string";
+  const response = await fetch(`${API_BASE}${path}`, {
+    ...init,
+    cache: "no-store",
+    headers: {
+      Accept: "application/json",
+      ...(jsonBody ? { "Content-Type": "application/json" } : {}),
+      ...headers,
+    },
+    body: jsonBody ? JSON.stringify(body) : (body as BodyInit | null | undefined),
+  });
+  const requestId = response.headers.get("X-Request-ID") ?? "";
+  if (!response.ok) {
+    let payload: Partial<ApiErrorPayload> = {};
+    try {
+      payload = (await response.json()) as ApiErrorPayload;
+    } catch {
+      payload = {};
+    }
+    throw new ApiRequestError(payload, response.status, requestId);
+  }
+  if (response.status === 204) return undefined as T;
+  const contentType = response.headers.get("content-type") ?? "";
+  if (contentType.includes("application/json")) {
+    return (await response.json()) as T;
+  }
+  return (await response.text()) as T;
+}
+
+export function health(): Promise<HealthResponse> {
+  return request<HealthResponse>("/health");
+}
+
+export function fetchClassrooms(
+  params: { limit?: number; offset?: number } = {},
+): Promise<ListResponse<ClassroomContext>> {
+  const query = new URLSearchParams();
+  if (params.limit !== undefined) query.set("limit", String(params.limit));
+  if (params.offset !== undefined) query.set("offset", String(params.offset));
+  const suffix = query.size ? `?${query}` : "";
+  return request<ListResponse<ClassroomContext>>(`/api/classrooms${suffix}`);
+}
+
+export function fetchClassroom(id: string): Promise<ClassroomConstraintsResponse> {
+  return request<ClassroomConstraintsResponse>(
+    `/api/classrooms/${encodeURIComponent(id)}`,
+  );
+}
+
+export function createClassroom(
+  input: ClassroomInput,
+): Promise<ClassroomConstraintsResponse> {
+  return request<ClassroomConstraintsResponse>("/api/classrooms", {
+    method: "POST",
+    body: input,
+  });
+}
+
+export function updateClassroom(
+  id: string,
+  patch: ClassroomPatch,
+): Promise<ClassroomConstraintsResponse> {
+  return request<ClassroomConstraintsResponse>(
+    `/api/classrooms/${encodeURIComponent(id)}`,
+    { method: "PUT", body: patch },
+  );
+}
+
+export function fetchStudents(
+  classroomId?: string,
+): Promise<ListResponse<StudentProfile>> {
+  const query = classroomId
+    ? `?${new URLSearchParams({ classroom_id: classroomId })}`
+    : "";
+  return request<ListResponse<StudentProfile>>(`/api/students${query}`);
+}
+
+export function previewPrivacy(
+  input: PreviewPrivacyInput,
+): Promise<PreviewPrivacyResponse> {
+  const form = new FormData();
+  form.set("teacher_observations", input.teacherObservations ?? "");
+  if (input.examFile) form.set("exam_file", input.examFile);
+  return request<PreviewPrivacyResponse>("/api/students/preview-privacy", {
+    method: "POST",
+    body: form,
+  });
+}
+
+export function createStudent(
+  input: CreateStudentInput,
+  idempotencyKey?: string,
+): Promise<StudentCreationResponse> {
+  const form = new FormData();
+  form.set("classroom_id", input.classroomId);
+  form.set("cognitive_profile", input.cognitiveProfile);
+  form.set("teacher_observations", input.teacherObservations ?? "");
+  form.set("sensory_triggers", JSON.stringify(input.sensoryTriggers ?? []));
+  form.set("reviewed", input.reviewed ? "true" : "false");
+  if (input.examFile) form.set("exam_file", input.examFile);
+  return request<StudentCreationResponse>("/api/students", {
+    method: "POST",
+    body: form,
+    headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
+  });
+}
+
+export function fetchLessons(): Promise<ListResponse<LessonDocument>> {
+  return request<ListResponse<LessonDocument>>("/api/lessons");
+}
+
+export function uploadLesson(
+  file: File,
+  reviewed = false,
+): Promise<LessonUploadResponse> {
+  const form = new FormData();
+  form.set("file", file);
+  form.set("reviewed", reviewed ? "true" : "false");
+  return request<LessonUploadResponse>("/api/lessons/upload", {
+    method: "POST",
+    body: form,
+  });
+}
+
+export function deleteLesson(id: string): Promise<{ deleted: boolean }> {
+  return request<{ deleted: boolean }>(
+    `/api/lessons/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
+  );
+}
+
+export function runSimulation(
+  input: SimulationRunInput,
+  idempotencyKey?: string,
+): Promise<AcceptedSimulation> {
+  return request<AcceptedSimulation>("/api/simulations/run", {
+    method: "POST",
+    body: input,
+    headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
+  });
+}
+
+export function getSimulation(id: string): Promise<SimulationRecord> {
+  return request<SimulationRecord>(`/api/simulations/${encodeURIComponent(id)}`);
+}
+
+export function listSimulations(
+  params: { classroomId?: string; limit?: number; offset?: number } = {},
+): Promise<ListResponse<SimulationRecord>> {
+  const query = new URLSearchParams();
+  if (params.classroomId) query.set("classroom_id", params.classroomId);
+  if (params.limit !== undefined) query.set("limit", String(params.limit));
+  if (params.offset !== undefined) query.set("offset", String(params.offset));
+  const suffix = query.size ? `?${query}` : "";
+  return request<ListResponse<SimulationRecord>>(`/api/simulations${suffix}`);
+}
+
+export function cancelSimulation(id: string): Promise<AcceptedSimulation> {
+  return request<AcceptedSimulation>(
+    `/api/simulations/${encodeURIComponent(id)}/cancel`,
+    { method: "POST" },
+  );
+}
+
+export function deleteSimulation(id: string): Promise<{ deleted: boolean }> {
+  return request<{ deleted: boolean }>(
+    `/api/simulations/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
+  );
+}
+
+export function switchContext(
+  input: SwitchContextInput,
+): Promise<AcceptedSimulation> {
+  return request<AcceptedSimulation>("/api/simulations/switch-context", {
+    method: "POST",
+    body: input,
+  });
+}
+
+export function exportMarkdown(id: string): Promise<string> {
+  return request<string>(
+    `/api/simulations/${encodeURIComponent(id)}/export.md`,
+  );
+}
+
+export function exportJson(id: string): Promise<string> {
+  return request<string>(
+    `/api/simulations/${encodeURIComponent(id)}/export.json`,
+  );
+}
+
+export function isSimulationEvent(value: unknown): value is SimulationEvent {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "event_id" in value &&
+    "type" in value &&
+    "status" in value
+  );
+}
+
+export function downloadText(
+  filename: string,
+  text: string,
+  type = "text/plain;charset=utf-8",
+) {
+  const blob = new Blob([text], { type });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+}

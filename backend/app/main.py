@@ -1,6 +1,7 @@
 import json
 from contextlib import asynccontextmanager
 from time import monotonic
+from urllib.parse import urlparse
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -37,9 +38,17 @@ def create_app(settings=None):
     app.state.db, app.state.provider, app.state.settings = db, MockProvider(), settings
     app.state.jobs = Jobs(db)
     app.add_middleware(BodyLimit)
+    origins = {settings.frontend_origin}
+    parsed = urlparse(settings.frontend_origin)
+    if parsed.hostname in {"localhost", "127.0.0.1"}:
+        # A demo local pode ser aberta pelos dois nomes de loopback.
+        origins |= {
+            f"{parsed.scheme}://{host}:{parsed.port or 3000}"
+            for host in ("localhost", "127.0.0.1")
+        }
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=[settings.frontend_origin],
+        allow_origins=sorted(origins),
         allow_methods=["GET", "POST", "DELETE", "PUT"],
         allow_headers=["*"],
     )

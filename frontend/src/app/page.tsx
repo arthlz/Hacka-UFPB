@@ -1,17 +1,120 @@
-import type { ClassroomContext } from "../types/domain";
+"use client";
 
-export const dynamic = "force-dynamic";
+import type { ReactNode } from "react";
 
-export default async function Home() {
-  let rooms: ClassroomContext[] = [];
-  try {
-    const response = await fetch("http://127.0.0.1:8000/api/classrooms", {cache: "no-store"});
-    if (response.ok) rooms = (await response.json()).items;
-  } catch { /* O backend pode estar iniciando. */ }
-  return <>
-    <h1>Simulador Agêntico de Sala de Aula</h1>
-    <h2>Salas disponíveis</h2>
-    {rooms.length ? <ul>{rooms.map(room => <li key={room.id}>{room.name} · {room.student_count} alunos · {room.duration_minutes} min</li>)}</ul> : <p>Aguardando a API local.</p>}
-    <a href="http://localhost:8000/docs">Abrir a API interativa</a>
-  </>;
+import { AppHeader } from "../components/AppHeader";
+import { ToastProvider } from "../components/ui/Toast";
+import { useWorkspace } from "../lib/workspace";
+
+function Block({
+  id,
+  step,
+  title,
+  description,
+  children,
+}: {
+  id: string;
+  step: string;
+  title: string;
+  description: string;
+  children?: ReactNode;
+}) {
+  const headingId = `${id}-title`;
+  return (
+    <section
+      id={id}
+      aria-labelledby={headingId}
+      className="scroll-mt-6 border-t border-slate-200 pt-8 first:border-t-0 first:pt-0"
+    >
+      <div className="flex flex-wrap items-start gap-3">
+        <span
+          aria-hidden="true"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-badge bg-indigo-700 text-sm font-bold text-white"
+        >
+          {step}
+        </span>
+        <div>
+          <h2 id={headingId} className="text-xl">
+            {title}
+          </h2>
+          <p className="muted mt-1 max-w-3xl">{description}</p>
+        </div>
+      </div>
+      <div className="mt-4">{children}</div>
+    </section>
+  );
+}
+
+export default function Home() {
+  const { state, hydrated } = useWorkspace();
+
+  return (
+    <ToastProvider>
+      <AppHeader />
+      <div className="mx-auto max-w-6xl space-y-10 px-4 py-8 sm:px-6">
+        <div className="surface border-indigo-200 bg-indigo-50/60">
+          <p className="eyebrow">Jornada única</p>
+          <p className="mt-2 text-sm text-slate-700">
+            Quatro atos, sem menus: escolha a sala, importe a prova do aluno,
+            suba a aula e compare o plano. O estado de sala e aula fica na URL.
+          </p>
+          <p className="mt-2 text-xs font-semibold text-indigo-900" aria-live="polite">
+            {hydrated
+              ? `Sala: ${state.classroomId ?? "não escolhida"} · Aula: ${
+                  state.lessonId ?? "não escolhida"
+                } · Alunos: ${state.studentIds.length}`
+              : "Restaurando o estado da jornada…"}
+          </p>
+        </div>
+
+        <Block
+          id="contexto"
+          step="A"
+          title="Contexto da sala"
+          description="Escolha entre a escola sem recursos e a escola equipada. As constraints ativas aparecem antes de qualquer IA."
+        >
+          <div className="surface muted">
+            Bloco A em preparação: presets, controles compactos e badges de
+            constraints entram na próxima fase.
+          </div>
+        </Block>
+
+        <Block
+          id="alunos"
+          step="B"
+          title="Gêmeo digital e Privacy Gate"
+          description="A prova do aluno vira um diff de privacidade e um mapa de lacunas antes de qualquer chamada externa."
+        >
+          <div className="surface muted">
+            Bloco B em preparação: roster, wizard em 4 passos e diff lado a
+            lado entram na fase seguinte.
+          </div>
+        </Block>
+
+        <Block
+          id="aula"
+          step="C"
+          title="Aula e execução"
+          description="Suba o material, dispare o túnel de vento e acompanhe os quatro estágios por SSE real."
+        >
+          <div className="surface muted">
+            Bloco C em preparação: upload, lista de páginas e progresso dos
+            agentes entram depois.
+          </div>
+        </Block>
+
+        <Block
+          id="resultado"
+          step="D"
+          title="Resultado acionável"
+          description="Mapa de bloqueios slide a slide, plano consolidado e PEI vivo — com comparação entre cenários."
+        >
+          <div className="surface muted">
+            Bloco D em preparação: abas de resultado, telemetria e comparação
+            fecham a jornada.
+          </div>
+        </Block>
+      </div>
+    </ToastProvider>
+  );
 }

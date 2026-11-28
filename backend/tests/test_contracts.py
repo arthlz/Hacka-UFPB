@@ -19,6 +19,12 @@ def test_presets(client, app):
     assert client.get("/health").json()["checks"]["llm_provider"] == "mock"
 
 
+def test_cors_loopback(client):
+    for origin in ("http://localhost:3000", "http://127.0.0.1:3000"):
+        response = client.get("/health", headers={"Origin": origin})
+        assert response.headers["access-control-allow-origin"] == origin
+
+
 def test_fingerprint():
     room = load_fixture("presets.json")["classrooms"][0]
     base = ClassroomContext(**room).constraint_fingerprint()

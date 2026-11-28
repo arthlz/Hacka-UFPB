@@ -1,0 +1,107 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-ink: #0f172a;
+  --color-muted: #475569;
+  --color-line: #e2e8f0;
+  --color-surface: #f8fafc;
+  --color-primary: #4f46e5;
+  --color-primary-strong: #4338ca;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-slate-50 font-sans text-base text-slate-900 antialiased;
+    min-height: 100vh;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    @apply bg-indigo-200 text-slate-950;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-semibold tracking-tight text-slate-950;
+  }
+
+  a {
+    @apply text-indigo-700 underline underline-offset-4;
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    font: inherit;
+  }
+}
+
+@layer components {
+  .skip-link {
+    @apply fixed left-4 top-4 z-50 -translate-y-24 rounded-card bg-slate-950 px-4 py-3 text-sm font-semibold text-white no-underline transition-transform;
+  }
+
+  .skip-link:focus {
+    @apply translate-y-0;
+  }
+
+  .surface {
+    @apply rounded-card border border-slate-200 bg-white p-5 shadow-sm;
+  }
+
+  .eyebrow {
+    @apply text-xs font-semibold uppercase tracking-[0.14em] text-indigo-700;
+  }
+
+  .muted {
+    @apply text-sm text-slate-600;
+  }
+
+  .prose-plan {
+    @apply space-y-3 text-sm leading-6 text-slate-700;
+  }
+
+  .prose-plan h3,
+  .prose-plan h4 {
+    @apply mt-4 text-base;
+  }
+
+  .prose-plan ul {
+    @apply list-disc space-y-1 pl-5;
+  }
+
+  .prose-plan ol {
+    @apply list-decimal space-y-1 pl-5;
+  }
+}
+
+html[data-reading="comfortable"] body {
+  font-size: 18px;
+  line-height: 1.75;
+  letter-spacing: 0.01em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
