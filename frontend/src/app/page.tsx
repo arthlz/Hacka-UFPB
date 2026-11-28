@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 
 import { AppHeader } from "../components/AppHeader";
+import { ContextConfigurator } from "../components/classroom/ContextConfigurator";
 import { ToastProvider } from "../components/ui/Toast";
 import { useWorkspace } from "../lib/workspace";
 
@@ -46,7 +47,12 @@ function Block({
 }
 
 export default function Home() {
-  const { state, hydrated } = useWorkspace();
+  const { state, actions, hydrated } = useWorkspace();
+  const staleResult = Boolean(
+    state.resultFingerprint &&
+      state.classroomFingerprint &&
+      state.resultFingerprint !== state.classroomFingerprint,
+  );
 
   return (
     <ToastProvider>
@@ -73,10 +79,21 @@ export default function Home() {
           title="Contexto da sala"
           description="Escolha entre a escola sem recursos e a escola equipada. As constraints ativas aparecem antes de qualquer IA."
         >
-          <div className="surface muted">
-            Bloco A em preparação: presets, controles compactos e badges de
-            constraints entram na próxima fase.
-          </div>
+          <ContextConfigurator
+            classroomId={state.classroomId}
+            onSelect={actions.setClassroom}
+            onFingerprint={actions.setClassroomFingerprint}
+          />
+          {staleResult ? (
+            <p
+              className="mt-4 rounded-card border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+              role="status"
+            >
+              O resultado atual foi gerado para outra configuração de sala. No
+              Bloco D você poderá reavaliar reaproveitando o roleplay ou rodar
+              tudo de novo.
+            </p>
+          ) : null}
         </Block>
 
         <Block

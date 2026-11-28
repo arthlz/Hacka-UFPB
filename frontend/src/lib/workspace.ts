@@ -6,6 +6,7 @@ export type WorkspaceTab = "blockers" | "plan" | "pei";
 
 export interface WorkspaceState {
   classroomId: string | null;
+  classroomFingerprint: string | null;
   lessonId: string | null;
   studentIds: string[];
   simulationId: string | null;
@@ -15,17 +16,19 @@ export interface WorkspaceState {
 
 export type WorkspaceAction =
   | { type: "hydrate"; value: Partial<WorkspaceState> }
-  | { type: "classroom"; id: string | null }
+  | { type: "classroom"; id: string | null; fingerprint?: string | null }
   | { type: "lesson"; id: string | null }
   | { type: "students"; ids: string[] }
   | { type: "toggleStudent"; id: string }
   | { type: "simulation"; id: string | null }
   | { type: "tab"; tab: WorkspaceTab }
-  | { type: "fingerprint"; value: string | null }
+  | { type: "classroomFingerprint"; value: string | null }
+  | { type: "resultFingerprint"; value: string | null }
   | { type: "reset" };
 
 const INITIAL: WorkspaceState = {
   classroomId: null,
+  classroomFingerprint: null,
   lessonId: null,
   studentIds: [],
   simulationId: null,
@@ -41,11 +44,15 @@ function reducer(state: WorkspaceState, action: WorkspaceAction): WorkspaceState
       return {
         ...state,
         classroomId: action.id,
+        classroomFingerprint: action.fingerprint ?? null,
+      };
+    case "lesson":
+      return {
+        ...state,
+        lessonId: action.id,
         simulationId: null,
         resultFingerprint: null,
       };
-    case "lesson":
-      return { ...state, lessonId: action.id, simulationId: null };
     case "students":
       return { ...state, studentIds: action.ids, simulationId: null };
     case "toggleStudent": {
@@ -58,7 +65,9 @@ function reducer(state: WorkspaceState, action: WorkspaceAction): WorkspaceState
       return { ...state, simulationId: action.id };
     case "tab":
       return { ...state, activeTab: action.tab };
-    case "fingerprint":
+    case "classroomFingerprint":
+      return { ...state, classroomFingerprint: action.value };
+    case "resultFingerprint":
       return { ...state, resultFingerprint: action.value };
     case "reset":
       return INITIAL;
@@ -108,14 +117,17 @@ export function useWorkspace() {
 
   const actions = useMemo(
     () => ({
-      setClassroom: (id: string | null) => dispatch({ type: "classroom", id }),
+      setClassroom: (id: string | null, fingerprint?: string | null) =>
+        dispatch({ type: "classroom", id, fingerprint }),
+      setClassroomFingerprint: (value: string | null) =>
+        dispatch({ type: "classroomFingerprint", value }),
       setLesson: (id: string | null) => dispatch({ type: "lesson", id }),
       setStudents: (ids: string[]) => dispatch({ type: "students", ids }),
       toggleStudent: (id: string) => dispatch({ type: "toggleStudent", id }),
       setSimulation: (id: string | null) => dispatch({ type: "simulation", id }),
       setTab: (tab: WorkspaceTab) => dispatch({ type: "tab", tab }),
-      setFingerprint: (value: string | null) =>
-        dispatch({ type: "fingerprint", value }),
+      setResultFingerprint: (value: string | null) =>
+        dispatch({ type: "resultFingerprint", value }),
       reset: () => dispatch({ type: "reset" }),
     }),
     [],
