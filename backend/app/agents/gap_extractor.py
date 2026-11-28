@@ -21,9 +21,11 @@ SCORE_FIELD = re.compile(
     re.I,
 )
 # Formas de enunciado reconhecidas pelo mock antes de uma nota intermediária.
+EQUATION = r"(?:\d+\s*x|x\s*[+-])[\dx +*/()-]*=\s*[+-]?\d+"
 QUESTION_PROMPT = re.compile(
-    r"(?:(?:resolva|calcule|determine|verifique|teste|qual|quanto)\b[^.!?;|,:\r\n]*"
-    r"|(?:\d+\s*x|x\s*[+-])[\dx +*/()-]*=\s*[+-]?\d+)[.!?:]?", re.I,
+    rf"(?:(?:(?:resolva|calcule|determine)(?: a equação)?(?:\s*:\s*|\s+))?{EQUATION}"
+    r"|(?:verifique se|teste(?: primeiro)?) x\s*=\s*[+-]?\d+(?: é solução)?"
+    r"|(?:qual é|determine|calcule) o valor de x|quanto vale x)[.!?:]?", re.I,
 )
 QUESTION_LABEL = re.compile(r"\b(Q[1-4])\b\s*[:.)-]?\s*", re.I)
 TRAILING_KEY_LABEL = re.compile(
@@ -60,7 +62,7 @@ def has_correct_linear_answer(text):
                 mark = result["mark"].strip("() ")
                 positive = re.fullmatch(POSITIVE_MARK, mark, re.I)
                 return result["value"] == "5" and positive is not None
-        if answer or not QUESTION_PROMPT.fullmatch(section.strip()):
+        if answer or not QUESTION_PROMPT.fullmatch(" ".join(section.split())):
             return False
     return False
 
