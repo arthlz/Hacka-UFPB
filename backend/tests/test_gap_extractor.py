@@ -20,3 +20,12 @@ def test_evidence_contains_correction_in_long_question():
     assert ref.question_id == "Q3" and ref.page_index == 1
     assert "Em branco: não entendi o que pede" in ref.excerpt
     assert ref.excerpt in text and len(ref.excerpt) <= 160
+
+
+@pytest.mark.parametrize("question", ["Q1", "Q2"])
+def test_mastery_uses_the_mark_on_the_answer(question):
+    text = f"{question}: Não use calculadora. Resposta: x = 5. Correto, 1 ponto."
+    assert gaps({"exam_id": "exam_test", "exam_pages": [text]}).mastered_skills
+
+    text = f"{question}: Verifique se x = 5 está correto. Resposta: x = 4. Incorreto."
+    assert not gaps({"exam_id": "exam_test", "exam_pages": [text]}).mastered_skills
