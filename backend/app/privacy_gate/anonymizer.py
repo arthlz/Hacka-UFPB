@@ -116,7 +116,8 @@ def person_alias(match, text, raw, registry):
         prefix = text[:match.start()].rstrip(" \t")
         if prefix and prefix[-1] not in FIELD_SEPARATORS and not prefix.endswith(" -"):
             return registry.assign(raw, "peer")
-    return registry.assign(raw, "student", student_field=bool(label))
+        return registry.assign(raw, "student", student_field=True)
+    return registry.assign(raw, "mention")
 
 
 def scrub(text, registry):

@@ -119,3 +119,17 @@ def test_titled_exam_header_uses_profile_alias():
         title = f"Prova de matemática {separator} "
         exam = scrub(title + "Aluno: Lucas Gabriel Almeida", registry)
         assert exam.sanitized_text == title + "Aluno: [ALUNO_D]"
+
+
+def test_full_name_reuses_the_known_peer_across_pages():
+    registry = SessionAliasRegistry(start=3)
+    first_page = scrub("Aluno: Lucas Ramos\nEstuda com o colega Lucas Silva.", registry)
+    assert first_page.sanitized_text == "Aluno: [ALUNO_D]\nEstuda com o colega [ALUNO_E]."
+    second_page = scrub("Lucas Silva ajudou Lucas Ramos.", registry)
+    assert second_page.sanitized_text == "[ALUNO_E] ajudou [ALUNO_D]."
+
+
+def test_unlabelled_full_name_with_multiple_roles_is_ambiguous():
+    registry = SessionAliasRegistry()
+    scrub("Aluno: Lucas Ramos\nTrabalha com o colega Lucas Ramos.", registry)
+    assert scrub("Lucas Ramos falou.", registry).sanitized_text == "[PESSOA] falou."
