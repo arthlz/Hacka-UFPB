@@ -2,46 +2,39 @@
 
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 
+import { BARRIER_LABELS, studentName } from "../../lib/labels";
 import type { ErrorPattern, TechnicalGapMap } from "../../types/domain";
 import { Badge } from "../ui/Badge";
 
 const SEVERITY: Record<string, { label: string; tone: "danger" | "warning" | "success" }> = {
-  HIGH: { label: "ALTO", tone: "danger" },
-  MEDIUM: { label: "MÉDIO", tone: "warning" },
-  LOW: { label: "BAIXO", tone: "success" },
-};
-
-const BARRIERS: Record<string, string> = {
-  PREREQUISITE_GAP: "Pré-requisito",
-  TEXT_COMPREHENSION: "Compreensão de texto",
-  WORKING_MEMORY: "Memória de trabalho",
-  SENSORY_OVERLOAD: "Sobrecarga sensorial",
-  ATTENTION_REGULATION: "Regulação de atenção",
+  HIGH: { label: "Dificuldade alta", tone: "danger" },
+  MEDIUM: { label: "Dificuldade média", tone: "warning" },
+  LOW: { label: "Dificuldade baixa", tone: "success" },
 };
 
 function Pattern({ pattern }: { pattern: ErrorPattern }) {
   const severity = SEVERITY[pattern.severity] ?? SEVERITY.MEDIUM;
   return (
-    <li className="rounded-card border border-slate-200 p-3">
+    <li className="rounded-card border border-line p-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <span className="flex items-start gap-2 font-semibold text-slate-900">
+        <span className="flex items-start gap-2 font-bold text-ink">
           <AlertTriangle
             aria-hidden="true"
-            className="mt-0.5 h-4 w-4 shrink-0 text-amber-700"
+            className="mt-0.5 h-4 w-4 shrink-0 text-hi-deep"
           />
           {pattern.topic}
         </span>
         <Badge tone={severity.tone}>{severity.label}</Badge>
       </div>
       <p className="muted mt-1">
-        Barreira: {BARRIERS[pattern.barrier_type] ?? pattern.barrier_type} ·
-        confiança {Math.round(pattern.confidence * 100)}%
+        Barreira: {BARRIER_LABELS[pattern.barrier_type] ?? pattern.barrier_type}.
+        Confiança desta leitura: {Math.round(pattern.confidence * 100)}%.
       </p>
-      <ul className="mt-2 space-y-1 text-sm text-slate-700">
+      <ul className="mt-2 space-y-1 text-sm text-ink-soft">
         {pattern.evidence.map((evidence, index) => (
           <li key={`${evidence.question_id}-${index}`}>
             {evidence.question_id ? (
-              <strong className="text-slate-900">{evidence.question_id}: </strong>
+              <strong className="text-ink">{evidence.question_id}: </strong>
             ) : null}
             {evidence.excerpt}
           </li>
@@ -60,21 +53,21 @@ export function GapMapCard({
 }) {
   return (
     <section
-      className="space-y-4 rounded-card border border-slate-200 bg-slate-50 p-4"
-      aria-label={`Mapa de lacunas${pseudonym ? ` de ${pseudonym}` : ""}`}
+      className="space-y-4 rounded-card border border-line bg-paper p-4"
+      aria-label={`Mapa de lacunas${pseudonym ? ` de ${studentName(pseudonym)}` : ""}`}
     >
       <div>
         <h3 className="text-base">
-          Mapa de lacunas{pseudonym ? ` — ${pseudonym}` : ""}
+          Mapa de lacunas{pseudonym ? ` de ${studentName(pseudonym)}` : ""}
         </h3>
         <p className="muted mt-1">
-          Extraído da prova e da observação já sanitizadas. É hipótese de trabalho,
-          não diagnóstico.
+          Vem da prova e da sua observação, já sem dados pessoais. É hipótese de
+          trabalho, não diagnóstico.
         </p>
       </div>
 
       <div>
-        <h4 className="flex items-center gap-2 text-sm font-semibold text-emerald-900">
+        <h4 className="flex items-center gap-2 text-sm font-bold text-board">
           <CheckCircle2 aria-hidden="true" className="h-4 w-4" />
           Habilidades dominadas
         </h4>
@@ -92,7 +85,7 @@ export function GapMapCard({
       </div>
 
       <div>
-        <h4 className="text-sm font-semibold text-slate-900">Padrões de erro</h4>
+        <h4 className="text-sm font-bold text-ink">Padrões de erro</h4>
         {gapMap.error_patterns.length ? (
           <ul className="mt-2 space-y-2">
             {gapMap.error_patterns.map((pattern, index) => (
@@ -105,10 +98,10 @@ export function GapMapCard({
       </div>
 
       <div>
-        <h4 className="text-sm font-semibold text-slate-900">
+        <h4 className="text-sm font-bold text-ink">
           Apoios recomendados
         </h4>
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink-soft">
           {gapMap.recommended_scaffolding.map((item) => (
             <li key={item}>{item}</li>
           ))}
@@ -116,8 +109,8 @@ export function GapMapCard({
       </div>
 
       {gapMap.extraction_notes.length ? (
-        <div className="rounded-card border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
-          <p className="font-semibold">Limitações da extração</p>
+        <div className="rounded-card border border-hi-line bg-hi-tint p-3 text-sm text-hi-deep">
+          <p className="font-bold">O que não deu para ler</p>
           <ul className="mt-1 list-disc space-y-1 pl-5">
             {gapMap.extraction_notes.map((note) => (
               <li key={note}>{note}</li>

@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Clock3, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ShieldCheck } from "lucide-react";
 import type { ReactNode } from "react";
 
 import type { ExamPreviewPage } from "../../lib/api";
@@ -8,6 +8,7 @@ import type {
   AnonymizationResult,
   PiiEntityMatch,
 } from "../../types/domain";
+import { TEXT_QUALITY_LABELS } from "../../lib/labels";
 import { Badge } from "../ui/Badge";
 
 const ENTITY_LABELS: Record<string, [string, string]> = {
@@ -29,9 +30,9 @@ function countLabel(type: string, count: number) {
 
 function EntityCounts({ counts }: { counts: Record<string, number> }) {
   const entries = Object.entries(counts);
-  if (!entries.length) return <span className="muted">Nenhuma PII detectada.</span>;
+  if (!entries.length) return <span className="muted">Nenhum dado pessoal encontrado.</span>;
   return (
-    <ul className="flex flex-wrap gap-2" aria-label="Entidades removidas">
+    <ul className="flex flex-wrap gap-2" aria-label="Dados retirados">
       {entries.map(([type, count]) => (
         <li key={type}>
           <Badge tone="warning">
@@ -67,7 +68,7 @@ function TokenizedText({
     parts.push(
       <mark
         key={`${entity.replacement_token}-${index}`}
-        className="rounded bg-indigo-100 px-1 font-semibold text-indigo-950"
+        className="px-1 font-bold"
       >
         {text.slice(start, end)}
       </mark>,
@@ -89,17 +90,17 @@ function DiffColumns({
 }) {
   return (
     <div className="grid gap-3 md:grid-cols-2">
-      <div className="rounded-card border border-slate-200 bg-slate-50 p-3">
-        <h5 className="text-sm font-semibold text-slate-800">Original mascarado</h5>
-        <p className="mt-2 whitespace-pre-wrap break-words text-sm text-slate-800">
+      <div className="rounded-card border border-line bg-paper p-3">
+        <h5 className="text-sm font-bold text-ink">O que você enviou, com os dados cobertos</h5>
+        <p className="mt-2 whitespace-pre-wrap break-words text-sm text-ink">
           {left}
         </p>
       </div>
-      <div className="rounded-card border border-indigo-200 bg-white p-3">
-        <h5 className="text-sm font-semibold text-indigo-900">
-          Texto sanitizado
+      <div className="rounded-card border border-board-line bg-sheet p-3">
+        <h5 className="text-sm font-bold text-board">
+          O que a IA vai ler
         </h5>
-        <div className="mt-2 text-sm text-slate-800">
+        <div className="mt-2 text-sm text-ink">
           <TokenizedText text={right} entities={rightEntities} />
         </div>
       </div>
@@ -114,35 +115,25 @@ export function PrivacyDiffViewer({
   privacy: AnonymizationResult;
   pages: ExamPreviewPage[];
 }) {
-  const breakdown = Object.entries(privacy.latency_breakdown)
-    .filter(([, value]) => value > 0)
-    .map(([key, value]) => `${key} ${value.toFixed(1)} ms`);
-
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <ShieldCheck aria-hidden="true" className="h-5 w-5 text-emerald-700" />
-          <span className="text-sm font-semibold text-slate-900">
-            Diff local — nada saiu do navegador/API local
+          <ShieldCheck aria-hidden="true" className="h-5 w-5 text-board" />
+          <span className="text-sm font-bold text-ink">
+            Conferência feita neste computador. Nada foi enviado ainda.
           </span>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Badge tone="info" icon={<Clock3 aria-hidden="true" className="h-4 w-4" />}>
-            {privacy.latency_ms.toFixed(1)} ms
-          </Badge>
-          <Badge tone="neutral">{privacy.mode === "fast_regex" ? "Regex local" : "NER"}</Badge>
         </div>
       </div>
 
       {privacy.requires_human_review ? (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-card border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950"
+          className="flex items-start gap-2 rounded-card border border-hi-line bg-hi-tint p-3 text-sm text-hi-deep"
         >
           <AlertTriangle aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />
           <div>
-            <p className="font-semibold">Revisão humana necessária.</p>
+            <p className="font-bold">Confira com atenção antes de seguir.</p>
             <ul className="mt-1 list-disc space-y-1 pl-5">
               {privacy.residual_risk_notes.map((note) => (
                 <li key={note}>{note}</li>
@@ -152,9 +143,9 @@ export function PrivacyDiffViewer({
         </div>
       ) : null}
 
-      <section aria-label="Observações do professor">
-        <h4 className="text-sm font-semibold text-slate-900">
-          Observações do professor
+      <section aria-label="O que você observa em sala">
+        <h4 className="text-sm font-bold text-ink">
+          O que você observa em sala
         </h4>
         <div className="mt-2">
           <DiffColumns
@@ -170,22 +161,22 @@ export function PrivacyDiffViewer({
 
       {pages.length ? (
         <section aria-label="Páginas da prova" className="space-y-3">
-          <h4 className="text-sm font-semibold text-slate-900">Prova do aluno</h4>
+          <h4 className="text-sm font-bold text-ink">Prova do aluno</h4>
           {pages.map((page) => (
             <div
               key={page.page_index}
-              className="rounded-card border border-slate-200 p-3"
+              className="rounded-card border border-line p-3"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h5 className="text-sm font-semibold text-slate-800">
+                <h5 className="text-sm font-bold text-ink">
                   Página {page.page_index}
                 </h5>
                 <div className="flex flex-wrap gap-2">
                   <Badge tone={page.text_quality === "GOOD" ? "success" : "warning"}>
-                    Qualidade: {page.text_quality}
+                    {TEXT_QUALITY_LABELS[page.text_quality] ?? page.text_quality}
                   </Badge>
                   {page.has_pii_header ? (
-                    <Badge tone="warning">Cabeçalho protegido</Badge>
+                    <Badge tone="warning">Cabeçalho com dados do aluno descartado</Badge>
                   ) : null}
                 </div>
               </div>
@@ -195,8 +186,8 @@ export function PrivacyDiffViewer({
                     page.entities_removed.length
                       ? page.entities_removed
                           .map((entity) => entity.masked_preview)
-                          .join(" · ")
-                      : "Sem entidades mascaradas nesta página."
+                          .join(", ")
+                      : "Nenhum dado pessoal nesta página."
                   }
                   right={page.sanitized_text}
                   rightEntities={page.entities_removed}
@@ -210,9 +201,8 @@ export function PrivacyDiffViewer({
         </section>
       ) : null}
 
-      <p className="text-xs text-slate-600">
-        Latência: {breakdown.length ? breakdown.join(" · ") : "não detalhada"}.
-        Os valores crus nunca são enviados ao provedor.
+      <p className="text-xs text-ink-soft">
+        Os dados originais nunca são enviados à IA.
       </p>
     </div>
   );

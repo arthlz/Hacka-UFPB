@@ -20,6 +20,7 @@ import {
 } from "../../lib/api";
 import { cn } from "../../lib/cn";
 import { DEMO_EXAM_PATH, DEMO_STUDENT } from "../../lib/demo";
+import { studentName } from "../../lib/labels";
 import type { StudentProfile } from "../../types/domain";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
@@ -39,7 +40,7 @@ const PROFILES = [
 
 function messageOf(error: unknown): string {
   if (error instanceof ApiRequestError) return error.message;
-  return "A operação falhou. Tente novamente.";
+  return "Não deu certo desta vez. Tente de novo.";
 }
 
 function newKey(): string {
@@ -126,7 +127,7 @@ export function StudentWizardModal({
 
   const runPreview = async () => {
     if (!cognitiveProfile) {
-      setError("Escolha o perfil cognitivo antes de continuar.");
+      setError("Escolha o perfil do aluno antes de continuar.");
       return;
     }
     setLoadingPreview(true);
@@ -152,13 +153,13 @@ export function StudentWizardModal({
       return;
     }
     if (!cognitiveProfile) {
-      setError("Escolha o perfil cognitivo antes de salvar.");
+      setError("Escolha o perfil do aluno antes de salvar.");
       return;
     }
     const mustReview = Boolean(preview?.privacy.requires_human_review);
     const confirmed = forceReviewed || reviewed;
     if (mustReview && !confirmed) {
-      setError("Marque a revisão humana antes de enviar o texto para a IA.");
+      setError("Confira o texto e marque a caixa antes de salvar.");
       return;
     }
     setSaving(true);
@@ -186,7 +187,7 @@ export function StudentWizardModal({
         setReviewed(false);
         setStep(2);
         setError(
-          "O backend pediu revisão humana: há risco residual no texto sanitizado. Revise o diff e confirme a revisão antes de enviar.",
+          "Ainda pode haver um dado que identifica o aluno. Confira o texto e marque a caixa antes de salvar.",
         );
       } else {
         setError(messageOf(cause));
@@ -203,8 +204,8 @@ export function StudentWizardModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Adicionar aluno ao gêmeo digital"
-      description="A prova e as observações são pseudonimizadas localmente antes de qualquer IA."
+      title="Adicionar aluno"
+      description="Nome e documentos são retirados neste computador antes de qualquer IA ler o texto."
       footer={
         saved ? (
           <>
@@ -253,7 +254,7 @@ export function StudentWizardModal({
                 isLoading={loadingPreview}
                 icon={<ShieldCheck aria-hidden="true" className="h-4 w-4" />}
               >
-                Analisar privacidade
+                Conferir privacidade
               </Button>
             ) : null}
             {step === 2 ? (
@@ -263,7 +264,7 @@ export function StudentWizardModal({
                 disabled={mustReview && !reviewed}
                 icon={<CheckCircle2 aria-hidden="true" className="h-4 w-4" />}
               >
-                Salvar aluno no gêmeo digital
+                Salvar aluno
               </Button>
             ) : null}
           </>
@@ -279,12 +280,12 @@ export function StudentWizardModal({
                 key={label}
                 aria-current={current ? "step" : undefined}
                 className={cn(
-                  "rounded-badge border px-3 py-1 text-xs font-semibold",
+                  "rounded-badge border px-3 py-1 text-xs font-bold",
                   current
-                    ? "border-indigo-600 bg-indigo-50 text-indigo-900"
+                    ? "border-board bg-board-tint text-board"
                     : index < step
-                      ? "border-emerald-200 bg-emerald-50 text-emerald-900"
-                      : "border-slate-200 bg-slate-50 text-slate-600",
+                      ? "border-board-line bg-board-tint text-board"
+                      : "border-line bg-paper text-ink-soft",
                 )}
               >
                 {index + 1}. {label}
@@ -299,17 +300,17 @@ export function StudentWizardModal({
             : step === 1
               ? "Prova anterior"
               : step === 2
-                ? "Confira o diff de privacidade"
+                ? "Confira o que foi retirado"
                 : "Aluno criado"}
         </h3>
 
         {error ? (
           <div
             role="alert"
-            className="rounded-card border border-red-200 bg-red-50 p-3 text-sm text-red-950"
+            className="rounded-card border border-mark-line bg-mark-tint p-3 text-sm text-mark-deep"
           >
-            <p className="font-semibold">{error}</p>
-            {error.includes("revisão humana") ? (
+            <p className="font-bold">{error}</p>
+            {error.includes("marque a caixa") ? (
               <div className="mt-2 flex flex-wrap gap-2">
                 <Button
                   size="sm"
@@ -320,10 +321,10 @@ export function StudentWizardModal({
                   }}
                   isLoading={saving}
                 >
-                  Marcar revisão e tentar de novo
+                  Já conferi, salvar aluno
                 </Button>
                 <Button size="sm" variant="ghost" onClick={() => setStep(2)}>
-                  Voltar ao diff
+                  Voltar à conferência
                 </Button>
               </div>
             ) : null}
@@ -332,10 +333,9 @@ export function StudentWizardModal({
 
         {step === 0 ? (
           <div className="space-y-4">
-            <div className="rounded-card border border-indigo-200 bg-indigo-50 p-3">
-              <p className="text-sm text-indigo-950">
-                Para a demo, use a observação fictícia com PII de canário e veja
-                o Privacy Gate trabalhar.
+            <div className="rounded-card border border-board-line bg-board-tint p-3">
+              <p className="text-sm text-board">
+                Quer só ver como funciona? Preencha com um aluno fictício.
               </p>
               <Button
                 size="sm"
@@ -346,12 +346,12 @@ export function StudentWizardModal({
                 Usar exemplo fictício
               </Button>
             </div>
-            <label className="block text-sm font-semibold text-slate-800">
-              Perfil cognitivo
+            <label className="block text-sm font-bold text-ink">
+              Perfil do aluno
               <select
                 value={profileChoice}
                 onChange={(event) => setProfileChoice(event.target.value)}
-                className="mt-1 min-h-11 w-full rounded-card border border-slate-300 bg-white px-3 py-2 font-normal"
+                className="mt-1 min-h-11 w-full rounded-card border border-line-strong bg-sheet px-3 py-2 font-normal"
                 required
               >
                 <option value="">Selecione…</option>
@@ -363,38 +363,38 @@ export function StudentWizardModal({
               </select>
             </label>
             {profileChoice === "Outro" ? (
-              <label className="block text-sm font-semibold text-slate-800">
+              <label className="block text-sm font-bold text-ink">
                 Descreva o perfil
                 <input
                   value={customProfile}
                   onChange={(event) => setCustomProfile(event.target.value)}
                   maxLength={300}
-                  className="mt-1 min-h-11 w-full rounded-card border border-slate-300 px-3 py-2 font-normal"
+                  className="mt-1 min-h-11 w-full rounded-card border border-line-strong px-3 py-2 font-normal"
                   required
                 />
               </label>
             ) : null}
-            <label className="block text-sm font-semibold text-slate-800">
-              Observações do professor
+            <label className="block text-sm font-bold text-ink">
+              O que você observa em sala
               <textarea
                 value={observations}
                 onChange={(event) => setObservations(event.target.value)}
                 maxLength={4000}
                 rows={4}
-                className="mt-1 w-full rounded-card border border-slate-300 px-3 py-2 font-normal"
+                className="mt-1 w-full rounded-card border border-line-strong px-3 py-2 font-normal"
                 aria-describedby="observacoes-ajuda"
               />
             </label>
             <p id="observacoes-ajuda" className="muted">
-              Texto livre é tratado como não confiável e passa pelo scrub antes de
-              qualquer chamada de IA.
+              Pode escrever o nome do aluno: ele é retirado antes de qualquer IA
+              ler o texto.
             </p>
-            <label className="block text-sm font-semibold text-slate-800">
+            <label className="block text-sm font-bold text-ink">
               Gatilhos sensoriais
               <input
                 value={triggersText}
                 onChange={(event) => setTriggersText(event.target.value)}
-                className="mt-1 min-h-11 w-full rounded-card border border-slate-300 px-3 py-2 font-normal"
+                className="mt-1 min-h-11 w-full rounded-card border border-line-strong px-3 py-2 font-normal"
                 placeholder="ruído alto, excesso de texto por slide"
               />
             </label>
@@ -404,9 +404,9 @@ export function StudentWizardModal({
 
         {step === 1 ? (
           <div className="space-y-4">
-            <div className="rounded-card border border-dashed border-slate-300 p-5 text-center">
-              <Upload aria-hidden="true" className="mx-auto h-6 w-6 text-slate-500" />
-              <label className="mt-2 block text-sm font-semibold text-slate-800">
+            <div className="rounded-card border border-dashed border-line-strong p-5 text-center">
+              <Upload aria-hidden="true" className="mx-auto h-6 w-6 text-ink-faint" />
+              <label className="mt-2 block text-sm font-bold text-ink">
                 Envie a prova corrigida (PDF, PNG ou JPG, até 15 MB)
                 <input
                   type="file"
@@ -415,7 +415,7 @@ export function StudentWizardModal({
                   onChange={(event) => {
                     const file = event.target.files?.[0] ?? null;
                     if (file && file.size > MAX_BYTES) {
-                      setError("O arquivo passa de 15 MB. Reduza o PDF.");
+                      setError("O arquivo passa de 15 MB. Envie uma versão menor.");
                       setExamFile(null);
                       return;
                     }
@@ -425,9 +425,9 @@ export function StudentWizardModal({
                 />
               </label>
               {examFile ? (
-                <p className="mt-3 flex items-center justify-center gap-2 text-sm font-semibold text-emerald-900">
+                <p className="mt-3 flex items-center justify-center gap-2 text-sm font-bold text-board">
                   <FileText aria-hidden="true" className="h-4 w-4" />
-                  {examFile.name} · {(examFile.size / 1024).toFixed(0)} KB
+                  {examFile.name} ({(examFile.size / 1024).toFixed(0)} KB)
                 </p>
               ) : (
                 <p className="muted mt-2">Opcional: sem prova, use só a observação.</p>
@@ -438,12 +438,12 @@ export function StudentWizardModal({
                 className="mt-3"
                 onClick={() => void chooseExampleExam()}
               >
-                Usar prova de exemplo (com PII fictícia)
+                Usar prova de exemplo (dados fictícios)
               </Button>
             </div>
-            <p className="text-sm text-slate-700">
-              A prova é extraída em memória. Nome do arquivo, metadados e
-              cabeçalho identificável são descartados antes de qualquer IA.
+            <p className="text-sm text-ink-soft">
+              A prova é lida neste computador. O nome do arquivo e o cabeçalho
+              com dados do aluno são descartados antes de qualquer IA.
             </p>
           </div>
         ) : null}
@@ -454,28 +454,28 @@ export function StudentWizardModal({
               privacy={preview.privacy}
               pages={preview.exam_preview.pages}
             />
-            <div className="rounded-card border border-slate-200 p-4">
-              <label className="flex items-start gap-2 text-sm font-semibold text-slate-900">
+            <div className="rounded-card border border-line p-4">
+              <label className="flex items-start gap-2 text-sm font-bold text-ink">
                 <input
                   type="checkbox"
                   checked={reviewed}
                   onChange={(event) => setReviewed(event.target.checked)}
-                  className="mt-0.5 h-5 w-5 rounded border-slate-300"
+                  className="mt-0.5 h-5 w-5 rounded border-line-strong"
                 />
                 <span>
-                  Revisei o texto sanitizado e confirmo que não há PII crua
-                  visível.
+                  Li o texto que a IA vai ler e não encontrei nenhum dado que
+                  identifique o aluno.
                 </span>
               </label>
               {mustReview ? (
-                <p className="mt-2 text-sm text-amber-900">
-                  A revisão é obrigatória porque o Privacy Gate encontrou risco
-                  residual. O botão de salvar fica bloqueado até a confirmação.
+                <p className="mt-2 text-sm text-hi-deep">
+                  Encontramos algo que pode identificar o aluno. Só dá para salvar
+                  depois que você conferir e marcar a caixa.
                 </p>
               ) : (
-                <p className="mt-2 text-sm text-slate-600">
-                  Sem risco residual alto. A confirmação ainda é registrada para
-                  auditoria da demo.
+                <p className="mt-2 text-sm text-ink-soft">
+                  Não encontramos nada que identifique o aluno. Sua confirmação
+                  fica registrada.
                 </p>
               )}
             </div>
@@ -484,31 +484,32 @@ export function StudentWizardModal({
 
         {step === 3 && saved ? (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center gap-2 rounded-card border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-950">
+            <div className="flex flex-wrap items-center gap-2 rounded-card border border-board-line bg-board-tint p-3 text-sm text-board">
               <CheckCircle2 aria-hidden="true" className="h-5 w-5" />
-              <span className="font-semibold">
-                {saved.student.pseudonym} criado com privacidade local.
+              <span className="font-bold">
+                {studentName(saved.student.pseudonym)} adicionado. O nome real ficou neste
+                computador.
               </span>
               <Badge tone="success">
                 {saved.privacy.requires_human_review
-                  ? "Revisão registrada"
-                  : "Sem revisão pendente"}
+                  ? "Conferência registrada"
+                  : "Nada a conferir"}
               </Badge>
             </div>
             <GapMapCard
               gapMap={saved.student.gap_map}
               pseudonym={saved.student.pseudonym}
             />
-            <p className="text-xs text-slate-600">
-              Audit: {saved.privacy.audit_id} · {saved.privacy.latency_ms.toFixed(1)} ms
+            <p className="text-xs text-ink-soft">
+              Registro da conferência de privacidade: {saved.privacy.audit_id}
             </p>
           </div>
         ) : null}
 
         {loadingPreview ? (
-          <p className="text-sm text-slate-700" role="status" aria-live="polite">
+          <p className="text-sm text-ink-soft" role="status" aria-live="polite">
             <RefreshCw aria-hidden="true" className="mr-1 inline h-4 w-4 animate-spin" />
-            Rodando o Privacy Gate local…
+            Retirando nomes e documentos…
           </p>
         ) : null}
       </div>

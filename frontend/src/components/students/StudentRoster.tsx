@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, RefreshCw, UsersRound } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
@@ -15,7 +15,7 @@ import { StudentWizardModal } from "./StudentWizardModal";
 
 function messageOf(error: unknown): string {
   if (error instanceof ApiRequestError) return error.message;
-  return "Não foi possível carregar os alunos.";
+  return "Não foi possível carregar os alunos. Tente de novo.";
 }
 
 export function StudentRoster({
@@ -24,12 +24,15 @@ export function StudentRoster({
   onToggle,
   onSelectMany,
   onSaved,
+  onLoaded,
 }: {
   classroomId: string | null;
   selectedIds: string[];
   onToggle: (id: string) => void;
   onSelectMany: (ids: string[]) => void;
   onSaved: (student: StudentProfile) => void;
+  /** Avisa a página sobre a lista carregada, para a frase de preparação. */
+  onLoaded?: (students: StudentProfile[]) => void;
 }) {
   const [students, setStudents] = useState<StudentProfile[]>([]);
   const [loading, setLoading] = useState(true);
@@ -67,6 +70,10 @@ export function StudentRoster({
     if (selectedIds.length === 0) onSelectMany(students.map((student) => student.id));
   }, [classroomId, loading, students, selectedIds.length, onSelectMany]);
 
+  useEffect(() => {
+    onLoaded?.(students);
+  }, [students, onLoaded]);
+
   const handleSaved = (student: StudentProfile) => {
     setStudents((previous) =>
       previous.some((item) => item.id === student.id)
@@ -82,40 +89,27 @@ export function StudentRoster({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 className="flex items-center gap-2 text-base">
-            <UsersRound aria-hidden="true" className="h-5 w-5 text-indigo-700" />
-            Alunos na simulação
-          </h3>
-          <p className="muted mt-1" aria-live="polite">
-            {selectedIds.length} de {students.length} selecionado
-            {selectedIds.length === 1 ? "" : "s"} para participar.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => setAttempt((value) => value + 1)}
-            icon={<RefreshCw aria-hidden="true" className="h-4 w-4" />}
-            disabled={loading}
-          >
-            Atualizar
-          </Button>
-          <Button
-            onClick={() => setWizardOpen(true)}
-            disabled={!classroomId}
-            icon={<Plus aria-hidden="true" className="h-4 w-4" />}
-          >
-            Adicionar aluno (demo ao vivo)
-          </Button>
-        </div>
+        <p className="text-base" aria-live="polite">
+          {students.length
+            ? `${selectedIds.length} de ${students.length} ${
+                selectedIds.length === 1 ? "participa" : "participam"
+              } do teste. Desmarque quem não deve entrar.`
+            : "Os alunos acompanhados leem a aula no teste, cada um com as próprias lacunas."}
+        </p>
+        <Button
+          variant="secondary"
+          onClick={() => setWizardOpen(true)}
+          disabled={!classroomId}
+          icon={<Plus aria-hidden="true" className="h-4 w-4" />}
+        >
+          Adicionar aluno
+        </Button>
       </div>
 
       {error ? (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-950"
+          className="notice notice-error flex flex-wrap items-center justify-between gap-3"
         >
           <span>{error}</span>
           <Button
@@ -123,7 +117,7 @@ export function StudentRoster({
             variant="secondary"
             onClick={() => setAttempt((value) => value + 1)}
           >
-            Tentar novamente
+            Tentar de novo
           </Button>
         </div>
       ) : null}
@@ -131,7 +125,7 @@ export function StudentRoster({
       {loading ? (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3" aria-busy="true">
           {[0, 1, 2].map((item) => (
-            <Skeleton key={item} className="h-56" />
+            <Skeleton key={item} className="h-44" />
           ))}
         </div>
       ) : students.length ? (
@@ -146,20 +140,18 @@ export function StudentRoster({
           ))}
         </div>
       ) : !error ? (
-        <div className="surface text-center">
-          <p className="font-semibold text-slate-900">
-            Nenhum aluno nesta sala ainda.
-          </p>
+        <div className="rounded-card border border-dashed border-line-strong p-6">
+          <p className="font-bold">Nenhum aluno acompanhado nesta sala ainda.</p>
           <p className="muted mt-1">
-            Adicione um aluno com a observação fictícia ou comece pelos perfis
-            compartilhados.
+            Adicione um aluno com uma prova corrigida ou com o que você observa em
+            sala. O nome dele não sai deste computador.
           </p>
           <Button
-            className="mt-3"
+            className="mt-4"
             onClick={() => setWizardOpen(true)}
             disabled={!classroomId}
           >
-            Adicionar o primeiro aluno
+            Adicionar aluno
           </Button>
         </div>
       ) : null}
