@@ -53,6 +53,11 @@ def test_mastery_uses_the_mark_on_the_answer(question):
         ("Em branco.\nGabarito: Resposta: x = 5 ✓", False),
         ("Resposta: x = 5 ✓\nNota: 1 ponto", True),
         ("Nota: 1 ponto\nResposta: x = 5 (✓)", True),
+        ("Nota: 1 ponto\nx = 5. Correto.", True),
+        ("Pontuação: 0,5/1 ponto. x = 5 (✓)", True),
+        ("Nota: 1 ponto\nx = 5. Incorreto.", False),
+        ("Nota: 1 ponto", False),
+        ("x = 5. Nota: 1 ponto\nCorreto.", False),
         ("Resposta: x = 5\nNota: 1 ponto", False),
     ],
 )

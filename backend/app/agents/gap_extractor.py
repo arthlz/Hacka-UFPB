@@ -9,7 +9,12 @@ POSITIVE_MARK = r"(?:corret[oa]|[✓✔])"
 GRADE_LABEL = re.compile(r"\bcorreção(?:\s+da\s+resposta)?\s*:", re.I)
 ANSWER_LABEL = re.compile(r"\bresposta\s*:\s*", re.I)
 ANSWER_KEY_FIELD = re.compile(r"\b(?:gabarito|resposta esperada)\s*:", re.I)
-SCORE_FIELD = re.compile(r"\b(?:nota|pontuação)\s*:", re.I)
+SCORE_FIELD = re.compile(
+    r"\b(?:nota|pontuação)[ \t]*:[ \t]*"
+    r"(?:\d+(?:[.,]\d+)?(?:[ \t]*(?:/|de)[ \t]*\d+(?:[.,]\d+)?)?"
+    r"(?:[ \t]+pontos?)?|[^\r\n;|]*)",
+    re.I,
+)
 QUESTION_LABEL = re.compile(r"\b(Q[1-4])\b\s*[:.)-]?\s*", re.I)
 TRAILING_KEY_LABEL = re.compile(
     r"(?:\bgabarito[ \t]*:|^[ \t]*gabarito\b)\s*\Z", re.I | re.M
@@ -28,15 +33,18 @@ GRADED_LINEAR_ANSWER = re.compile(
 
 
 def has_correct_linear_answer(text):
-    student_work = GRADE_LABEL.sub("correção:", text)
+    # A nota ocupa um campo. O trabalho do aluno pode vir antes ou depois dele.
+    student_work = SCORE_FIELD.sub("|", text)
+    student_work = GRADE_LABEL.sub("correção:", student_work)
     answer = ANSWER_LABEL.search(student_work)
     if answer:
         student_work = student_work[answer.end():]
-    # A nota é um campo separado. Preserve o visto que encerra a resposta.
-    student_work = SCORE_FIELD.split(student_work, maxsplit=1)[0]
-    # Uma quebra de linha do PDF pode estar no meio do enunciado.
-    normalized = " ".join(PAGE_FOOTER.sub("", student_work.rstrip()).split())
-    return GRADED_LINEAR_ANSWER.search(normalized) is not None
+    for field in student_work.split("|"):
+        # Uma quebra de linha do PDF pode estar no meio do enunciado.
+        normalized = " ".join(PAGE_FOOTER.sub("", field.rstrip()).split())
+        if GRADED_LINEAR_ANSWER.search(normalized):
+            return True
+    return False
 
 
 def student_questions(pages):
