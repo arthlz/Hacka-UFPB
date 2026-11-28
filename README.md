@@ -20,7 +20,7 @@ make install
 LLM_PROVIDER=mock make dev
 ```
 
-Abra http://localhost:3000. A API fica em http://localhost:8000, o health em http://localhost:8000/health e o Swagger em http://localhost:8000/docs.
+Abra http://localhost:3000 (início) ou http://localhost:3000/planejar. A API fica em http://localhost:8000, o health em http://localhost:8000/health e o Swagger em http://localhost:8000/docs.
 
 O `make dev` limpa `frontend/.next` antes de subir o Next, para evitar CSS stale de um build anterior. Para apontar o frontend para outra porta de API:
 
@@ -38,14 +38,15 @@ Backend em `:8000`, frontend em `:3000`, dados em `./data`. O compose usa `LLM_P
 
 No mock, `MOCK_LATENCY_MS` define uma espera sintética por agente para o progresso SSE ficar visível. `make dev` e o compose usam 700 ms; com 0 a simulação responde na hora.
 
-## Jornada da tela
+## Telas
 
-1. **A. Contexto da sala** — alterne entre `Cenário A — Escola Sem Recursos` (`cls_restrita`) e `Cenário B — Escola Equipada` (`cls_completa`). Duração, lotação, ruído, recursos e assistente podem ser ajustados; o fingerprint e as constraints mudam no backend.
-2. **B. Gêmeo digital + Privacy Gate** — os três perfis compartilhados entram selecionados. Adicione um aluno fictício, veja o diff lado a lado com máscaras e tokens, confirme a revisão e receba o `GapMapCard` com evidência `Q3`/`Q4`.
-3. **C. Aula e execução** — arraste um PDF (15 MB/25 páginas) ou use a aula exemplo de Matemática com 6 slides. O CTA só libera com sala + aluno + aula. O progresso vem do SSE real, com estágios, agentes, latência, falha parcial e cancelamento.
-4. **D. Resultado acionável** — mapa de bloqueios slide a slide, plano consolidado cronometrado, PEI vivo e telemetria. Alterne a sala no Bloco A para comparar com `full` ou `judge_only`.
+- **`/` Início** — o que o Simulador faz, com a aula de exemplo navegável pela régua dos 50 minutos, e os atalhos `Criar cadastro` e `Testar a aula de exemplo`.
+- **`/cadastro` Cadastro** — professores e profissionais da educação informam nome, e-mail e função. O cadastro fica só no navegador (`localStorage`), sem conta nem senha, e não é exigido para planejar.
+- **`/planejar` Planejamento** — a preparação é uma frase: cada trecho abre o editor da sala (`cls_restrita` ou `cls_completa`, com duração, lotação, barulho e recursos ajustáveis), dos alunos acompanhados (com a conferência de privacidade antes de qualquer IA) e do material (PDF de até 15 MB e 25 páginas, ou a aula de exemplo). `Testar aula` acompanha o SSE real e abre o plano em três abas: **Onde trava** (régua da aula e cada página anotada com o que fazer), **Roteiro da aula** e **PEI de cada aluno**. Trocar de sala oferece `Ajustar o plano à nova sala` (`judge_only`) ou `Testar do zero na nova sala` (`full`).
 
-A URL guarda `?classroom=...&lesson=...`. Recarregar mantém sala e aula; o resultado simulado não é persistido na URL.
+Tempos, custo, regras aplicadas e fingerprint ficam no painel "Bastidores do teste", no fim do plano. `/planejar?bastidores=1` abre o painel na chegada, útil no pitch.
+
+A URL do planejamento guarda `?classroom=...&lesson=...`. Recarregar mantém sala e aula; o plano não é persistido na URL.
 
 ## API principal
 
@@ -95,7 +96,7 @@ O relatório de avaliação cobre schema, constraints, grounding, cobertura de p
 
 ```text
 backend/app/        API, schemas, privacy_gate, agents, db, observability
-frontend/src/       app (shell), components (classroom/students/simulation/ui), lib
+frontend/src/       app (/, /cadastro, /planejar), components (landing/cadastro/plan/classroom/students/simulation/ui), lib
 fixtures/           PDFs e JSONs fictícios + canários
 scripts/            fixtures, demo, eval, geração de tipos
 specs/              fonte da verdade do produto

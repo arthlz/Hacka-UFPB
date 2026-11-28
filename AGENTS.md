@@ -22,3 +22,10 @@ make eval                                     # regrava outputs/eval_report.md
 - Cada sinal de `CATALOG` em `agents/mock_agents.py` termina com uma ideia que não usa recurso nem palavra vetada. `test_mock_judge_respects_every_classroom` varre as 64 combinações de recursos.
 - Nome novo de pessoa em teste precisa ser fictício. Os canários de `fixtures/pii_canaries.json` derrubam qualquer resposta, log ou linha de banco que os contenha.
 - Testes forçam `MOCK_LATENCY_MS=0` em `conftest.py`. Passe `Settings(mock_latency_ms=...)` quando o teste medir tempo.
+- Texto visível ao professor não mostra enum, código de regra, id nem token cru: o rótulo vem de `frontend/src/lib/labels.ts` (`studentName`, `RULE_LABELS`, `PRIORITY_LABELS`). Dado técnico vai para `components/simulation/Bastidores.tsx`.
+- Componentes usam só as cores semânticas de `frontend/tailwind.config.ts` (`paper`, `sheet`, `ink`, `line`, `board`, `pen`, `mark`, `hi`). Nada de `slate-*`, `indigo-*` ou hex em `className`.
+- `frontend/src/lib/sample.ts` é um recorte do resultado do mock para `les_demo_mat`. Mudou `CATALOG` em `agents/mock_agents.py`, regere o recorte para a página inicial não divergir do produto.
+
+## Frontend
+
+Telas: `/` (início), `/cadastro` (cadastro local, só `localStorage`), `/planejar` (planejamento). Mudou `tailwind.config.ts` ou instalou pacote, reinicie o `next dev`: o servidor em execução guarda a configuração antiga e responde 500 com "class does not exist".
