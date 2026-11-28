@@ -6,7 +6,7 @@ Data: 2026-11-28. Modo `LLM_PROVIDER=mock`, sem chamada externa.
 
 | Comando | Resultado |
 | :--- | :--- |
-| `.venv/bin/python -m pytest -q backend/tests` | **107 passed** |
+| `.venv/bin/python -m pytest -q backend/tests` | **116 passed** |
 | `npm run typecheck --prefix frontend` | passou |
 | `npm run build --prefix frontend` | passou; `/` com 132 kB de First Load JS |
 | `LLM_PROVIDER=mock make demo` | exit 0 (executado com `API_URL=http://127.0.0.1:8001` neste ambiente) |
