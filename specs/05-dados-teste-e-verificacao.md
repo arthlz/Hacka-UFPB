@@ -118,7 +118,8 @@ As telas não têm teste de componente: são cobertas por typecheck e build. Os 
 | `test_student_portal.py`, `test_workspace.py` | portal de prática; ficha do aluno e leitura de fotos da sala |
 | `test_shared_rules.py` | conta de carteiras igual no backend e no frontend (`fixtures/seat_grid.json`) |
 | `test_orquestracao_api.py` | orquestração com cliente de modelo falso: turma, sala confirmada, aula até `CONCLUIDA`, SSE, exportações, BNCC, conferência de sala vazia e remoção de turma/aula; nenhum canário no que seria enviado ao provedor |
-| `frontend/src/lib/__tests__/` | `labels`, `plan` e `room`: vocabulário, roteiro cronometrado e mapa da sala |
+| `test_auth.py` | conta: cadastro, login e perfil; senha e token guardados só como hash; sessão vencida recusada; logout e exclusão; rotas da demonstração seguem abertas |
+| `frontend/src/lib/__tests__/` | `labels`, `plan`, `room` e `orquestracaoDeTurma`: vocabulário, roteiro cronometrado, mapa da sala e a passagem da turma para a orquestração |
 
 Nenhum teste carrega modelo de voz nem usa rede: o transcritor é trocado por um falso, e o teste de decodificação de áudio só roda com o extra `audio` instalado.
 
