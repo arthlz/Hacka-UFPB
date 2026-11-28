@@ -14,6 +14,7 @@ LLM_PROVIDER=mock make dev
 - Cadastrar antes uma turma de ensaio (**Cadastrar nova turma**, na barra lateral) e salvar a sala dela. As turmas de exemplo não aceitam cadastro de aluno, e a simulação só libera com a sala salva e ao menos um aluno.
 - Deixar à mão a prova fictícia `frontend/public/prova-exemplo.pdf` e uma foto de sala vazia.
 - Rodar uma simulação de ensaio e deixar o banco sem simulações de teste.
+- Com a API parada, guardar o banco preparado: `cp data/simulador.sqlite data/backup_pre_demo.db`. É esse arquivo que o Plano B restaura.
 - Deixar o vídeo de backup de 60 s aberto em outra janela.
 
 ## Roteiro cronometrado
@@ -40,6 +41,7 @@ Folhas por atividade e registro pós-aula ficam nos blocos **Materiais** e **Pó
 - [ ] `make demo` rodando até o fim, como reserva para folhas e pós-aula.
 - [ ] Teclado: percorrer **Contexto da sala** → **Alunos** → **Simular aula** → **Testar aula** → blocos da saída sem mouse.
 - [ ] Turma de ensaio com a sala salva e sem alunos.
+- [ ] `data/backup_pre_demo.db` copiado depois de preparar a turma de ensaio.
 - [ ] Leitor de tela: títulos, `aria-live` do progresso e abas.
 - [ ] Contraste AA conferido nas telas do pitch.
 - [ ] Vídeo de backup de 60 s acessível.
@@ -52,7 +54,7 @@ Folhas por atividade e registro pós-aula ficam nos blocos **Materiais** e **Pó
 2. Se o backend falhar: `LLM_PROVIDER=mock make dev`, sem rede.
 3. Se o teste travar: **Cancelar teste** e usar a aula de exemplo.
 4. Se o SSE cair: o hook tenta reconectar; após 3 falhas, busca o resultado por `GET /api/simulations/{id}`.
-5. Se o banco estiver poluído: restaurar `data/backup_pre_demo.db` e reiniciar.
+5. Se o banco estiver poluído: parar a API, copiar `data/backup_pre_demo.db` sobre `data/simulador.sqlite` e subir de novo.
 
 ## Perguntas prováveis
 

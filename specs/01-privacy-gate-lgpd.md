@@ -210,12 +210,13 @@ Isso transforma conformidade em **prova visual de pitch**, não em letra miúda.
 | Auditoria de privacidade | SQLite | 90 dias | purge; contém apenas hashes e contagens |
 | Logs | stdout/arquivo | 7 dias | rotação; sem PII |
 | Alias registry | memória | fim da sessão | descarte |
-
 | Áudio e transcrição crua do relato | memória | fim da requisição | automática |
 | Folhas, atividades e registro pós-aula | SQLite | sem expiração automática | `DELETE` da folha, da atividade, do registro ou da simulação |
 | Link de prática do aluno | SQLite | 1 a 168 horas, definido na emissão | expira sozinho; `DELETE /api/practice-links/{id}` |
+| Conta do professor (nome, e-mail, função e hash da senha) | SQLite | sem expiração automática | `DELETE /api/auth/me` apaga a conta e as sessões |
+| Sessão da conta (hash do token) | SQLite | 30 dias (`SESSION_TTL_DAYS`) | `POST /api/auth/logout`; a sessão vencida é recusada e apagada quando o token é apresentado de novo |
 
-**Estado atual:** a expiração por `DATA_TTL_DAYS` e o purge diário ainda não existem. Só os links de prática expiram sozinhos; os demais registros ficam até serem removidos pelas rotas de exclusão.
+**Estado atual:** a expiração por `DATA_TTL_DAYS` e o purge diário ainda não existem. Só os links de prática e as sessões de conta têm validade; os demais registros ficam até serem removidos pelas rotas de exclusão. Não há limpeza periódica das sessões vencidas.
 
 **Direito de eliminação:** o endpoint de delete remove o registro e seus artefatos; a auditoria mantém apenas `audit_id` + hash, sem conteúdo. **Exportação:** `GET /api/students/{id}/export` devolve JSON sanitizado (não reconstrói PII).
 

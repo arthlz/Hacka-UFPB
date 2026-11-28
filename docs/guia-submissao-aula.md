@@ -2,87 +2,109 @@
 
 Como testar uma aula antes de entrar em sala: descrever a sala, cadastrar os alunos acompanhados, enviar o material e rodar o teste. Tudo acontece em **/planejar** (área de trabalho por turma).
 
-> Resumo em 2 minutos: escolha a sala → confira os alunos → envie o PDF da aula → **Testar aula** → leia o plano página a página.
+> Resumo em 2 minutos: abra a turma → salve a sala → confira os alunos → envie o PDF da aula → **Testar aula** → leia o plano página a página.
+
+## Como entrar
+
+- **Com conta:** na página inicial, **Entrar** leva a `/entrar` (e-mail e senha). **Criar cadastro** abre `/cadastro`, que pede como chamar, e-mail, senha de ao menos 8 caracteres e função.
+- **Sem conta:** **Entrar sem cadastro**, na página inicial, em `/entrar` ou no cabeçalho, abre `/planejar` na demonstração. O link `/planejar?demo=1` faz o mesmo.
+- Sem conta e sem esse atalho, `/planejar` leva a `/entrar`.
+
+A conta identifica o professor, mas as turmas ainda não são separadas por conta: quem usa o mesmo servidor vê as mesmas turmas.
 
 ## O que é preciso antes de começar
 
-O botão **Testar aula** só libera quando a turma tem os três itens da frase de preparação:
+A etapa **Simular aula** fica bloqueada na barra lateral até a turma ter:
 
-1. **Sala** descrita e salva.
+1. **Sala** revisada e salva.
 2. Ao menos **um aluno** acompanhado.
+
+Dentro dela, o botão **Testar aula** espera o terceiro item:
+
 3. **Material** da aula (PDF ou a aula de exemplo).
 
-Se faltar algo, o botão fica desabilitado e o texto ao lado diz o que falta.
+Enquanto faltar algo, a barra lateral e o texto ao lado do botão dizem o que falta.
 
 ---
 
 ## 1. Criar a turma (só na primeira vez)
 
-Sem nenhuma turma cadastrada, a tela mostra o cadastro da primeira turma:
+Sem nenhuma turma cadastrada, a tela mostra o cadastro da primeira turma. Depois, **Cadastrar nova turma** fica na barra lateral.
 
 - **Nome ou código da turma** — como você a chama no dia a dia (ex.: 9º B).
 - **Série ou ano** e **Disciplina**.
 - **Duração da aula, em minutos** (15 a 180).
 - **Alunos na turma** (1 a 60) — define quantas carteiras aparecem no mapa.
 
-A turma guarda a própria sala e os próprios alunos. As turmas de exemplo já vêm liberadas.
+A turma guarda a própria sala e os próprios alunos. As turmas de exemplo já vêm liberadas e usam perfis de demonstração: não aceitam cadastro de aluno.
 
 ## 2. Contexto da sala
 
-No painel **A sala**, revise e ajuste o que o plano pode ou não usar:
+Na etapa **Contexto da sala**, descreva o que o plano pode ou não usar. O mapa 2D da sala acompanha cada campo.
 
-- **Duração da aula (min)** e **Alunos na sala**.
-- **Barulho** — Baixo, Moderado ou Alto.
-- **O que a sala tem** — Quadro branco, Material impresso, Projetor, Internet, Tablets individuais, Caixa de som e **Assistente ou professor de apoio**.
-- Ao lado, **O que esta sala não permite** mostra as regras que o plano é obrigado a respeitar (ex.: sem projetor, nada que dependa de internet).
+**Começar por fotos (opcional).** Clique em **Escolher fotos** e envie até 6 fotos da sala vazia (JPG, PNG ou WebP). Marque *"Conferi: as fotos mostram a sala vazia, sem pessoas."* e clique em **Ler as fotos**. A foto não sai do navegador: só medidas de claridade e cor são enviadas. Foto com rosto é recusada. A leitura preenche os campos abaixo como proposta; nada é salvo até você salvar.
 
-O mapa 2D da sala acompanha cada campo. Depois de alterar, clique em **Salvar ajustes da sala**.
+Depois, revise os três grupos:
+
+- **Mobiliário e layout** — quadro, mesa do professor, porta, janelas, fileiras, carteiras por fileira e chão.
+- **Recursos disponíveis** — Material impresso, Projetor, Internet, Caixa de som, Tablets individuais, **Tomadas ao alcance** e **Professor de apoio em sala**. O plano só usa o que estiver marcado.
+- **Condições do ambiente** — iluminação, reflexos, **Barulho durante a aula** (Baixo, Moderado ou Alto), **Alunos na turma** e **Duração da aula, em minutos**.
+
+Clique em **Salvar sala**. Sem isso, a simulação não libera.
 
 ## 3. Alunos acompanhados
 
-No painel **Alunos**, clique em **Adicionar aluno**. O assistente tem quatro passos:
+Na etapa **Alunos**, clique em **Cadastrar aluno** e preencha a ficha como falaria com um colega:
 
-1. **Perfil** — escolha o perfil (TEA Nível 1, Dislexia, TDAH combinado, Defasagem em pré-requisitos básicos ou Outro), escreva **O que você observa em sala** e os **Gatilhos sensoriais** (separados por vírgula). Pode escrever o nome do aluno: ele é retirado antes de qualquer IA ler o texto.
-2. **Prova** — envie a prova corrigida (PDF, PNG ou JPG, até 15 MB). É opcional: sem prova, vale só a observação.
-3. **Privacidade** — clique em **Conferir privacidade** e veja o texto que a IA vai ler, lado a lado com o que foi retirado. Se o sistema encontrou algo que identifica o aluno, marque a caixa *"Li o texto que a IA vai ler e não encontrei nenhum dado que identifique o aluno."*
-4. **Salvar** — **Salvar aluno** guarda o perfil e mostra o mapa de lacunas (ex.: Q3 e Q4 da prova).
+- **Nome** — fica só no seu navegador, para você reconhecer o aluno. O sistema guarda e mostra à IA um apelido neutro (Aluno A, Aluno B…).
+- **Já faz bem** — o que o aluno resolve sem ajuda.
+- **Barreiras** — onde costuma travar.
+- **Apoios que funcionam** — o que já ajudou, até quatro.
+- Em **Adicionais**: **Observações**, **Gatilhos sensoriais**, **Perfil ou laudo, se houver** e **Prova corrigida em PDF, se tiver**. Das questões erradas da prova sai um mapa de lacunas com a evidência ao lado.
+- **Como aparece no mapa** — a figura do aluno na sala.
 
-Para só ver como funciona, use **Usar exemplo fictício** no perfil e **Usar prova de exemplo (dados fictícios)** na prova. O nome real nunca é enviado à IA nem gravado no banco.
+É preciso escrever ao menos uma barreira, um apoio ou uma observação.
+
+Clique em **Conferir antes de salvar**. A tela mostra, lado a lado, o que você escreveu e o que fica guardado e vai para a IA, com nomes e documentos trocados por marcadores. Marque *"Li a coluna da direita e não há nome nem documento de aluno nela."* e clique em **Salvar aluno**. **Voltar e corrigir** reabre a ficha sem salvar.
+
+Cada aluno ganha uma carteira no mapa. Toque nele para ver o perfil ao lado, com **Editar**, **Remover** e **Mudar de lugar**.
+
+Para só ver como funciona, abra uma turma de exemplo: os perfis de demonstração já estão lá. Numa turma sua, a prova fictícia `frontend/public/prova-exemplo.pdf` serve de teste.
 
 ## 4. Material da aula
 
-No painel **Material**:
+Na etapa **Simular aula**, em **Material da aula**:
 
 - Arraste o PDF ou clique em **Escolher PDF**. Deve ser slides ou apostila em PDF **com texto selecionável, até 15 MB e 25 páginas**.
 - Ou clique em **Usar a aula de exemplo** (Matemática do 8º ano: equações do primeiro grau, 6 páginas).
 
-Material enviado ao vivo pede a conferência do texto que a IA vai ler antes do primeiro teste.
+Material enviado por você pede a conferência antes do primeiro teste: abra **Ver o texto que a IA vai ler** e marque *"Li o texto abaixo e não há nome nem documento de aluno nele."*
 
 ## 5. Testar aula
 
-Clique em **Testar aula**. O teste roda quatro etapas, mostradas no progresso:
+Clique em **Testar aula**. O mapa da sala reage enquanto o teste roda, e o progresso mostra quatro etapas:
 
 1. Nomes e documentos retirados.
 2. Alunos e turma leem a aula.
 3. Plano conferido com a sala.
 4. Plano pronto.
 
-Dá para **Cancelar teste** a qualquer momento.
+Dá para **Cancelar teste** a qualquer momento. Depois do primeiro resultado, o botão vira **Testar de novo**.
 
 ## 6. Ler o resultado
 
-O resultado aparece em quatro blocos:
+O resultado aparece em quatro blocos, cada um com **Imprimir este bloco**:
 
 - **Plano de aula** (padrão) — cronograma e nota de BNCC, com **Copiar roteiro** e **Baixar roteiro**.
 - **Parecer da turma** — o ritmo previsto, onde cada aluno acompanhado encontra atrito e a régua da aula com o tempo de cada página; cada página anotada traz **Para, Usa, Deu certo se** e **Se não der**, e o bloco fecha com **Ideias descartadas para esta sala**.
 - **Materiais** — o que a aula usou e as atividades com suas folhas: compare a folha-base com a versão personalizada, aprove e imprima a cópia do aluno.
 - **Pós-aula** — depois da aula, conte como foi (por texto ou fala), marque o que aplicou e decida as sugestões para o PEI.
 
-O painel **Bastidores do teste** mostra tempos, custo e regras aplicadas.
+Ao fim da saída, **Bastidores do teste** abre os tempos, o custo e as regras aplicadas. **Passar a aula no mapa** percorre a aula página a página na sala.
 
 ## 7. Mudou a sala? (opcional)
 
-Se você alterar a sala depois de um teste, o app oferece duas saídas:
+Se você alterar a sala em **Contexto da sala** e salvar depois de um teste, o app oferece duas saídas:
 
 - **Ajustar o plano à nova sala** — reaproveita o parecer dos alunos e só reavalia o que a sala nova muda.
 - **Testar do zero na nova sala** — refaz o teste completo.
@@ -91,10 +113,12 @@ Se você alterar a sala depois de um teste, o app oferece duas saídas:
 
 - Nomes e documentos são retirados **antes de qualquer IA ler** o texto.
 - O nome do aluno fica só no seu navegador; o sistema usa um pseudônimo (Aluno A, Aluno B…).
-- A conferência de privacidade fica registrada quando o sistema pede revisão.
+- Salvar aluno só libera depois da conferência do texto que fica guardado.
+- Nada do seu cadastro é enviado a uma IA. A senha fica guardada só como hash.
 
 ## Limites desta versão
 
 - PDF precisa ter texto selecionável; manuscrito escaneado não é lido.
 - A demo usa dados fictícios e o modo demonstração (respostas de exemplo, sem IA externa).
+- As turmas não são separadas por conta, e não há recuperação de senha.
 - A decisão final é sempre do professor: o teste sugere, não decide.

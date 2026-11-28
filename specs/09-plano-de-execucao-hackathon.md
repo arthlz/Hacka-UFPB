@@ -24,7 +24,7 @@ A sequência abaixo orienta a integração a partir da base já existente. O rec
 | 4h00–5h00 | Ligar a aprovação ao conteúdo escolhido, imprimir a cópia do estudante e recuperar a versão pela execução. |
 | 5h00–6h00 | Ensaiar com o quarteto. Abrir o resultado após reiniciar a API com o mesmo banco e confirmar que uma nova simulação preserva a anterior. |
 
-**Situação na `main`.** A persistência da ampliação, o registro pós-aula, o portal de prática do aluno e a área de trabalho por turma com o mapa da sala já estão integrados — incluindo as telas de **Materiais** (folhas, aprovação e cópia do aluno) e **Pós-aula**. Os agentes do simulador seguem como regras fixas; a orquestração com modelo real (DeepSeek via OpenRouter) também está integrada, em `/orquestrar`.
+**Situação na `main`.** A persistência da ampliação, o registro pós-aula, o portal de prática do aluno e a área de trabalho por turma com o mapa da sala já estão integrados — incluindo as telas de **Materiais** (folhas, aprovação e cópia do aluno) e **Pós-aula**. Os agentes do simulador seguem como regras fixas; a orquestração com modelo real (DeepSeek via OpenRouter) também está integrada, em `/orquestrar`. A entrada por conta com senha (`/entrar` e `/cadastro`) também está na `main`; a demonstração segue abrindo sem cadastro.
 
 ### Papéis do plano original de 12 horas
 
@@ -212,7 +212,7 @@ Se for cortar algo que compromete a narrativa, mude a narrativa — não finja q
 
 ## 8. Backlog do "depois" (não fazer no hack)
 
-- Autenticação e multi-tenant.
+- Dados separados por conta e multi-tenant. A conta com senha já identifica o professor; as rotas de turmas, alunos, aulas e simulações ainda não exigem sessão.
 - Integração com diário/secretaria.
 - Histórico longitudinal do aluno.
 - Editor de slides.

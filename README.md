@@ -213,8 +213,10 @@ O seed traz as turmas `cls_restrita` e `cls_completa`, três alunos globais e a 
 
 ## Time
 
-- **arthlz** — integração, backend e frontend.
-- Demais integrantes: preencher nome/contato antes da submissão.
+- **Cauã Emanuel** — `@cauaemano`
+- **Arthur Gabriel** — `@arthlz` · integração, backend e frontend
+- **Maria Letícia** — `@mleticiaisabel`
+- **Gabriel Belo** — `@gabrielbelo2007`
 
 ---
 

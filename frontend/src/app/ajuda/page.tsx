@@ -38,58 +38,91 @@ export default function AjudaPage() {
         <div className="mt-6 rounded-card border border-board-line bg-board-tint p-4">
           <p className="font-bold text-board">Resumo em 2 minutos</p>
           <p className="mt-1 text-ink-soft">
-            Escolha a sala → confira os alunos → envie o PDF da aula →{" "}
+            Abra a turma → salve a sala → confira os alunos → envie o PDF da aula →{" "}
             <strong className="text-ink">Testar aula</strong> → leia o plano página a página.
           </p>
         </div>
+
+        <section aria-labelledby="entrada" className="mt-10">
+          <h2 id="entrada" className="text-xl">
+            Como entrar
+          </h2>
+          <p className="mt-3 text-ink-soft">
+            Com conta, use <strong className="text-ink">Entrar</strong> na página inicial; quem ainda
+            não tem conta segue por <strong className="text-ink">Criar cadastro</strong>. Para só
+            conhecer, <strong className="text-ink">Entrar sem cadastro</strong> abre o planejamento na
+            demonstração.
+          </p>
+          <p className="mt-2 text-ink-soft">
+            A conta identifica você, mas as turmas ainda não são separadas por conta: quem usa o
+            mesmo servidor vê as mesmas turmas.
+          </p>
+        </section>
 
         <section aria-labelledby="requisitos" className="mt-10">
           <h2 id="requisitos" className="text-xl">
             O que é preciso
           </h2>
           <p className="mt-3 text-ink-soft">
-            O botão <strong className="text-ink">Testar aula</strong> só libera quando a turma tem:
+            A etapa <strong className="text-ink">Simular aula</strong> fica bloqueada até a turma ter:
           </p>
           <ul className="mt-2 list-disc space-y-1 pl-6 text-ink-soft">
-            <li>a <strong className="text-ink">sala</strong> descrita e salva;</li>
-            <li>ao menos <strong className="text-ink">um aluno</strong> acompanhado;</li>
-            <li>o <strong className="text-ink">material</strong> da aula (PDF ou a aula de exemplo).</li>
+            <li>a <strong className="text-ink">sala</strong> revisada e salva;</li>
+            <li>ao menos <strong className="text-ink">um aluno</strong> acompanhado.</li>
           </ul>
           <p className="mt-2 text-ink-soft">
-            Se faltar algo, o botão fica desabilitado e o texto ao lado diz o que falta.
+            Dentro dela, o botão <strong className="text-ink">Testar aula</strong> espera o{" "}
+            <strong className="text-ink">material</strong> da aula (PDF ou a aula de exemplo). Enquanto
+            faltar algo, a barra lateral e o texto ao lado do botão dizem o que falta.
           </p>
         </section>
 
         <Step n={1} title="Criar a turma (só na primeira vez)">
           <p>
             Sem nenhuma turma cadastrada, informe nome ou código, série ou ano, disciplina,
-            duração (15 a 180 min) e a quantidade de alunos (1 a 60). A turma guarda a própria
-            sala e os próprios alunos. As turmas de exemplo já vêm liberadas.
+            duração (15 a 180 min) e a quantidade de alunos (1 a 60). Depois,{" "}
+            <strong className="text-ink">Cadastrar nova turma</strong> fica na barra lateral. A turma
+            guarda a própria sala e os próprios alunos. As turmas de exemplo já vêm liberadas e
+            não aceitam cadastro de aluno.
           </p>
         </Step>
 
         <Step n={2} title="Contexto da sala">
           <p>
-            Revise duração e lotação, o barulho (baixo, moderado ou alto) e o que a sala tem:
-            quadro branco, material impresso, projetor, internet, tablets individuais, caixa de som
-            e assistente ou professor de apoio. Ao lado, <em>O que esta sala não permite</em> mostra
-            as regras que o plano é obrigado a respeitar.
+            Se quiser, comece por fotos da sala vazia: <strong className="text-ink">Escolher fotos</strong>,
+            confirme que não há pessoas nelas e clique em{" "}
+            <strong className="text-ink">Ler as fotos</strong>. A foto não sai do navegador, e a
+            leitura só propõe o preenchimento.
           </p>
-          <p>Depois de alterar, clique em <strong className="text-ink">Salvar ajustes da sala</strong>.</p>
+          <p>
+            Revise o mobiliário e o layout (quadro, mesa, porta, janelas, fileiras e carteiras), os
+            recursos disponíveis (material impresso, projetor, internet, caixa de som, tablets
+            individuais, tomadas e professor de apoio) e as condições do ambiente (iluminação,
+            reflexos, barulho, lotação e duração). O plano só usa o que estiver marcado, e o mapa da
+            sala acompanha cada campo.
+          </p>
+          <p>
+            Clique em <strong className="text-ink">Salvar sala</strong>. Sem isso, a simulação não
+            libera.
+          </p>
         </Step>
 
         <Step n={3} title="Alunos acompanhados">
           <p>
-            Clique em <strong className="text-ink">Adicionar aluno</strong>. O assistente tem quatro
-            passos: <strong className="text-ink">Perfil</strong> (escolha o perfil, escreva o que observa
-            em sala e os gatilhos sensoriais), <strong className="text-ink">Prova</strong> (PDF, PNG ou JPG
-            até 15 MB; opcional), <strong className="text-ink">Privacidade</strong> (confira o que foi
-            retirado e marque a caixa se o sistema pedir) e <strong className="text-ink">Salvar</strong>.
+            Clique em <strong className="text-ink">Cadastrar aluno</strong> e preencha a ficha: nome,
+            o que já faz bem, barreiras e apoios que funcionam. Em <em>Adicionais</em> entram
+            observações, gatilhos sensoriais, perfil ou laudo e a prova corrigida em PDF, se houver.
+            É preciso escrever ao menos uma barreira, um apoio ou uma observação.
           </p>
           <p>
-            Para só ver como funciona, use <strong className="text-ink">Usar exemplo fictício</strong> e{" "}
-            <strong className="text-ink">Usar prova de exemplo (dados fictícios)</strong>. O nome real
-            nunca é enviado à IA nem gravado no banco.
+            <strong className="text-ink">Conferir antes de salvar</strong> mostra, lado a lado, o que
+            você escreveu e o que fica guardado. Marque que leu a coluna da direita e clique em{" "}
+            <strong className="text-ink">Salvar aluno</strong>. O nome real nunca é enviado à IA nem
+            gravado no banco.
+          </p>
+          <p>
+            Cada aluno ganha uma carteira no mapa. Toque nele para editar, remover ou mudar de
+            lugar. Para só ver como funciona, abra uma turma de exemplo.
           </p>
         </Step>
 
@@ -147,7 +180,8 @@ export default function AjudaPage() {
           <ul className="mt-3 list-disc space-y-1 pl-6 text-ink-soft">
             <li>Nomes e documentos são retirados antes de qualquer IA ler o texto.</li>
             <li>O nome do aluno fica só no seu navegador; o sistema usa um pseudônimo (Aluno A, Aluno B…).</li>
-            <li>A conferência de privacidade fica registrada quando o sistema pede revisão.</li>
+            <li>Salvar aluno só libera depois da conferência do texto que fica guardado.</li>
+            <li>Nada do seu cadastro é enviado a uma IA. A senha fica guardada só como hash.</li>
           </ul>
         </section>
 
@@ -158,6 +192,7 @@ export default function AjudaPage() {
           <ul className="mt-3 list-disc space-y-1 pl-6 text-ink-soft">
             <li>O PDF precisa ter texto selecionável; manuscrito escaneado não é lido.</li>
             <li>A demo usa dados fictícios e o modo demonstração (respostas de exemplo, sem IA externa).</li>
+            <li>As turmas não são separadas por conta, e não há recuperação de senha.</li>
             <li>A decisão final é sempre do professor: o teste sugere, não decide.</li>
           </ul>
         </section>
