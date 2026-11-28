@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      - name: Instalar
+        run: python -m pip install -e './backend[test]'
+      - name: Lint
+        run: python -m ruff check backend scripts
+      # Portão de merge da Spec 05: privacidade e injeção falham primeiro e sozinhos.
+      - name: Privacidade e injeção
+        run: python -m pytest -q backend/tests/test_privacy_gate.py backend/tests/test_prompt_injection.py
+      - name: Testes
+        run: python -m pytest -q backend/tests
+      # Sai com erro se houver canário ou verificação reprovada.
+      - name: Avaliação em mock
+        run: python scripts/eval.py
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Instalar
+        run: npm ci
+      - name: Tipos
+        run: npm run typecheck
+      - name: Testes
+        run: npm test
+      - name: Build
+        run: npm run build

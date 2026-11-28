@@ -27,6 +27,7 @@ CANARIES = [
     for value in values
 ]
 
+
 def p95(values):
     if not values:
         return 0.0
@@ -100,9 +101,7 @@ def evaluate(result, expected_gaps, all_pages, live_id):
             if (pseudonym, page.page_index) not in friction_pairs:
                 false_blockers += 1
 
-    live = next(
-        (item for item in result["students"] if item["id"] == live_id), None
-    )
+    live = next((item for item in result["students"] if item["id"] == live_id), None)
     found_gaps = (
         {
             evidence["question_id"]
@@ -131,6 +130,125 @@ def evaluate(result, expected_gaps, all_pages, live_id):
         "false_blockers": false_blockers,
         "gap_recall": gap_recall,
     }
+
+
+def lesson_cycle(client, result):
+    """Materiais e pós-aula sobre uma execução: o que o professor leva e o que registra."""
+    sid = result["id"]
+    payloads, checks = [], {}
+
+    def call(method, path, **kwargs):
+        response = client.request(method, "/api/" + path, **kwargs)
+        payloads.append(response.text)
+        return response
+
+    page, adaptation = next(
+        (page["page_index"], adaptation)
+        for page in result["judge_output"]["page_by_page_plan"]
+        for adaptation in page["micro_adaptations"]
+        if "[ALUNO_C]" in adaptation["target_pseudonyms"]
+    )
+    activity = call(
+        "POST",
+        f"simulations/{sid}/activities",
+        json={"title": "Resolução individual", "page_index": page},
+    ).json()
+    content = {"statement": "Resolva x/2 + 3 = 7."}
+    sheets = f"activities/{activity['id']}/sheets"
+    base = call(
+        "POST",
+        sheets,
+        json={"kind": "BASE", "title": "Folha da turma", "content": content},
+    ).json()
+    rationale = "Retoma a fração antes de isolar a incógnita."
+    version = call(
+        "POST",
+        sheets,
+        json={
+            "kind": "ADAPTED",
+            "title": "Folha com exemplo guiado",
+            "base_sheet_id": base["id"],
+            "recipients": ["stu_defasagem"],
+            "content": content | {"supports": ["Exemplo: x/2 = 4, então x = 8."]},
+            "teacher_view": {"rationale": rationale},
+        },
+    ).json()
+    draft_copy = call("GET", f"sheets/{version['id']}/student-copy")
+    call("POST", f"sheets/{version['id']}/approve")
+    copy = call("GET", f"sheets/{version['id']}/student-copy")
+    edit = call("PUT", f"sheets/{version['id']}", json={"title": "Outra"})
+    checks["Rascunho não vira cópia do estudante"] = draft_copy.status_code == 409
+    checks["Cópia do estudante sem a visão docente"] = (
+        copy.status_code == 200
+        and set(copy.json())
+        == {"schema_version", "sheet_id", "title", "content", "approved_at"}
+        and rationale not in copy.text
+    )
+    checks["Versão aprovada recusa edição"] = edit.status_code == 409
+
+    # O relato leva o texto da demo, com nome e CPF fictícios, para exercitar a retirada.
+    told = load_fixture("presets.json")["demo_live_input"]["teacher_observations"]
+    told += " O aluno C terminou a página 4 com o exemplo no quadro."
+    preview = call(
+        "POST", f"simulations/{sid}/post-lesson/preview", data={"account": told}
+    )
+    account = preview.json()["privacy"]["sanitized_text"]
+    unreviewed = call(
+        "POST", f"simulations/{sid}/post-lesson", json={"account": account}
+    )
+    record = call(
+        "POST",
+        f"simulations/{sid}/post-lesson",
+        json={
+            "account": account,
+            "reviewed": True,
+            "adaptations": [
+                {"adaptation_id": adaptation["id"], "applied": True, "worked": "YES"}
+            ],
+            "participation": [
+                {
+                    "student_id": "stu_defasagem",
+                    "completed_activity": "YES",
+                    "needed_support": True,
+                }
+            ],
+        },
+    ).json()["record"]
+    suggestions = record["pei_suggestions"]
+    participants = {student["id"] for student in result["students"]}
+    grounded = [
+        s
+        for s in suggestions
+        if s["student_id"] in participants
+        and all(
+            basis["kind"] != "ACCOUNT" or (basis.get("excerpt") or "") in account
+            for basis in s["basis"]
+        )
+    ]
+    checks["Relato exige a conferência do professor"] = unreviewed.status_code == 409
+    checks["Pessoa citada pelo nome não vira perfil"] = (
+        "[ALUNO_" not in account and bool(record["unlinked_mentions"])
+    )
+    checks["Sugestões de PEI com base rastreável"] = bool(suggestions) and len(
+        grounded
+    ) == len(suggestions)
+    chosen = suggestions[0]
+    call(
+        "POST",
+        f"pei-suggestions/{chosen['id']}/decision",
+        json={"decision": "APPROVED"},
+    )
+    again = call(
+        "POST",
+        f"pei-suggestions/{chosen['id']}/decision",
+        json={"decision": "REJECTED"},
+    )
+    updates = call("GET", f"students/{chosen['student_id']}/pei-updates").json()
+    checks["Só a sugestão aprovada entra no PEI"] = [
+        u["id"] for u in updates["items"]
+    ] == [chosen["id"]]
+    checks["Decisão tomada não muda"] = again.status_code == 409
+    return checks, len(suggestions), sum(scan_canaries(text) for text in payloads)
 
 
 def main():
@@ -255,8 +373,14 @@ def main():
                         "cost_usd": telemetry["estimated_cost_usd"],
                         "leaks": leaks,
                         "plan": evaluation["plan"],
+                        "result": result,
                     }
                 )
+
+            cycle, cycle_suggestions, cycle_leaks = lesson_cycle(
+                client, rows[0]["result"]
+            )
+            leak_count += cycle_leaks
 
         total_adaptations = sum(row["adaptation_count"] for row in rows)
         grounded = sum(row["grounded"] for row in rows)
@@ -275,6 +399,7 @@ def main():
 
         restricted = next(row for row in rows if "Restrita" in row["classroom"])
         complete = next(row for row in rows if "Equipada" in row["classroom"])
+
         def uses_projector(row):
             payload = json.dumps(row["plan"], ensure_ascii=False).casefold()
             return '"projector"' in payload or "projete" in payload
@@ -312,9 +437,7 @@ O golden set mínimo usa a aula de 6 páginas, 3 salas, 4 perfis e 6 simulaçõe
 """
         for row in rows:
             gap_label = (
-                f"{row['gap_recall']:.0%}"
-                if row["gap_recall"] is not None
-                else "—"
+                f"{row['gap_recall']:.0%}" if row["gap_recall"] is not None else "—"
             )
             report += (
                 f"| {row['classroom']} | {row['students']} | {row['violations']} | "
@@ -324,10 +447,22 @@ O golden set mínimo usa a aula de 6 páginas, 3 salas, 4 perfis e 6 simulaçõe
             )
 
         report += f"""
+## Depois do plano: materiais e registro pós-aula
+
+Sobre a primeira simulação: uma atividade com folha-base e versão personalizada, depois o relato do professor com {cycle_suggestions} sugestões para o PEI.
+
+| Verificação | Status |
+| :--- | :---: |
+"""
+        for name, ok in cycle.items():
+            report += f"| {name} | {status(ok)} |\n"
+        report += f"| Canários nesses fluxos | {cycle_leaks} |\n"
+
+        report += f"""
 ## Diff entre cenários
 
-- **Restrita:** plano usa projetor? **{'sim' if restricted_projector else 'não'}**; recursos só quadro e impresso.
-- **Equipada:** plano usa projetor? **{'sim' if complete_projector else 'não'}**; internet e projetor disponíveis.
+- **Restrita:** plano usa projetor? **{"sim" if restricted_projector else "não"}**; recursos só quadro e impresso.
+- **Equipada:** plano usa projetor? **{"sim" if complete_projector else "não"}**; internet e projetor disponíveis.
 
 A diferença de recursos muda o plano, não apenas o texto do banner. O fingerprint da sala também muda.
 
@@ -336,6 +471,8 @@ A diferença de recursos muda o plano, não apenas o texto do banner. O fingerpr
 - O mock é determinístico; `helpfulness` depende de revisão humana.
 - O golden set completo da Spec 05 (3 materiais, 15–20 simulações) é roadmap; este relatório cobre o mínimo do hackathon.
 - Nenhum dado real foi usado. As fixtures são fictícias e os canários foram varridos em payload, JSON e Markdown.
+- O conteúdo das folhas e as sugestões de PEI vêm de regras fixas: o relatório confere vínculos, privacidade e imutabilidade, não a qualidade pedagógica do texto.
+- O relato falado não entra aqui: a transcrição local depende do extra `audio` e de um modelo baixado.
 """
         if scan_canaries(report):
             raise SystemExit("O relatório contém canário de PII; abortando.")
@@ -343,6 +480,9 @@ A diferença de recursos muda o plano, não apenas o texto do banner. O fingerpr
 
     print(f"Relatório gerado em {output}")
     print(f"simulações={len(rows)} violações={violations} canários={leak_count}")
+    failed = [name for name, ok in cycle.items() if not ok]
+    if failed or leak_count:
+        raise SystemExit("Falhou: " + "; ".join(failed or ["canário encontrado"]))
 
 
 if __name__ == "__main__":
