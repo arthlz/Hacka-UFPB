@@ -23,6 +23,7 @@ from app.orquestracao.etapas import (
 )
 from app.orquestracao.exportador import (
     exportar_plano_markdown,
+    exportar_plano_pdf,
     exportar_slides_markdown,
 )
 from app.orquestracao.llm import FalhaLLM, ImagemMemoria
@@ -34,6 +35,7 @@ from app.orquestracao.schemas import (
     NovaAulaInput,
     PaginaConteudoBase,
     Restricoes,
+    RevisaoInput,
     SalaConfirmada,
     SugestoesBNCC,
     TurmaFormularioInput,
@@ -511,6 +513,7 @@ async def iniciar_aula(request: Request, turma_id: str, form: NovaAulaInput):
     assunto_limpo, _ = _limpar_texto_aula(form.assunto)
     titulo_base_limpo, _ = _limpar_texto_aula(form.titulo_conteudo_base)
     conteudo_base_limpo, _ = _limpar_texto_aula(form.conteudo_base)
+    roteiro_limpo, _ = _limpar_texto_aula(form.roteiro_basico)
 
     escolhidas = list(
         dict.fromkeys(c.strip().upper() for c in form.habilidades_escolhidas)
@@ -544,9 +547,11 @@ async def iniciar_aula(request: Request, turma_id: str, form: NovaAulaInput):
         disciplina=disciplina_limpa or form.disciplina,
         assunto=assunto_limpo or form.assunto,
         titulo_conteudo_base=titulo_base_limpo,
+        roteiro_basico=roteiro_limpo,
         habilidades_escolhidas=escolhidas,
         possui_conteudo_base=bool(conteudo_base_limpo.strip()),
         conteudo_base_resumo=conteudo_base_limpo[:420],
+        conteudo_base_texto=conteudo_base_limpo,
         rodadas=form.rodadas,
         modelos={
             "rapido": cfg.fast_model,
@@ -674,3 +679,119 @@ async def baixar_slides_markdown(request: Request, aula_id: str):
             "Content-Disposition": f'attachment; filename="documento-slides-{aula.id}.md"'
         },
     )
+
+
+@router.get("/aulas/{aula_id}/plano.pdf")
+async def baixar_plano_pdf(request: Request, aula_id: str):
+    async with request.app.state.db.connection() as conn:
+        raw_aula = await require(conn, "aulas_orquestradas", aula_id)
+        aula = AulaOrquestrada.model_validate(raw_aula)
+        raw_turma = await require(conn, "turmas_orquestradas", aula.turma_id)
+        turma = TurmaOrquestrada.model_validate(raw_turma)
+    if not aula.juiz:
+        raise ApiProblem(
+            409, "CONFLICT", "A orquestração ainda não gerou o plano final."
+        )
+    pdf = await run_in_threadpool(exportar_plano_pdf, turma, aula)
+    return Response(
+        pdf,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="plano-inclusivo-{aula.id}.pdf"'
+        },
+    )
+
+
+@router.post("/aulas/{aula_id}/validar")
+async def validar_plano(request: Request, aula_id: str):
+    """Professor confirma o plano: fica registrado que aquela versão foi aceita."""
+    async with request.app.state.db.connection() as conn:
+        raw = await require(conn, "aulas_orquestradas", aula_id)
+        aula = AulaOrquestrada.model_validate(raw)
+        if aula.status != "CONCLUIDA" or not aula.juiz:
+            raise ApiProblem(
+                409, "CONFLICT", "Só é possível validar um plano já concluído."
+            )
+        aula.validada_em = now()
+        dump = aula.model_dump_json()
+        ensure_safe(dump)
+        await conn.execute(
+            "UPDATE aulas_orquestradas SET body=? WHERE id=?", (dump, aula_id)
+        )
+    return {"schema_version": "1.0", "aula": aula.model_dump(mode="json")}
+
+
+@router.post("/aulas/{aula_id}/revisoes", status_code=202)
+async def pedir_ajustes(request: Request, aula_id: str, form: RevisaoInput):
+    """Professor pede ajustes: gera uma nova versão a partir do plano entregue."""
+    cfg = request.app.state.settings
+    async with request.app.state.db.connection() as conn:
+        raw = await require(conn, "aulas_orquestradas", aula_id)
+        base = AulaOrquestrada.model_validate(raw)
+        raw_turma = await require(conn, "turmas_orquestradas", base.turma_id)
+        turma = TurmaOrquestrada.model_validate(raw_turma)
+    if base.status != "CONCLUIDA" or not base.juiz:
+        raise ApiProblem(
+            409, "CONFLICT", "Só é possível pedir ajustes de um plano já concluído."
+        )
+
+    ajustes_limpos, _ = _limpar_texto_aula(form.ajustes)
+    if not ajustes_limpos.strip():
+        raise ApiProblem(422, "VALIDATION_ERROR", "Descreva o que deve mudar no plano.")
+
+    nova = base.model_copy(
+        update={
+            "id": new_id("aul"),
+            "status": "CRIADA",
+            "progresso_pct": 0,
+            "criado_em": now(),
+            "finalizado_em": None,
+            "aula_base_id": base.id,
+            "ajustes_professor": ajustes_limpos,
+            "rodadas": form.rodadas,
+            "validada_em": None,
+            "rascunho": None,
+            "pareceres": [],
+            "mural": {},
+            "replicas": [],
+            "nao_avaliados": [],
+            "juiz": None,
+            "remanejamento": None,
+            "documento_slides": None,
+            "mensagens": [],
+            "chamadas": [],
+            "etapas_ms": {},
+            "custo_total_usd": 0.0,
+            "custo_total_brl": 0.0,
+            "avisos": [],
+            "erro": None,
+            "modelos": {
+                "rapido": cfg.fast_model,
+                "visao": cfg.vision_model,
+                "juiz": cfg.judge_model,
+                "raciocinio_juiz": cfg.judge_reasoning_effort
+                if cfg.judge_reasoning
+                else "desligado",
+                "fallback": cfg.fallback_model,
+            },
+        }
+    )
+    dump = nova.model_dump_json()
+    ensure_safe(dump)
+    async with request.app.state.db.connection() as conn:
+        await conn.execute(
+            "INSERT INTO aulas_orquestradas(id, turma_id, status, body) VALUES(?, ?, ?, ?)",
+            (nova.id, turma.id, nova.status, dump),
+        )
+    request.app.state.orquestracao_jobs.iniciar(
+        nova.id, turma, nova.conteudo_base_texto
+    )
+    base_url = f"/api/orquestracao/aulas/{nova.id}"
+    return {
+        "schema_version": "1.0",
+        "aula_id": nova.id,
+        "aula_base_id": base.id,
+        "status": nova.status,
+        "events_url": f"{base_url}/eventos",
+        "result_url": base_url,
+    }

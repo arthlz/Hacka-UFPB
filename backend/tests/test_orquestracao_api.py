@@ -279,6 +279,74 @@ class FakeDeepSeek(DeepSeekClient):
                             "recursos": ["quadro"],
                         },
                     ],
+                    "pre_avaliacao_compactacao": "Dois itens orais de 1 min para decidir quem já domina.",
+                    "barreiras_previstas": {
+                        "engajamento": [
+                            "Aula longa sem meta visível dispersa o fundo da sala."
+                        ],
+                        "representacao": [
+                            "Enunciado em bloco único de texto esconde a pergunta final."
+                        ],
+                        "acao_e_expressao": [
+                            "Cópia extensa do quadro compete com a resolução."
+                        ],
+                        "sensorial_e_comunicacional": [
+                            "Conversa paralela aumenta o ruído perto da janela."
+                        ],
+                    },
+                    "camada_1_dua": {
+                        "engajamento_opcoes": [
+                            "Escolher entre o problema da cantina e o do recreio.",
+                            "Meta do dia escrita no canto do quadro.",
+                        ],
+                        "representacao_opcoes": [
+                            "Explicação oral com o esquema da balança no quadro.",
+                            "Passo a passo numerado no livro e no quadro.",
+                        ],
+                        "acao_expressao_opcoes": [
+                            "Resolver no caderno ou explicar o passo para a dupla.",
+                            "Entregar a conferência por escrito ou oralmente ao professor.",
+                        ],
+                    },
+                    "camada_2": {
+                        "agrupamento_flexivel": "Duplas trocadas a cada bloco, formadas por afinidade de tarefa.",
+                        "modelo_coensino_ou_papel_apoio": "Sem segundo docente: o apoio circula e devolve autonomia, sem ficar fixo em um aluno.",
+                    },
+                    "camada_3": {
+                        "acomodacoes_ativas": [
+                            "Checklist de três passos na carteira para isolar a incógnita.",
+                            "Tempo estendido no bloco de prática, sem sair da aula.",
+                        ],
+                        "tecnologias_assistivas_e_caa": [
+                            "Tabuada do livro aberta como consulta."
+                        ],
+                        "modificacoes_formais_pei_se_aplicavel": "",
+                    },
+                    "checklist_acessibilidade": {
+                        "linguagem_simples": True,
+                        "espacamento_tipografico_amplo": True,
+                        "wcag_contraste_alt_legendas": True,
+                    },
+                    "avaliacao_formativa": {
+                        "criterios_sucesso": [
+                            "Monta a equação a partir do problema.",
+                            "Isola a incógnita com operação inversa e confere o resultado.",
+                        ],
+                        "formatos_equivalentes_entrega": [
+                            "Resolução escrita no caderno.",
+                            "Explicação oral do passo a passo para a dupla.",
+                        ],
+                        "acomodacoes_na_avaliacao": [
+                            "Leitura do enunciado pelo professor quando pedido."
+                        ],
+                    },
+                    "monitoramento": {
+                        "indicadores_reducao_barreiras": [
+                            "Quantos alunos concluem o bloco de prática no tempo previsto.",
+                            "Quantas vezes o enunciado precisa ser relido em voz alta.",
+                        ],
+                        "registro_pei_e_familia": "Registrar no acompanhamento quem usou o checklist e devolver à família no bilhete semanal.",
+                    },
                 },
                 "ajustes_dua": [
                     {
@@ -859,3 +927,142 @@ def test_habilidades_confirmadas_pelo_professor_dispensam_busca_na_bncc(tmp_path
         assert aula["habilidades_bncc"] == ["EF07MA18"]
         # Sem a confirmação do professor, o modelo seria chamado para escolher a habilidade
         assert all(p != "bncc_aula" for p, _, _ in FakeDeepSeek.enviadas)
+
+
+class FakeJuizComGuardrail(FakeDeepSeek):
+    """Na 1ª saída do Juiz propõe currículo paralelo; o código deve devolver o erro."""
+
+    tentativas_juiz: ClassVar[int] = 0
+
+    async def _completar(self, *args, **kwargs) -> Bruto:
+        bruto = await super()._completar(*args, **kwargs)
+        papel = args[0]
+        if papel == "juiz":
+            FakeJuizComGuardrail.tentativas_juiz += 1
+            if FakeJuizComGuardrail.tentativas_juiz == 1:
+                bruto.texto = bruto.texto.replace(
+                    "Monta a equação a partir do problema.",
+                    "Versão simplificada da atividade para quem tem dificuldade.",
+                )
+        return bruto
+
+
+def test_guardrail_de_inclusao_devolve_erro_ao_juiz(tmp_path):
+    app = _criar_cliente(tmp_path)
+    app.state.orquestracao_jobs.client_factory = FakeJuizComGuardrail
+    with TestClient(app) as client:
+        turma_id = _criar_turma_minima(client)
+        iniciada = client.post(
+            f"/api/orquestracao/turmas/{turma_id}/aulas",
+            json={
+                "disciplina": "Matemática",
+                "assunto": "Equações do primeiro grau",
+                "habilidades_escolhidas": ["EF07MA18"],
+                "rodadas": 1,
+            },
+        )
+        assert iniciada.status_code == 202
+        aula_id = iniciada.json()["aula_id"]
+        with client.stream(
+            "GET", f"/api/orquestracao/aulas/{aula_id}/eventos"
+        ) as resp_sse:
+            eventos = _consumir_sse("".join(resp_sse.iter_text()))
+        assert eventos[-1]["tipo"] == "CONCLUIDA"
+
+        # A primeira saída foi recusada e o Juiz refez: duas chamadas ao Juiz
+        assert FakeJuizComGuardrail.tentativas_juiz >= 2
+        aula = client.get(f"/api/orquestracao/aulas/{aula_id}").json()
+        plano = aula["juiz"]["plano"]
+        assert "Versão simplificada" not in json.dumps(plano, ensure_ascii=False)
+        # O plano final segue a estrutura do documento de inclusão
+        assert plano["camada_1_dua"]["engajamento_opcoes"]
+        assert plano["camada_2"]["agrupamento_flexivel"]
+        assert plano["avaliacao_formativa"]["formatos_equivalentes_entrega"]
+        assert len(plano["monitoramento"]["indicadores_reducao_barreiras"]) >= 2
+
+
+def test_roteiro_pdf_validacao_e_pedido_de_ajustes(tmp_path):
+    app = _criar_cliente(tmp_path)
+    with TestClient(app) as client:
+        turma_id = _criar_turma_minima(client)
+        roteiro = (
+            "1) Retomar a balança do capítulo.\n"
+            "2) Resolver 2x + 4 = 12 no quadro, passo a passo.\n"
+            "3) Duplas resolvem x + 7 = 15 e 4x = 28 no livro.\n"
+            "4) Fechar conferindo a substituição."
+        )
+        iniciada = client.post(
+            f"/api/orquestracao/turmas/{turma_id}/aulas",
+            json={
+                "disciplina": "Matemática",
+                "assunto": "Equações do primeiro grau",
+                "roteiro_basico": roteiro,
+                "habilidades_escolhidas": ["EF07MA18"],
+                "rodadas": 1,
+            },
+        )
+        assert iniciada.status_code == 202
+        aula_id = iniciada.json()["aula_id"]
+
+        # O roteiro do professor chega ao Planejador e ao Juiz
+        with client.stream(
+            "GET", f"/api/orquestracao/aulas/{aula_id}/eventos"
+        ) as resp_sse:
+            eventos = _consumir_sse("".join(resp_sse.iter_text()))
+        assert eventos[-1]["tipo"] == "CONCLUIDA"
+        msg_planejador = next(
+            m for p, _, m in FakeDeepSeek.enviadas if p == "planejador"
+        )
+        assert "Retomar a balança do capítulo" in _texto_usuario(msg_planejador)
+        msg_juiz = next(m for p, _, m in FakeDeepSeek.enviadas if p == "juiz")
+        assert "Duplas resolvem x + 7 = 15" in _texto_usuario(msg_juiz)
+
+        aula = client.get(f"/api/orquestracao/aulas/{aula_id}").json()
+        assert aula["roteiro_basico"].startswith("1) Retomar")
+        assert aula["validada_em"] is None
+
+        # Plano em PDF para o professor
+        pdf = client.get(f"/api/orquestracao/aulas/{aula_id}/plano.pdf")
+        assert pdf.status_code == 200
+        assert pdf.headers["content-type"] == "application/pdf"
+        assert pdf.content.startswith(b"%PDF-")
+        assert len(pdf.content) > 3000
+        texto_pdf = "".join(
+            pagina.get_text()
+            for pagina in pymupdf.open(stream=pdf.content, filetype="pdf")
+        )
+        assert "Plano de Aula Inclusivo" in texto_pdf
+        assert "Camada 1" in texto_pdf
+        assert "Monitoramento" in texto_pdf
+
+        # Professor valida o plano
+        validada = client.post(f"/api/orquestracao/aulas/{aula_id}/validar")
+        assert validada.status_code == 200
+        assert validada.json()["aula"]["validada_em"] is not None
+
+        # Professor pede ajustes: nova versão herda a aula base e leva o pedido ao Juiz
+        revisao = client.post(
+            f"/api/orquestracao/aulas/{aula_id}/revisoes",
+            json={
+                "ajustes": "Quero mais tempo no bloco de prática e menos cópia do quadro.",
+                "rodadas": 1,
+            },
+        )
+        assert revisao.status_code == 202
+        nova_id = revisao.json()["aula_id"]
+        assert revisao.json()["aula_base_id"] == aula_id
+        with client.stream(
+            "GET", f"/api/orquestracao/aulas/{nova_id}/eventos"
+        ) as resp_sse:
+            eventos_nova = _consumir_sse("".join(resp_sse.iter_text()))
+        assert eventos_nova[-1]["tipo"] == "CONCLUIDA"
+
+        msg_juiz_revisao = [m for p, _, m in FakeDeepSeek.enviadas if p == "juiz"][-1]
+        texto_revisao = _texto_usuario(msg_juiz_revisao)
+        assert "menos cópia do quadro" in texto_revisao
+        assert "plano_anterior" in texto_revisao
+
+        nova = client.get(f"/api/orquestracao/aulas/{nova_id}").json()
+        assert nova["aula_base_id"] == aula_id
+        assert nova["ajustes_professor"].startswith("Quero mais tempo")
+        assert nova["juiz"]["plano"]["camada_1_dua"]["representacao_opcoes"]

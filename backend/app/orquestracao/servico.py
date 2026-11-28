@@ -154,6 +154,21 @@ class OrquestracaoJobs:
                     return
                 yield ": ping\n\n"
 
+    async def _plano_da_aula_base(self, aula: AulaOrquestrada) -> dict | None:
+        """Plano já entregue, quando esta aula é um pedido de ajuste do professor."""
+        if not aula.aula_base_id:
+            return None
+        async with self.db.connection() as conn:
+            rows = await conn.execute_fetchall(
+                "SELECT body FROM aulas_orquestradas WHERE id=?", (aula.aula_base_id,)
+            )
+        if not rows:
+            return None
+        base = AulaOrquestrada.model_validate_json(rows[0][0])
+        if not base.juiz:
+            return None
+        return base.juiz.plano.model_dump(mode="json")
+
     async def _executar_seguro(
         self, aula_id: str, turma: TurmaOrquestrada, conteudo_base_limpo: str
     ) -> None:
@@ -205,6 +220,8 @@ class OrquestracaoJobs:
             }
             sala_txt = sala_mod.render_texto(turma.sala, layout)
 
+            plano_anterior = await self._plano_da_aula_base(aula)
+
             # Etapa 1: BNCC + Rascunho do Planejador (com capítulo/conteúdo base, se houver)
             t = perf_counter()
             aula.status = "PLANEJANDO_RASCUNHO"
@@ -243,6 +260,7 @@ class OrquestracaoJobs:
                 restricoes=aula.restricoes,
                 habilidades_bncc=aula.habilidades_bncc,
                 conteudo_base_limpo=conteudo_base_limpo,
+                roteiro_basico=aula.roteiro_basico,
             )
             aula.etapas_ms["planejador"] = round((perf_counter() - t) * 1000, 1)
             aula.progresso_pct = 25
@@ -366,6 +384,9 @@ class OrquestracaoJobs:
                 replicas=aula.replicas,
                 nao_avaliados=aula.nao_avaliados,
                 notificar=notificar,
+                roteiro_basico=aula.roteiro_basico,
+                plano_anterior=plano_anterior,
+                ajustes_professor=aula.ajustes_professor,
             )
             aula.etapas_ms["juiz"] = round((perf_counter() - t) * 1000, 1)
             aula.progresso_pct = 88
@@ -394,6 +415,7 @@ class OrquestracaoJobs:
                     juiz=aula.juiz,
                     conteudo_base_limpo=conteudo_base_limpo,
                     notificar=notificar,
+                    roteiro_basico=aula.roteiro_basico,
                 )
                 aula.etapas_ms["slides_base"] = round((perf_counter() - t) * 1000, 1)
                 await self._gravar_evento(
