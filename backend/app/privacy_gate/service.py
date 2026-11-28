@@ -15,8 +15,11 @@ async def file_bytes(upload):
         await upload.close()
 
 
-async def review(observation, data, start=0):
+async def review(observation, data, start=0, student_name=""):
     registry = SessionAliasRegistry(start)
+    if student_name.strip():
+        # O nome do titular vira o pseudônimo do próprio perfil onde for citado.
+        registry.assign(student_name, "student", student_field=True)
     begin = perf_counter()
     raw_pages = (
         await run_in_threadpool(extract, data, allow_image=True)

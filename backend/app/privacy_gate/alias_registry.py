@@ -12,6 +12,14 @@ def letters(index):
     return value
 
 
+def index_of(label):
+    """Inverso de `letters`: "A" -> 0, "AA" -> 26."""
+    value = 0
+    for char in label:
+        value = value * 26 + ord(char) - 64
+    return value - 1
+
+
 PEOPLE = ("student", "peer", "person")
 FIXED = {
     "teacher": "[DOCENTE]",

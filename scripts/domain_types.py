@@ -12,6 +12,7 @@ from app.schemas import (
     planning,
     post_lesson,
     privacy,
+    room,
     simulation,
     student,
 )
@@ -57,6 +58,7 @@ def render():
         simulation,
         planning,
         post_lesson,
+        room,
     ):
         for name, cls in vars(module).items():
             if not inspect.isclass(cls) or cls.__module__ != module.__name__:

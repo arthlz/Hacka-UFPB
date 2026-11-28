@@ -3,11 +3,15 @@ import type {
   ApiError as ApiErrorPayload,
   ClassAgentFeedback,
   ClassroomContext,
+  ClassroomLayout,
   ClassroomResource,
   JudgeSynthesisOutput,
   LessonDocument,
   NoiseLevel,
+  PhotoSignals,
   PiiEntityMatch,
+  RoomMap,
+  RoomReading,
   SimulationEvent,
   SimulationStatus,
   SimulationTelemetry,
@@ -94,10 +98,33 @@ export interface ExamPreviewPage {
   entity_counts: Record<string, number>;
 }
 
+/** Como cada campo do perfil fica depois da retirada de nomes e documentos. */
+export interface SanitizedProfileFields {
+  cognitive_profile: string;
+  teacher_observations: string;
+  sensory_triggers: string[];
+  mastered_skills: string[];
+  barriers: string[];
+  supports: string[];
+}
+
 export interface PreviewPrivacyResponse {
   schema_version: string;
   privacy: AnonymizationResult;
+  pseudonym: string;
+  fields: SanitizedProfileFields;
   exam_preview: { pages: ExamPreviewPage[] };
+}
+
+/** O que o professor escreve sobre um aluno. O nome nunca é gravado no servidor. */
+export interface StudentDraft {
+  studentName?: string;
+  cognitiveProfile?: string;
+  teacherObservations?: string;
+  sensoryTriggers?: string[];
+  masteredSkills?: string[];
+  barriers?: string[];
+  supports?: string[];
 }
 
 export interface StudentCreationResponse {
@@ -154,18 +181,29 @@ export interface SimulationRecord {
   finished_at: string | null;
 }
 
-export interface PreviewPrivacyInput {
-  teacherObservations?: string;
+export interface PreviewPrivacyInput extends StudentDraft {
   examFile?: File | null;
+  /** Na edição: mantém o pseudônimo que o perfil já tem. */
+  studentId?: string;
 }
 
-export interface CreateStudentInput {
+export interface CreateStudentInput extends StudentDraft {
   classroomId: string;
   cognitiveProfile: string;
-  teacherObservations?: string;
-  sensoryTriggers?: string[];
   examFile?: File | null;
   reviewed?: boolean;
+}
+
+function draftForm(input: StudentDraft): FormData {
+  const form = new FormData();
+  form.set("student_name", input.studentName ?? "");
+  form.set("cognitive_profile", input.cognitiveProfile ?? "");
+  form.set("teacher_observations", input.teacherObservations ?? "");
+  form.set("sensory_triggers", JSON.stringify(input.sensoryTriggers ?? []));
+  form.set("mastered_skills", JSON.stringify(input.masteredSkills ?? []));
+  form.set("barriers", JSON.stringify(input.barriers ?? []));
+  form.set("supports", JSON.stringify(input.supports ?? []));
+  return form;
 }
 
 type RequestBody = BodyInit | object | null | undefined;
@@ -264,8 +302,8 @@ export function fetchStudents(
 export function previewPrivacy(
   input: PreviewPrivacyInput,
 ): Promise<PreviewPrivacyResponse> {
-  const form = new FormData();
-  form.set("teacher_observations", input.teacherObservations ?? "");
+  const form = draftForm(input);
+  if (input.studentId) form.set("student_id", input.studentId);
   if (input.examFile) form.set("exam_file", input.examFile);
   return request<PreviewPrivacyResponse>("/api/students/preview-privacy", {
     method: "POST",
@@ -277,11 +315,8 @@ export function createStudent(
   input: CreateStudentInput,
   idempotencyKey?: string,
 ): Promise<StudentCreationResponse> {
-  const form = new FormData();
+  const form = draftForm(input);
   form.set("classroom_id", input.classroomId);
-  form.set("cognitive_profile", input.cognitiveProfile);
-  form.set("teacher_observations", input.teacherObservations ?? "");
-  form.set("sensory_triggers", JSON.stringify(input.sensoryTriggers ?? []));
   form.set("reviewed", input.reviewed ? "true" : "false");
   if (input.examFile) form.set("exam_file", input.examFile);
   return request<StudentCreationResponse>("/api/students", {
@@ -289,6 +324,63 @@ export function createStudent(
     body: form,
     headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
   });
+}
+
+export function updateStudent(
+  id: string,
+  input: StudentDraft & { reviewed?: boolean },
+): Promise<Omit<StudentCreationResponse, "gap_extraction">> {
+  return request(`/api/students/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    body: {
+      student_name: input.studentName ?? "",
+      cognitive_profile: input.cognitiveProfile,
+      teacher_observations: input.teacherObservations,
+      sensory_triggers: input.sensoryTriggers,
+      mastered_skills: input.masteredSkills,
+      barriers: input.barriers,
+      supports: input.supports,
+      reviewed: Boolean(input.reviewed),
+    },
+  });
+}
+
+export function deleteStudent(id: string): Promise<{ deleted: boolean }> {
+  return request<{ deleted: boolean }>(
+    `/api/students/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
+  );
+}
+
+export function fetchLayout(classroomId: string): Promise<ClassroomLayout> {
+  return request<ClassroomLayout>(
+    `/api/classrooms/${encodeURIComponent(classroomId)}/layout`,
+  );
+}
+
+export function saveLayout(
+  classroomId: string,
+  roomMap: RoomMap,
+): Promise<ClassroomLayout> {
+  return request<ClassroomLayout>(
+    `/api/classrooms/${encodeURIComponent(classroomId)}/layout`,
+    { method: "PUT", body: roomMap },
+  );
+}
+
+/** Envia só as medidas das fotos (grade de claridade e cor). A imagem não sai do navegador. */
+export function readRoomPhotos(
+  classroomId: string,
+  photos: PhotoSignals[],
+  attestedNoPeople: boolean,
+): Promise<RoomReading> {
+  return request<RoomReading>(
+    `/api/classrooms/${encodeURIComponent(classroomId)}/room-reading`,
+    {
+      method: "POST",
+      body: { photos, attested_no_people: attestedNoPeople },
+    },
+  );
 }
 
 export function fetchLessons(): Promise<ListResponse<LessonDocument>> {

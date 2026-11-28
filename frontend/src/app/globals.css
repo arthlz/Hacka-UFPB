@@ -120,6 +120,112 @@
   animation-delay: calc(var(--mark-order, 0) * 70ms + 200ms);
 }
 
+/* Barra lateral verde-lousa: o foco em sépia sumiria sobre ela. */
+.on-board :focus-visible {
+  outline-color: theme("colors.hi.DEFAULT");
+}
+
+/* Mapa da sala. As medidas em cqw acompanham a largura da cena. */
+.room-scene {
+  container-type: inline-size;
+}
+
+.room-sprite {
+  max-width: none;
+  pointer-events: none;
+  image-rendering: auto;
+}
+
+.room-tag {
+  font-size: clamp(0.625rem, 1.9cqw, 0.875rem);
+}
+
+.room-board-text {
+  font-size: clamp(0.75rem, 3.3cqw, 1.75rem);
+}
+
+.room-bubble {
+  font-size: clamp(0.6875rem, 2.5cqw, 1.125rem);
+  min-width: 1.7em;
+  height: 1.7em;
+  padding: 0 0.3em;
+  animation: bubble-pop 260ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+
+.room-walker {
+  transition:
+    left 900ms ease-in-out,
+    top 900ms ease-in-out,
+    opacity 200ms linear;
+}
+
+.room-dots {
+  display: inline-flex;
+  gap: 0.18em;
+}
+
+.room-dots i {
+  width: 0.28em;
+  height: 0.28em;
+  border-radius: 1px;
+  background: currentColor;
+  animation: dot-step 900ms steps(2, jump-none) infinite;
+}
+
+.room-dots i:nth-child(2) {
+  animation-delay: 150ms;
+}
+
+.room-dots i:nth-child(3) {
+  animation-delay: 300ms;
+}
+
+.room-bob {
+  animation: seat-bob 1400ms steps(2, jump-none) infinite;
+}
+
+.room-shake {
+  animation: seat-shake 420ms steps(4, jump-none) infinite;
+}
+
+@keyframes bubble-pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 40%) scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+@keyframes dot-step {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes seat-bob {
+  from {
+    margin-top: 0;
+  }
+  to {
+    margin-top: 0.35%;
+  }
+}
+
+@keyframes seat-shake {
+  from {
+    margin-left: -0.3%;
+  }
+  to {
+    margin-left: 0.3%;
+  }
+}
+
 html[data-reading="comfortable"] {
   font-size: 118%;
 }

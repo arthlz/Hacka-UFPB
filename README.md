@@ -54,7 +54,12 @@ No mock, `MOCK_LATENCY_MS` define uma espera sintética por agente para o progre
 
 - **`/` Início** — o que o Simulador faz, com a aula de exemplo navegável pela régua dos 50 minutos, e os atalhos `Criar cadastro` e `Testar a aula de exemplo`.
 - **`/cadastro` Cadastro** — professores e profissionais da educação informam nome, e-mail e função. O cadastro fica só no navegador (`localStorage`), sem conta nem senha, e não é exigido para planejar.
-- **`/planejar` Planejamento** — a preparação é uma frase: cada trecho abre o editor da sala (`cls_restrita` ou `cls_completa`, com duração, lotação, barulho e recursos ajustáveis), dos alunos acompanhados (com a conferência de privacidade antes de qualquer IA) e do material (PDF de até 15 MB e 25 páginas, ou a aula de exemplo). `Testar aula` acompanha o SSE real e abre o plano em três abas: **Onde trava** (régua da aula e cada página anotada com o que fazer), **Roteiro da aula** e **PEI de cada aluno**. Trocar de sala oferece `Ajustar o plano à nova sala` (`judge_only`) ou `Testar do zero na nova sala` (`full`).
+- **`/planejar` Área de trabalho por turma** — barra lateral com as turmas e, na turma aberta, três etapas em ordem:
+  1. **Contexto da sala** — fotos da sala vazia propõem o preenchimento (janelas, quadro, piso, luz e reflexo); o professor revisa mobiliário, recursos e ambiente e salva. O mapa 2D da sala acompanha cada campo.
+  2. **Alunos** — cadastro e edição de quem é acompanhado de perto (nome, já faz bem, barreiras, apoios que funcionam, adicionais), com a conferência de privacidade antes de salvar. Cada aluno ganha uma carteira no mapa e pode mudar de lugar.
+  3. **Simular aula** — fica bloqueada até a sala estar salva e haver ao menos um aluno. O teste anima o mapa com os eventos SSE reais e, pronto o plano, passa a aula página a página. A saída vem em três blocos: **Plano de aula**, **Parecer da turma** e **Materiais** (com o PEI de cada aluno).
+
+  Sem turma cadastrada, a tela mostra só o cadastro da primeira turma. As turmas `cls_restrita` e `cls_completa` aparecem como exemplos e já vêm liberadas. Mudar a sala depois de um teste oferece `Ajustar o plano à nova sala` (`judge_only`) ou `Testar do zero na nova sala` (`full`).
 
 Tempos, custo, regras aplicadas e fingerprint ficam no painel "Bastidores do teste", no fim do plano. `/planejar?bastidores=1` abre o painel na chegada, útil no pitch.
 
@@ -108,9 +113,10 @@ O relatório de avaliação cobre schema, constraints, grounding, cobertura de p
 
 ```text
 backend/app/        API, schemas, privacy_gate, agents, db, observability
-frontend/src/       app (/, /cadastro, /planejar), components (landing/cadastro/plan/classroom/students/simulation/ui), lib
+frontend/src/       app (/, /cadastro, /planejar), components (landing/cadastro/plan/room/workspace/simulation/ui), lib
+frontend/public/sala/  sprites leves do mapa da sala, gerados de imagens/ por scripts/room_assets.py
 fixtures/           PDFs e JSONs fictícios + canários
-scripts/            fixtures, demo, eval, geração de tipos
+scripts/            fixtures, demo, eval, geração de tipos, sprites do mapa
 specs/              fonte da verdade do produto
 outputs/            eval_report.md
 ```
