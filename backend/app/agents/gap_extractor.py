@@ -26,9 +26,8 @@ def has_correct_linear_answer(text):
     text = " ".join(PAGE_FOOTER.sub("", text.rstrip()).split())
     text = GRADE_LABEL.sub("correção:", text)
     answer = ANSWER_LABEL.search(text)
-    if answer:
-        return GRADED_LINEAR_ANSWER.match(text, answer.end()) is not None
-    return GRADED_LINEAR_ANSWER.search(text) is not None
+    start = answer.end() if answer else 0
+    return GRADED_LINEAR_ANSWER.search(text, start) is not None
 
 
 def gaps(payload):

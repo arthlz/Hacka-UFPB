@@ -44,6 +44,8 @@ def test_mastery_uses_the_mark_on_the_answer(question):
         ("Resposta: x = 5. Correção da resposta: Correto.", True),
         ("Resposta: x = 5. Correção da resposta: Não está correto.", False),
         ("Resposta: x = 5,5. Correto.", False),
+        ("Resposta: 2x = 10, logo x = 5. Correto.", True),
+        ("Resposta: 2x = 10, logo x = 5. Incorreto.", False),
         ("Resposta: x = 5. Correto.\nPágina 1 de 2", True),
         ("Resposta: x = 5 (✓)\nPágina 1 de 2", True),
         ("Exemplo: x = 5. Correto.\nResposta: x = 4. Incorreto.", False),
