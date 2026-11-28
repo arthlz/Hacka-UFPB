@@ -64,7 +64,14 @@ function reducer(state: WorkspaceState, action: WorkspaceAction): WorkspaceState
       return { ...state, studentIds: selected, simulationId: null };
     }
     case "simulation":
-      return { ...state, simulationId: action.id };
+      return {
+        ...state,
+        simulationId: action.id,
+        resultFingerprint:
+          action.id && action.id !== state.simulationId
+            ? null
+            : state.resultFingerprint,
+      };
     case "tab":
       return { ...state, activeTab: action.tab };
     case "classroomFingerprint":

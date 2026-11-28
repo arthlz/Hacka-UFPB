@@ -1,11 +1,14 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useEffect } from "react";
 
 import { AppHeader } from "../components/AppHeader";
 import { ContextConfigurator } from "../components/classroom/ContextConfigurator";
+import { SimulationSection } from "../components/simulation/SimulationSection";
 import { StudentRoster } from "../components/students/StudentRoster";
 import { ToastProvider } from "../components/ui/Toast";
+import { useSimulationStream } from "../lib/useSimulationStream";
 import { useWorkspace } from "../lib/workspace";
 
 function Block({
@@ -49,11 +52,20 @@ function Block({
 
 export default function Home() {
   const { state, actions, hydrated } = useWorkspace();
+  const stream = useSimulationStream(state.simulationId);
   const staleResult = Boolean(
     state.resultFingerprint &&
       state.classroomFingerprint &&
       state.resultFingerprint !== state.classroomFingerprint,
   );
+
+  useEffect(() => {
+    const simulation = stream.state.simulation;
+    if (stream.state.status === "COMPLETED" && simulation?.judge_output) {
+      actions.setResultFingerprint(simulation.judge_output.context_fingerprint);
+      actions.setTab("blockers");
+    }
+  }, [actions, stream.state.simulation, stream.state.status]);
 
   return (
     <ToastProvider>
@@ -118,10 +130,15 @@ export default function Home() {
           title="Aula e execução"
           description="Suba o material, dispare o túnel de vento e acompanhe os quatro estágios por SSE real."
         >
-          <div className="surface muted">
-            Bloco C em preparação: upload, lista de páginas e progresso dos
-            agentes entram depois.
-          </div>
+          <SimulationSection
+            classroomId={state.classroomId}
+            lessonId={state.lessonId}
+            studentIds={state.studentIds}
+            simulationId={state.simulationId}
+            stream={stream}
+            onLesson={actions.setLesson}
+            onSimulation={actions.setSimulation}
+          />
         </Block>
 
         <Block
