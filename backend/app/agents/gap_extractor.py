@@ -8,7 +8,10 @@ from app.schemas.student import ErrorPattern, EvidenceRef, TechnicalGapMap
 POSITIVE_MARK = r"(?:corret[oa]|[✓✔])"
 GRADE_LABEL = re.compile(r"\bcorreção(?:\s+da\s+resposta)?\s*:", re.I)
 ANSWER_LABEL = re.compile(r"\bresposta\s*:\s*", re.I)
-ANSWER_KEY_FIELD = re.compile(r"\b(?:gabarito|resposta esperada)\s*:", re.I)
+ANSWER_KEY_FIELD = re.compile(
+    r"\b(?:gabarito|resposta esperada|(?:solução|resolução|resposta) d[oa] professor[a]?)\s*:",
+    re.I,
+)
 SCORE_FIELD = re.compile(
     r"\b(?:nota|pontuação)[ \t]*:[ \t]*"
     r"(?:\d+(?:[.,]\d+)?(?:[ \t]*(?:/|de)[ \t]*\d+(?:[.,]\d+)?)?"
@@ -33,12 +36,16 @@ GRADED_LINEAR_ANSWER = re.compile(
 
 
 def has_correct_linear_answer(text):
-    # A nota ocupa um campo. O trabalho do aluno pode vir antes ou depois dele.
-    student_work = SCORE_FIELD.sub("|", text)
-    student_work = GRADE_LABEL.sub("correção:", student_work)
+    # Localize a resposta antes de interpretar o valor (possivelmente textual) da nota.
+    student_work = GRADE_LABEL.sub("correção:", text).strip()
     answer = ANSWER_LABEL.search(student_work)
     if answer:
         student_work = student_work[answer.end():]
+    leading_score = SCORE_FIELD.match(student_work)
+    if leading_score:
+        student_work = student_work[leading_score.end():]
+    # Uma nota após a tentativa encerra o trecho atribuído ao aluno.
+    student_work = SCORE_FIELD.split(student_work, maxsplit=1)[0]
     for field in student_work.split("|"):
         # Uma quebra de linha do PDF pode estar no meio do enunciado.
         normalized = " ".join(PAGE_FOOTER.sub("", field.rstrip()).split())
