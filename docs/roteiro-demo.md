@@ -10,7 +10,9 @@ LLM_PROVIDER=mock make dev
 ```
 
 - Abrir http://localhost:3000/planejar?bastidores=1 em tela cheia, zoom confortável. O parâmetro deixa aberto o painel de tempo e custo e libera a demonstração sem conta; se a tela de entrar aparecer, use **Entrar sem cadastro**. A página inicial (http://localhost:3000) serve para abrir o pitch.
-- Confirmar `/health` com `privacy_gate_ready=true` e `llm_provider=mock`.
+- Confirmar em `/health` os valores `checks.privacy_gate_ready=true` e `checks.llm_provider=mock`.
+- Cadastrar antes uma turma de ensaio (**Cadastrar nova turma**, na barra lateral) e salvar a sala dela. As turmas de exemplo não aceitam cadastro de aluno, e a simulação só libera com a sala salva e ao menos um aluno.
+- Deixar à mão a prova fictícia `frontend/public/prova-exemplo.pdf` e uma foto de sala vazia.
 - Rodar uma simulação de ensaio e deixar o banco sem simulações de teste.
 - Deixar o vídeo de backup de 60 s aberto em outra janela.
 
@@ -18,12 +20,14 @@ LLM_PROVIDER=mock make dev
 
 | Tempo | Ato | Ação na tela | Frase de apoio |
 | :--- | :--- | :--- | :--- |
-| 0:00–0:45 | Problema | Mostrar a frase de preparação com a sala Escola Estadual, 8º Ano B | “38 alunos, 50 minutos, só quadro e impresso. O PEI existe, mas chega tarde e genérico.” |
-| 0:45–1:30 | Diferencial | Abrir o trecho da sala e mostrar **O que esta sala não permite**; apontar a linha de proteção de dados | “Não é um chat: é um túnel de vento com privacidade local e regras determinísticas.” |
-| 1:30–2:30 | Privacidade + lacunas | Trecho **Alunos A, B e C** → **Adicionar aluno** → **Usar exemplo fictício** → **Escolher prova** → **Usar prova de exemplo** → **Conferir privacidade** → marcar a conferência → **Salvar aluno** | “O nome e o CPF viram máscara e token antes de qualquer IA. O mapa mostra Q3 e Q4, não um diagnóstico.” |
-| 2:30–3:20 | Túnel de vento | Trecho do material → **Usar a aula de exemplo** → **Testar aula** | “Quatro estágios reais: Privacy Gate, roleplay paralelo, Juiz e constraints, plano pronto.” |
-| 3:20–3:50 | Resultado + comparação | Aba **Onde trava** → tocar nas páginas 3 e 5 da régua → **Ideias descartadas** → trecho da sala → **Escola Equipada** → **Ajustar o plano à nova sala** | “A ideia de tablets foi vetada. A sala equipada muda o plano: agora há projetor.” |
-| 3:50–4:00 | Impacto | Painel **Bastidores do teste** | “Custo mock zero; no real, ~US$ 0,03 por aula. A decisão final continua do professor.” |
+| 0:00–0:45 | Problema | Em **Turmas de exemplo**, abrir a Escola Estadual, 8º Ano B e mostrar **Contexto da sala**: o mapa e os recursos | “38 alunos, 50 minutos, só quadro e impresso. O PEI existe, mas chega tarde e genérico.” |
+| 0:45–1:30 | Diferencial | Abrir a turma de ensaio → **Contexto da sala** → **Escolher fotos** → **Ler as fotos** → conferir o que foi proposto → **Salvar sala** | “Não é um chat: é um túnel de vento com privacidade local e regras determinísticas. A foto nem sai do navegador.” |
+| 1:30–2:30 | Privacidade + lacunas | **Alunos** → **Cadastrar aluno** → preencher o que já faz bem, barreiras e apoios, anexar a prova de exemplo → **Conferir antes de salvar** → marcar a conferência → **Salvar aluno** | “O nome fica só neste navegador; a IA vê um apelido neutro. As lacunas vêm das questões erradas, não de um diagnóstico.” |
+| 2:30–3:20 | Túnel de vento | **Simular aula** → **Usar a aula de exemplo** → **Testar aula**; acompanhar o mapa da sala reagindo | “Quatro estágios reais: retirada de nomes, leitura em paralelo, conferência com a sala, plano pronto.” |
+| 3:20–3:50 | Resultado + comparação | Bloco **Parecer da turma** → tocar nas páginas 3 e 5 da régua → **Ideias descartadas para esta sala** → voltar a **Contexto da sala**, marcar o projetor, **Salvar sala** → **Ajustar o plano à nova sala** | “A ideia de tablets foi vetada. Com projetor, o plano muda.” |
+| 3:50–4:00 | Impacto | Blocos **Materiais** e **Pós-aula**; painel **Bastidores do teste** | “Custo mock zero; no real, ~US$ 0,03 por aula. A decisão final continua do professor.” |
+
+Folhas por atividade e registro pós-aula ficam nos blocos **Materiais** e **Pós-aula** da saída. Para percorrê-los sem clicar, rode `make demo` em outro terminal: o roteiro cria a atividade, a folha-base e a versão personalizada, aprova, imprime a cópia do estudante e registra o relato do professor.
 
 ## Checklist T-30
 
@@ -32,8 +36,10 @@ LLM_PROVIDER=mock make dev
 - [ ] Seed com 2 salas, 3 alunos e `les_demo_mat`.
 - [ ] Banco limpo de simulações de teste.
 - [ ] Uma simulação completa cronometrada em < 2 min.
-- [ ] Comparação A → B ensaiada nos dois modos (`full` e `judge_only`).
-- [ ] Teclado: percorrer sala → alunos → material → **Testar aula** → abas do plano sem mouse.
+- [ ] Mudança de sala ensaiada nos dois modos (`full` e `judge_only`).
+- [ ] `make demo` rodando até o fim, como reserva para folhas e pós-aula.
+- [ ] Teclado: percorrer **Contexto da sala** → **Alunos** → **Simular aula** → **Testar aula** → blocos da saída sem mouse.
+- [ ] Turma de ensaio com a sala salva e sem alunos.
 - [ ] Leitor de tela: títulos, `aria-live` do progresso e abas.
 - [ ] Contraste AA conferido nas telas do pitch.
 - [ ] Vídeo de backup de 60 s acessível.

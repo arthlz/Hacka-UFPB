@@ -52,6 +52,9 @@ export function SiteHeader({
               </a>
             </>
           ) : null}
+          <Link href="/orquestrar" className="text-sm font-bold text-ink no-underline hover:underline">
+            Orquestrar turma e aula
+          </Link>
           <ReadingToggle />
           {!ready ? null : teacher ? (
             <>

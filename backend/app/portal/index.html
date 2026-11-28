@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oficina de equações</title>
+<link rel="stylesheet" href="/aluno.css">
+<main>
+  <header>Caderno de prática · Matemática</header>
+  <h1>Oficina de equações</h1>
+  <p>Sem cronômetro. Você pode pedir uma pista e tentar de novo.</p>
+  <p id="score"></p>
+  <section hidden id="task" aria-labelledby="question">
+    <h2 id="question" tabindex="-1"></h2>
+    <p id="support"></p>
+    <div id="choices"></div>
+    <button id="hint" type="button">Pedir uma pista</button>
+  </section>
+  <p role="status" id="message">Abrindo atividade…</p>
+  <footer>O docente acompanha acertos e erros desta atividade. Seu link é individual: não o compartilhe.</footer>
+</main>
+<script src="/aluno.js" defer></script>
+</html>

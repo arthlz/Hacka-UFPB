@@ -43,6 +43,20 @@ async function findFaces(image: CanvasImageSource): Promise<{ checked: boolean; 
   }
 }
 
+/** Procura rostos numa imagem que vai sair do navegador inteira (orquestração). */
+export async function countFaces(file: File): Promise<{ checked: boolean; found: number }> {
+  try {
+    const bitmap = await createImageBitmap(file);
+    try {
+      return await findFaces(bitmap);
+    } finally {
+      bitmap.close();
+    }
+  } catch {
+    return { checked: false, found: 0 };
+  }
+}
+
 export function photoProblem(file: File): string | null {
   if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
     return `${file.name} não é uma foto em JPG, PNG ou WebP.`;

@@ -30,6 +30,18 @@ class Database:
                 CREATE INDEX IF NOT EXISTS auth_session_user ON auth_sessions(user_id);
                 CREATE TABLE IF NOT EXISTS classrooms(id TEXT PRIMARY KEY, body TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS students(id TEXT PRIMARY KEY, body TEXT NOT NULL, deleted_at TEXT);
+                CREATE TABLE IF NOT EXISTS practice_links(
+                    id TEXT PRIMARY KEY, token_hash TEXT UNIQUE NOT NULL,
+                    student_id TEXT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+                    track TEXT NOT NULL, support TEXT NOT NULL, expires INTEGER NOT NULL);
+                CREATE INDEX IF NOT EXISTS practice_expiry ON practice_links(expires);
+                CREATE TABLE IF NOT EXISTS practice_attempts(
+                    link_id TEXT NOT NULL REFERENCES practice_links(id) ON DELETE CASCADE,
+                    item INTEGER NOT NULL, choice INTEGER NOT NULL, correct INTEGER NOT NULL,
+                    PRIMARY KEY(link_id,item,choice));
+                CREATE TRIGGER IF NOT EXISTS erase_student_practice AFTER UPDATE OF deleted_at ON students
+                    WHEN NEW.deleted_at IS NOT NULL
+                    BEGIN DELETE FROM practice_links WHERE student_id=NEW.id; END;
                 CREATE TABLE IF NOT EXISTS lessons(id TEXT PRIMARY KEY, body TEXT NOT NULL, deleted_at TEXT);
                 CREATE TABLE IF NOT EXISTS lesson_reviews(id TEXT PRIMARY KEY REFERENCES lessons(id));
                 CREATE TABLE IF NOT EXISTS privacy_audits(id TEXT PRIMARY KEY, body TEXT NOT NULL);
@@ -73,6 +85,12 @@ class Database:
                 CREATE TRIGGER IF NOT EXISTS decided_suggestion_frozen BEFORE UPDATE ON pei_suggestions
                     WHEN OLD.status<>'PENDING'
                     BEGIN SELECT RAISE(ABORT, 'decided suggestion is immutable'); END;
+                CREATE TABLE IF NOT EXISTS turmas_orquestradas(id TEXT PRIMARY KEY, body TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS aulas_orquestradas(id TEXT PRIMARY KEY,
+                    turma_id TEXT REFERENCES turmas_orquestradas(id), status TEXT NOT NULL, body TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS aula_eventos(seq INTEGER PRIMARY KEY, id TEXT UNIQUE NOT NULL,
+                    aula_id TEXT REFERENCES aulas_orquestradas(id), body TEXT NOT NULL);
+                CREATE INDEX IF NOT EXISTS aula_evento_cursor ON aula_eventos(aula_id, seq);
             """)
             columns = await conn.execute_fetchall("PRAGMA table_info(simulations)")
             if "deleted_at" not in {column[1] for column in columns}:

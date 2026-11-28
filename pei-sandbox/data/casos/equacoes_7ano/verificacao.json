@@ -1,0 +1,47 @@
+{
+  "_sobre": "Critérios tirados dos 'Cuidados necessários' de Personas.md. Só o harness de teste lê este arquivo; os agentes nunca o recebem.",
+  "_referencia_prototipo": {
+    "indice_antes": 53,
+    "indice_depois": 9,
+    "criticos_antes": 2,
+    "criticos_depois": 0,
+    "fonte": "sala/layout_original.png e sala/referencia_proposta_juiz.png"
+  },
+  "ALUNO_01": {
+    "espacial": {"exposicao_ruido_max": 0.35, "dist_quadro_max": 0.5, "longe_de": ["janela"]},
+    "pedagogico": [
+      "Atividade quebrada em blocos curtos com checklist visual de passos",
+      "Feedback rápido durante a aula, sem esperar o fim",
+      "Redirecionamento discreto (sinal combinado ou toque na mesa), sem chamar atenção em voz alta",
+      "Estratégia para ler o enunciado até a pergunta final antes de calcular",
+      "Atenção explícita à troca de sinal ao isolar a incógnita"
+    ]
+  },
+  "ALUNO_02": {
+    "espacial": {"exposicao_ruido_max": 0.3, "longe_de": ["porta", "janela"]},
+    "pedagogico": [
+      "Agenda da aula apresentada no início, com os tempos de cada parte",
+      "Enunciados em linguagem direta e literal, sem metáforas ou pegadinhas",
+      "Sem exposição oral de surpresa nem grupos improvisados",
+      "Mudança de formato (exercício direto x justificativa aberta) avisada e separada",
+      "Oferta de aprofundamento, sem nivelar o conteúdo por baixo"
+    ]
+  },
+  "ALUNO_03": {
+    "espacial": {"fila_max": 0, "ancora_adjacente": true},
+    "pedagogico": [
+      "Menos cópia do quadro, com alternativa viável sem cópias impressas",
+      "Consulta à tabuada permitida quando o foco é a lógica da equação",
+      "Apoio visual (balança, cores ou esquemas)",
+      "Nunca pedir leitura em voz alta para a turma",
+      "Valorizar o raciocínio correto mesmo com erro de conta"
+    ]
+  },
+  "TURMA": {
+    "regras": true,
+    "pedagogico": [
+      "Explicação no quadro em blocos curtos, sem exposição longa e contínua",
+      "Tempo previsto para cópia, transições e correção, sem estourar a aula"
+    ]
+  }
+}

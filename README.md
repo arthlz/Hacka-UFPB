@@ -1,134 +1,226 @@
 # Isaila
 
-Isaila: teste a aula antes de dar a aula. Uma jornada de 2 minutos para o professor, com a sala desenhada em pixel art e o plano anotado página a página. O sistema pseudonimiza a prova e as observações localmente, extrai lacunas com evidência, executa um roleplay multi-agente da turma e devolve um plano slide a slide validado contra os recursos reais da sala.
+> **Isaila, o Túnel de Vento Pedagógico:** o professor testa a aula **antes** da aula.
 
-**Modo demonstração:** `LLM_PROVIDER=mock` roda a jornada inteira offline, sem chave e sem chamada externa.
+**Repositório:** <https://github.com/arthlz/Hacka-UFPB>
 
-## Stack
+---
 
-- **Backend:** FastAPI + Pydantic v2 + SQLite (`aiosqlite`), SSE, jobs em `asyncio`.
-- **Frontend:** Next.js 15 (App Router) + React 19 + TypeScript + Tailwind + Lucide.
-- **Privacidade:** Privacy Gate local com regex, regras contextuais e canários de CI.
-- **IA:** provider abstrato. No hackathon, o mock determinístico é o provider completo.
+## O que é
 
-## Rodar localmente
+Um **gêmeo digital multi-agente** da sala de aula. O professor envia o material da aula (PDF) e o contexto da turma; réplicas digitais dos alunos e da turma **leem o material em paralelo**, o sistema valida cada sugestão contra as restrições reais da escola (tempo, lotação, recursos, ruído) e devolve um **plano página a página com micro-adaptações** — e o PEI de cada aluno acompanhado — em cerca de 2 minutos.
 
-Requisitos: Python 3.11+, Node 20.9+, npm, Bash e Make.
+Não é um chatbot que escreve PEI genérico: é uma **simulação pré-aula** que mostra *onde a aula vai travar e o que fazer*, antes de o sinal bater.
+
+São duas jornadas no mesmo produto:
+
+| Jornada | Tela | Motor | Rede |
+| :--- | :--- | :--- | :--- |
+| **Simular aula** | `/planejar` | Mock determinístico (regras fixas) | 100% offline, sem chave |
+| **Orquestrar turma e aula** | `/orquestrar` | **DeepSeek V4.1 Flash** real (visão, estruturação, planejador, agentes-aluno, agente-turma e Juiz) | exige chave da OpenRouter |
+
+---
+
+## Impacto
+
+Na educação básica, estudantes neurodivergentes (TEA, TDAH, dislexia) e alunos que avançam de ciclo sem dominar pré-requisitos chegam a turmas regulares de **35–40 alunos** e travam nos primeiros minutos de uma aula que não foi desenhada para eles. O professor, diante de dezenas de estudantes, **não sabe quem travou, em que ponto do material, nem como ajustar** à infraestrutura da escola.
+
+O impacto é medido **no problema**, não em "quantos PEIs a plataforma gerou":
+
+| Indicador | Direção | Como medir no piloto |
+| :--- | :--- | :--- |
+| Conclusão de atividade em sala | ↑ | Observação estruturada + registro do professor |
+| Reprovação/retenção | ↓ | Dados da secretaria, comparativo anual |
+| Evasão | ↓ | Frequência e matrícula ativa no fim do período |
+| Alunos que "travam nos 10 primeiros minutos" | ↓ | Protocolo rápido de observação |
+| Tempo docente adaptando material | ↓ | Auto-registro semanal (minutos) |
+| PEIs com adaptação executável | ↑ | Auditoria: % com ação concreta e recurso disponível |
+
+**Custo:** ~**US$ 0,03** por aula simulada (≈ R$ 0,17); ≈ R$ 3,36 por professor/mês. O mock roda offline e custa zero.
+
+---
+
+## O que tem de inovador
+
+1. **Túnel de vento pedagógico** — réplicas digitais da turma *estressam* o material em paralelo antes da aula real.
+2. **Privacidade por design (LGPD)** — um *Privacy Gate* local pseudonimiza nomes, CPFs, matrículas e instituições **antes** de qualquer chamada de IA; o nome do aluno fica só no navegador do professor.
+3. **Grounding físico determinístico** — *hard constraints* em Python (não só prompt) vetam sugestões impraticáveis: sem internet → nada que dependa de internet; sem projetor → nada projetado; 50 min → o plano não estoura o tempo.
+4. **Evidência, não opinião** — lacunas extraídas de provas corrigidas; toda adaptação mostra alvo, recurso e critério de sucesso; sem evidência, o sistema diz que não sabe.
+5. **Orquestração multi-agente com Juiz** — agentes-aluno e agente-turma produzem pareceres em paralelo e réplica em mural; o Juiz concilia e decide plano, vetos, micro-adaptações e assentos sobre a planta da sala.
+
+---
+
+## Aplicação na vida real
+
+- **Professor regente:** entra em sala sabendo onde a turma trava e com adaptações executáveis (Para / Usa / Deu certo se / Se não der), em ~2 minutos.
+- **AEE e coordenação:** PEI com adaptação concreta, rastreável e exportável — não um formulário burocrático.
+- **Rede pública (B2G):** reduz reprovação e evasão **sem comprar hardware** — usa só o que a sala já tem.
+- **Piloto previsto:** 2 escolas, 20 professores, ~600 alunos, com DPA/DPIA formalizados e medição pré/pós.
+
+---
+
+## Ferramentas, modelos e APIs
+
+**Stack**
+
+- **Backend:** FastAPI + Pydantic v2 + SQLite (`aiosqlite`), jobs em `asyncio`, SSE para progresso ao vivo.
+- **Frontend:** Next.js 15 (App Router) + React 19 + TypeScript + Tailwind CSS + Lucide.
+- **Privacidade:** Privacy Gate local (regex + regras contextuais + canários de CI) e PyMuPDF para extrair texto de PDF.
+- **Qualidade:** pytest, ruff, Vitest, typecheck TypeScript e GitHub Actions (`.github/workflows/ci.yml`).
+
+**Modelos e APIs**
+
+- **DeepSeek V4.1 Flash** (`deepseek/deepseek-v4.1-flash-1017`) via **OpenRouter** (API compatível com OpenAI) — usado em todos os papéis da orquestração: visão da sala, estruturação de alunos/turma, planejador, agentes-aluno, agente-turma e Juiz.
+- **Whisper local** (`faster-whisper`) — transcreve o relato pós-aula falado no próprio servidor.
+- **Provider mock determinístico** — provider completo da demonstração; roda a jornada inteira offline.
+
+---
+
+## Como testar (passo a passo do zero)
+
+### 0. Requisitos
+
+- Python **3.11+** (testado em 3.12)
+- Node **20.9+** e npm
+- Bash e Make
+
+### 1. Clonar e instalar
 
 ```sh
+git clone https://github.com/arthlz/Hacka-UFPB.git
+cd Hacka-UFPB
 make install
+```
+
+O `make install` cria o `venv` (`.venv`), instala o backend com as dependências de teste (`backend[test]`) e roda `npm ci` no frontend.
+
+### 2. Subir em modo demonstração (offline)
+
+```sh
 LLM_PROVIDER=mock make dev
 ```
 
-Abra http://localhost:3000 (início) e use `Entrar` ou `Entrar sem cadastro`. Para cair direto na demonstração: http://localhost:3000/planejar?demo=1. A API fica em http://localhost:8000, o health em http://localhost:8000/health e o Swagger em http://localhost:8000/docs.
+- **Site:** <http://localhost:3000> (início) e <http://localhost:3000/planejar>
+- **API:** <http://localhost:8000> — health em `/health`, Swagger em `/docs`
+- **Entrada:** na página inicial, `Entrar` leva ao login (`/entrar`, com o caminho para criar cadastro). Para avaliar sem conta, use `Entrar sem cadastro` ou abra <http://localhost:3000/planejar?demo=1>.
 
-O `make dev` limpa `frontend/.next` antes de subir o Next, para evitar CSS stale de um build anterior. Para apontar o frontend para outra porta de API:
+> Sem internet e sem chave, a jornada inteira funciona. `MOCK_LATENCY_MS` (padrão 700) adiciona uma espera sintética por agente para o progresso SSE ficar visível; `0` responde na hora.
+
+### 3. Testar a jornada de 2 minutos
+
+1. Abra <http://localhost:3000> e clique em **Testar a aula de exemplo** (ou em **Entrar sem cadastro**, que abre `/planejar` na demonstração).
+2. Abra uma turma de exemplo — ex.: **Escola Estadual, 8º Ano B** (Infraestrutura Restrita).
+3. Em **Contexto da sala**, revise e clique em **Salvar sala**.
+4. Em **Alunos**, veja os perfis de demonstração (ou cadastre um aluno fictício com a prova `frontend/public/prova-exemplo.pdf`).
+5. Em **Simular aula**, escolha **Usar a aula de exemplo** e clique em **Testar aula**.
+6. Acompanhe o mapa reagindo e veja os quatro blocos de saída: **Plano de aula**, **Parecer da turma**, **Materiais** (folhas por atividade, com aprovação e cópia do aluno) e **Pós-aula** (relato do professor e sugestões para o PEI).
+
+Um roteiro ensaiado de 4 minutos está em [`docs/roteiro-demo.md`](docs/roteiro-demo.md).
+
+Comandos opcionais:
+
+```sh
+make audio   # relato pós-aula por voz: instala o Whisper local e baixa o modelo (~460 MB, exige rede)
+make aluno   # portal de prática do aluno em http://127.0.0.1:8010
+```
+
+### 4. Variáveis de ambiente
+
+O backend lê `backend/.env` (use `backend/.env.example` como base). As principais:
+
+| Variável | Padrão | Para quê |
+| :--- | :--- | :--- |
+| `LLM_PROVIDER` | `mock` | Provedor da simulação clássica (`mock` é o único valor no simulador) |
+| `LLM_API_KEY` | *(vazio)* | Chave da **OpenRouter** para a orquestração real (`/orquestrar`) |
+| `LLM_BASE_URL` | `https://openrouter.ai/api/v1` | Base da API compatível com OpenAI |
+| `FAST_MODEL` / `VISION_MODEL` / `JUDGE_MODEL` | `deepseek/deepseek-v4.1-flash-1017` | Modelos de cada papel da orquestração |
+| `FALLBACK_MODEL` | `deepseek/deepseek-v4.1-flash` | Modelo de contingência |
+| `LLM_BUDGET_USD` | `0.50` | Teto de gasto por execução orquestrada |
+| `MOCK_LATENCY_MS` | `0` (700 no `make dev`) | Espera sintética por agente no mock |
+| `DATABASE_PATH` | `data/simulador.sqlite` | Caminho do SQLite |
+| `FRONTEND_ORIGIN` | `http://localhost:3000` | Origem liberada no CORS |
+| `STUDENT_PORTAL_ORIGIN` | `http://127.0.0.1:8010` | Origem do portal de prática do aluno |
+| `PRACTICE_TEACHER_KEY` | *(vazio, min. 32 chars)* | Chave docente para emitir links de prática |
+| `TRANSCRIBER_MODEL` | `small` | Modelo do Whisper local (relato falado) |
+| `RATE_LIMIT_PER_MIN` / `UPLOAD_RATE_LIMIT_PER_MIN` | `60` / `10` | Limites por IP |
+
+O frontend usa `NEXT_PUBLIC_API_URL` para apontar a API (padrão `http://localhost:8000`):
 
 ```sh
 NEXT_PUBLIC_API_URL=http://127.0.0.1:8001 npm run dev --prefix frontend -- -H 127.0.0.1 -p 3001
 ```
 
-### Docker
+### 5. Modo real (DeepSeek via OpenRouter) — orquestração
 
 ```sh
-docker compose up --build
+cp backend/.env.example backend/.env
+# edite backend/.env e preencha:  LLM_API_KEY=<sua chave da OpenRouter>
+make dev
 ```
 
-Backend em `:8000`, frontend em `:3000`, dados em `./data`. O compose usa `LLM_PROVIDER=mock` e o healthcheck do backend.
+Abra <http://localhost:3000/orquestrar> e siga o formulário: turma, alunos com especificidade, imagens da sala, disciplina/assunto e, opcionalmente, o texto base. A execução é assíncrona (SSE) e gera plano e roteiro de slides.
 
-### Publicar na internet
+### 6. Testes automatizados e avaliação
 
 ```sh
-bash scripts/deploy.sh
+make test   # pytest (backend + pei-sandbox) + ruff + typecheck (TS) + Vitest (frontend)
+make eval   # regera outputs/eval_report.md; sai com erro se algo reprovar
+make demo   # jornada completa de API em mock (exige a API no ar)
 ```
 
-O script conduz a publicação passo a passo: envia o branch, cria a API no Render pelo `render.yaml` (Docker, plano gratuito), publica o site na Vercel com a CLI e libera o endereço do site no CORS da API. Os logins nas duas contas são feitos por você no navegador. Os endereços ficam em `.deploy.env`; rode o script de novo para republicar o site.
+O relatório de avaliação cobre schema, constraints, grounding, cobertura de páginas, *gap recall*, falsos bloqueios, latência, custo e vazamento de canários — além do ciclo pós-plano (folha-base, versão personalizada, aprovação, registro pós-aula e decisão de PEI).
 
-No plano gratuito do Render a API dorme após 15 min sem visitas, leva cerca de 1 min para acordar e perde o SQLite a cada reinício — contas e sessões inclusive. O site publicado continua aberto pela demonstração (`Entrar sem cadastro`), e as contas usam só dados fictícios.
-
-No mock, `MOCK_LATENCY_MS` define uma espera sintética por agente para o progresso SSE ficar visível. `make dev` e o compose usam 700 ms; com 0 a simulação responde na hora.
-
-## Telas
-
-- **`/` Início** — o que o Isaila faz, com a sala da aula de exemplo reagindo à régua dos 50 minutos (quem trava, onde o professor fica, o que vai no quadro), a mesma página comparada nas duas salas e os atalhos `Entrar`, `Testar a aula de exemplo` e `Entrar sem cadastro`.
-- **`/entrar` Entrar** — login por e-mail e senha, com o caminho para `Criar cadastro`. Os jurados podem usar `Entrar sem cadastro` e abrir o planejamento na demonstração.
-- **`/cadastro` Cadastro** — cria a conta (nome, e-mail, senha, função e dados opcionais da escola) e, com sessão ativa, edita o perfil. A senha é guardada só como hash; a conta fica no servidor.
-- **`/planejar` Área de trabalho por turma** — barra lateral com as turmas e, na turma aberta, três etapas em ordem:
-  1. **Contexto da sala** — fotos da sala vazia propõem o preenchimento (janelas, quadro, piso, luz e reflexo); o professor revisa mobiliário, recursos e ambiente e salva. O mapa 2D da sala acompanha cada campo.
-  2. **Alunos** — cadastro e edição de quem é acompanhado de perto (nome, já faz bem, barreiras, apoios que funcionam, adicionais), com a conferência de privacidade antes de salvar. Cada aluno ganha uma carteira no mapa e pode mudar de lugar.
-  3. **Simular aula** — fica bloqueada até a sala estar salva e haver ao menos um aluno. O teste anima o mapa com os eventos SSE reais e, pronto o plano, passa a aula página a página. A saída vem em três blocos: **Plano de aula**, **Parecer da turma** e **Materiais** (com o PEI de cada aluno).
-
-  Sem turma cadastrada, a tela mostra só o cadastro da primeira turma. As turmas `cls_restrita` e `cls_completa` aparecem como exemplos e já vêm liberadas. Mudar a sala depois de um teste oferece `Ajustar o plano à nova sala` (`judge_only`) ou `Testar do zero na nova sala` (`full`).
-
-Tempos, custo, regras aplicadas e fingerprint ficam no painel "Bastidores do teste", no fim do plano. `/planejar?bastidores=1` abre o painel na chegada, útil no pitch.
-
-A URL do planejamento guarda `?classroom=...&lesson=...`. Recarregar mantém sala e aula; o plano não é persistido na URL.
-
-## API principal
-
-| Etapa | Requisição |
-| :--- | :--- |
-| Criar conta / entrar | `POST /api/auth/register`, `POST /api/auth/login` |
-| Perfil da conta | `GET/PUT/DELETE /api/auth/me`, `POST /api/auth/logout` (`Authorization: Bearer`) |
-| Listar/criar/editar sala | `GET/POST /api/classrooms`, `PUT /api/classrooms/{id}` |
-| Preview de privacidade | `POST /api/students/preview-privacy` (multipart) |
-| Criar aluno | `POST /api/students` (multipart, `Idempotency-Key`) |
-| Upload de aula | `POST /api/lessons/upload` (multipart) |
-| Simular | `POST /api/simulations/run` (`Idempotency-Key`) |
-| Acompanhar | `GET /api/simulations/{id}/events` (SSE) |
-| Resultado | `GET /api/simulations/{id}` |
-| Comparar | `POST /api/simulations/switch-context` (`full`/`judge_only`) |
-| Exportar | `GET /api/simulations/{id}/export.md` e `.json` |
-| Operação | `GET /health`, `GET /metrics` |
-
-Erros seguem o envelope `ApiError` com `code`, `message` em pt-BR, `request_id` e `retryable`. Limites: 60 req/min por IP e 10 uploads/min; excedeu, recebe `429 RATE_LIMITED`.
-
-## Privacidade
-
-- Nenhum texto cru de aluno, prova ou observação é enviado ao provider; somente `sanitized_text`.
-- `masked_preview` de `PERSON` mostra no máximo duas letras por palavra (`Ma*** Co*** Li***`). Os demais tipos usam `***`.
-- `masked_text` é o texto de entrada com os spans mascarados, usado no diff do frontend. Ele não é persistido na auditoria.
-- Canários de `fixtures/pii_canaries.json` são varridos em testes, logs, banco, payload e exportações.
-- A revisão humana bloqueia o envio quando há risco residual; material importado exige confirmação explícita.
-- Material do aluno e material didático têm regras diferentes: na prova e na observação, todo nome desconhecido é mascarado; na aula, títulos e conceitos permanecem e personagens viram `[PESSOA_n]`.
-- Tags que imitam instruções de sistema são neutralizadas na ingestão. Texto com formato de instrução é tratado como dado e não aparece nos campos de decisão do plano.
-
-## Testes e avaliação
+### 7. Publicar (opcional)
 
 ```sh
-make test       # pytest + typecheck TypeScript
-make eval       # relatório em outputs/eval_report.md
-make demo       # jornada de API completa em mock
+docker compose up --build     # backend :8000 + frontend :3000
+bash scripts/deploy.sh        # API no Render (render.yaml) + site na Vercel
 ```
 
-O relatório de avaliação cobre schema, constraints, grounding, cobertura de páginas, gap recall, falsos bloqueios, latência, custo e canários.
+---
 
-## Observabilidade
-
-- Logs JSON com `request_id`, `simulation_id`, status e latência; chaves sensíveis viram `[REDACTED]`.
-- `GET /metrics` expõe contadores, histogramas (p50/p95) e gauge de conexões SSE.
-- `GET /health` verifica SQLite, Privacy Gate e provider.
-- Jobs órfãos no restart são marcados `FAILED`; cada falha carrega `code`, `message` e `retryable`.
-
-## Estrutura
+## Estrutura do repositório
 
 ```text
-backend/app/        API, schemas, privacy_gate, agents, db, observability
-frontend/src/       app (/, /entrar, /cadastro, /planejar), components (landing/auth/cadastro/plan/room/workspace/simulation/ui), lib
-frontend/public/sala/  sprites leves do mapa da sala, gerados de imagens/ por scripts/room_assets.py
-fixtures/           PDFs e JSONs fictícios + canários
-scripts/            fixtures, demo, eval, geração de tipos, sprites do mapa
-specs/              fonte da verdade do produto
-outputs/            eval_report.md
+backend/app/            API, schemas, privacy_gate, agents (mock), orquestracao (DeepSeek), db, observability
+frontend/src/           app (/, /entrar, /cadastro, /planejar, /orquestrar, /ajuda), components, lib
+frontend/public/sala/   sprites leves do mapa da sala (gerados por scripts/room_assets.py)
+pei-sandbox/            motor agêntico da Fase 1 (terminal, independente do backend)
+fixtures/              presets, canários de PII e JSONs fictícios
+scripts/               fixtures, demo, eval, geração de tipos, sprites, deploy
+specs/                 fonte da verdade do produto (Spec 00–10 + GLOSSARY)
+docs/                  roteiro de demo, guia de submissão, portal do aluno
+outputs/               eval_report.md
 ```
 
-O seed traz `cls_restrita`, `cls_completa`, três alunos globais e `les_demo_mat`. Alunos criados ao vivo pertencem à sala de origem; presets são compartilhados.
+O seed traz as turmas `cls_restrita` e `cls_completa`, três alunos globais e a aula de exemplo `les_demo_mat`.
+
+---
+
+## Privacidade e LGPD
+
+- Nenhum texto cru de aluno, prova ou observação vai ao provedor: só `sanitized_text`.
+- O nome do aluno fica só no navegador do professor; o servidor e a IA veem o pseudônimo (`[ALUNO_A]`).
+- A conta do professor guarda nome, e-mail e função no servidor; a senha fica só como hash (PBKDF2) e a sessão, só como hash do token. Nada do cadastro é enviado a uma IA.
+- Canários de `fixtures/pii_canaries.json` são varridos em testes, logs, banco, payload e exportações.
+- Revisão humana bloqueia o envio quando há risco residual; material importado exige confirmação explícita.
+- No relato pós-aula, áudio e transcrição crua ficam só na memória da requisição; quem é citado pelo nome vira `[PESSOA_n]`.
+- A foto da sala não sai do navegador em `/planejar`. Em `/orquestrar` a imagem segue para o modelo de visão sem ser gravada: a tela procura rostos quando o navegador permite, pede a confirmação de que a sala está vazia e a API não aceita o envio sem ela.
+
+---
 
 ## Time
 
-- arthlz — integração, backend e frontend.
+- **arthlz** — integração, backend e frontend.
 - Demais integrantes: preencher nome/contato antes da submissão.
+
+---
 
 ## Limites declarados
 
-Sem recuperação de senha, multi-tenant (as turmas ainda são compartilhadas), OCR de manuscrito, NER `lg`, redação de imagem, editor de slides ou app mobile. O mock não mede qualidade semântica real; `helpfulness` exige revisão humana. Antes de piloto com dados reais: DPA, DPIA, base legal e retenção.
+- A conta identifica o professor, mas as rotas de turmas, alunos, aulas e simulações ainda não exigem sessão: as turmas são compartilhadas. Sem recuperação de senha, multi-tenant, OCR de manuscrito, editor de slides ou app mobile.
+- O mock não mede qualidade semântica real; `helpfulness` exige revisão humana.
+- A intenção da aula, os ajustes do encontro e a emissão do link de prática ainda não têm tela: entram pela API.
+- Antes de piloto com dados reais: DPA, DPIA, base legal e política de retenção.
+
+Sugestões geradas por IA: a decisão final é sempre do professor.

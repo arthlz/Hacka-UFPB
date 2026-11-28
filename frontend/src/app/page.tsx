@@ -77,6 +77,10 @@ export default function Landing() {
                   Vai avaliar a demonstração?{" "}
                   <GuestLink href="/planejar" className="font-bold text-mark-deep">
                     Entrar sem cadastro
+                  </GuestLink>{" "}
+                  ou{" "}
+                  <GuestLink href="/orquestrar" className="font-bold text-mark-deep">
+                    orquestrar turma e aula com o DeepSeek ao vivo
                   </GuestLink>
                   .
                 </p>

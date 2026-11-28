@@ -4,13 +4,13 @@
 > **Stack:** Next.js (App Router) + React + TypeScript + Tailwind CSS + Lucide. Fontes via Fontsource (pacote npm), porque a demo roda sem rede.
 > **Público:** professores e profissionais da educação (regência, AEE e apoio, coordenação, gestão). A tela fala a língua de quem dá a aula; as provas técnicas do pitch ficam um clique abaixo.
 > **Objetivo de UX:** o professor descobre onde a aula trava e sai com o que fazer em cada página, só com o que a sala tem. Continuam visíveis: (1) a proteção de dados, (2) as lacunas extraídas da prova, (3) o teste em paralelo e (4) o contraste entre salas.
-> **Revisão:** esta versão troca a jornada única em quatro blocos por início, entrar/cadastro e planejamento, com conta e senha no servidor e um atalho de demonstração sem cadastro. Ver `DECISIONS.md`.
+> **Revisão:** quatro telas na primeira jornada (início, entrar, cadastro, planejamento), com conta e senha no servidor e um atalho de demonstração sem cadastro, e uma segunda jornada de orquestração (`/orquestrar`), com o guia `/ajuda`. O planejamento é uma área de trabalho por turma, com o mapa da sala no centro; a frase de preparação da versão anterior saiu. Ver `DECISIONS.md`.
 
 ---
 
 ## 1. Princípios de interface
 
-1. **Quatro telas, uma tarefa cada.** Início explica, entrar identifica, cadastro completa o perfil, planejamento testa a aula.
+1. **Uma tarefa por tela.** Início explica, entrar identifica, cadastro completa o perfil, planejamento testa a aula no mock e orquestração testa a aula com modelo real.
 2. **O plano é o herói.** O resultado é o material da aula anotado página a página, não um painel nem um chat.
 3. **Vocabulário de sala de aula.** Nenhum enum, código de regra, id ou termo de engenharia aparece na superfície. Todo rótulo passa por `lib/labels.ts`.
 4. **Prova, não promessa, um clique abaixo.** Tempo, custo, regras aplicadas e assinatura da sala ficam no painel "Bastidores do teste"; `?bastidores=1` abre o painel na chegada (uso no pitch).
@@ -25,15 +25,19 @@
 /            Início (landing): o que é, a aula de exemplo navegável, como funciona
 /entrar      Entrar na conta ou criar cadastro
 /cadastro    Criar cadastro (sem conta) ou editar o cadastro (logado)
-/planejar    Planejamento da aula
-  ├─ Frase de preparação: sala, alunos acompanhados e material (cada trecho abre o editor)
-  ├─ Testar aula → andamento do teste
-  └─ Plano (abas: Onde trava | Roteiro da aula | PEI de cada aluno) + Bastidores
+/planejar    Área de trabalho por turma
+  ├─ Barra lateral: suas turmas, turmas de exemplo, cadastrar nova turma
+  ├─ 1. Contexto da sala: fotos da sala vazia, mobiliário, recursos e ambiente, mapa 2D
+  ├─ 2. Alunos: ficha de quem é acompanhado de perto, com conferência de privacidade
+  └─ 3. Simular aula: material, teste ao vivo no mapa e saída em quatro blocos
+        (Plano de aula | Parecer da turma | Materiais | Pós-aula) + Bastidores
+/orquestrar  Orquestração agêntica com modelo real: turma e sala, aula, acompanhamento ao vivo
+/ajuda       Guia de uso do professor
 ```
 
-O estado do planejamento vive em query params + store local (`/planejar?classroom=cls_restrita&lesson=les_demo_mat`). "Testar a aula de exemplo", no início, usa esse link.
+A URL guarda a turma, a aula e a etapa (`/planejar?classroom=cls_restrita&lesson=les_demo_mat&aba=simular`); a última turma aberta fica no `localStorage`. "Testar a aula de exemplo", no início, usa esse link. Ao abrir uma turma sem teste em andamento, a tela traz de volta o último teste concluído dela.
 
-A conta fica no servidor (`users`/`auth_sessions`, Spec 03 §3.2), com senha guardada só como hash. O navegador guarda o token da sessão e uma cópia do perfil (`lib/teacher.ts`) para a tela abrir sem esperar a rede. A sessão dura 30 dias.
+A conta fica no servidor (`users`/`auth_sessions`, Spec 03 §3.11), com senha guardada só como hash. O navegador guarda o token da sessão e uma cópia do perfil (`lib/teacher.ts`) para a tela abrir sem esperar a rede. A sessão dura 30 dias.
 
 Entrar não é exigido para a demonstração: a home e `/entrar` têm **Entrar sem cadastro**, que grava `simulador.demo.v1` e abre `/planejar`. Links de demonstração (`?classroom=`, `?bastidores=1`, `?demo=1`) também liberam a entrada. Sem conta e sem esse atalho, `/planejar` redireciona para `/entrar`.
 
@@ -45,7 +49,7 @@ Entrar não é exigido para a demonstração: a home e `/entrar` têm **Entrar s
 
 O produto se chama **Isaila** na interface.
 
-- Título `Teste a aula antes de dar a aula.` e dois botões: `Entrar` (primário) e `Testar a aula de exemplo` (secundário). Abaixo, o link `Entrar sem cadastro` para quem vai avaliar a demonstração.
+- Título `Teste a aula antes de dar a aula.` e dois botões: `Entrar` (primário) e `Testar a aula de exemplo` (secundário). Abaixo, para quem vai avaliar a demonstração, os links `Entrar sem cadastro` e `orquestrar turma e aula com o DeepSeek ao vivo`, que leva a `/orquestrar`.
 - **Aula de exemplo viva** (`landing/HeroStage.tsx`): a sala do 8º ano B desenhada com o `RoomScene` do planejamento e ligada à régua dos 50 minutos (`landing/DemoContext.tsx`). Escolher uma página muda quem trava (`landing/ClassroomSample.tsx`), a pose do professor e o texto do quadro. Ao lado, `landing/PageBrief.tsx` mostra trecho, fala do aluno e ação da página escolhida, com o resultado real do mock (`lib/sample.ts`).
 - **Duas salas** (`landing/TwoRooms.tsx`): a mesma página nas duas salas do seed, com a ação que cabe em cada uma e as ideias descartadas.
 - Três passos com as poses do professor, para quem é e privacidade.
@@ -67,34 +71,53 @@ O produto se chama **Isaila** na interface.
 
 ### Planejamento (`app/planejar/page.tsx`)
 
-**Frase de preparação (`plan/PrepSentence.tsx`).** "Uma aula de [50 min para …, com 38 alunos, quadro branco e material impresso], acompanhando de perto [Alunos A, B e C]. O material é [arquivo, com 6 páginas]." Cada trecho abre o painel correspondente; o que falta aparece grifado de marca-texto.
+> **Guia de uso do professor:** passo a passo de submissão de aula em `docs/guia-submissao-aula.md` (e, no app, em `/ajuda`).
 
-- **A sala (`components/classroom/`).** `RoomPicker` lista todas as salas da API; `ContextConfigurator` ajusta duração, lotação, barulho, recursos e apoio; `RoomLimits` mostra "O que esta sala não permite". Alterar um campo muda o `constraint_fingerprint` e, se já houver plano, exibe o aviso de sala alterada.
-- **Alunos acompanhados (`components/students/`).** `StudentRoster` e `StudentCard` mostram onde cada aluno costuma travar, com a intensidade de cada lacuna. Não há rótulo de risco por aluno (Spec 06, §12). `StudentWizardModal` mantém os quatro passos, com `PrivacyDiffViewer` antes de qualquer IA e `GapMapCard` ao salvar.
-- **Material da aula (`components/simulation/LessonUploader.tsx`).** PDF até 15 MB e 25 páginas, ou a aula de exemplo. Material enviado exige a conferência do texto que a IA vai ler.
+**Barra lateral (`workspace/WorkspaceSidebar.tsx`).** Lista "Suas turmas" e "Turmas de exemplo" e, na turma aberta, as três etapas com o que falta em cada uma. A conta não separa as turmas: as do professor são as salas não-preset do banco. Sem turma cadastrada, a tela mostra só o cadastro da primeira turma (`workspace/NewClassForm.tsx`).
 
-**Regra de UX:** salvar aluno fica bloqueado enquanto `requires_human_review=true` e o professor não marcar a conferência.
+**1. Contexto da sala (`workspace/RoomTab.tsx`).** O professor pode começar por fotos da sala vazia: o navegador mede claridade e cor (`lib/photo.ts`), envia só esses números e recebe uma proposta de preenchimento. A foto não sai do navegador, e foto com pessoas é recusada. Depois ele revisa iluminação, janelas, quadro, reflexos, piso, barulho, porta, mesa, tomadas, recursos, lotação e carteiras. O mapa 2D (`room/RoomScene.tsx`) acompanha cada campo. `Salvar sala` grava o contexto e o mapa habitual.
 
-**Botão principal:** `Testar aula` (desabilitado até ter sala + ≥ 1 aluno + material; o texto ao lado diz o que falta).
+**2. Alunos (`workspace/StudentsTab.tsx`, `workspace/StudentForm.tsx`).** Ficha de quem é acompanhado de perto: nome, o que já faz bem, barreiras, apoios que funcionam e, se houver, observações, gatilhos sensoriais, perfil ou laudo e prova corrigida em PDF. O nome fica só no navegador (`lib/studentNames.ts`); o servidor e a IA veem o pseudônimo. `Conferir antes de salvar` mostra lado a lado o que foi escrito e o que fica guardado. Cada aluno ganha uma carteira no mapa e pode mudar de lugar. Não há rótulo de risco por aluno (Spec 06, §12). As turmas de exemplo usam perfis de demonstração e não aceitam cadastro.
 
-**Andamento (`SimulationProgressBar.tsx`).** Consome o SSE via `useSimulationStream`. Quatro etapas: nomes e documentos retirados; alunos e turma leem a aula; plano conferido com a sala; plano pronto. Lista "Quem está lendo" com o estado real de cada agente. Falha parcial: "não conseguiu participar deste teste". Botão `Cancelar teste`.
+**Regra de UX:** salvar aluno fica bloqueado até o professor marcar que leu a coluna da direita e não há nome nem documento nela.
 
-**Plano (`ResultSection.tsx`).**
+**3. Simular aula (`workspace/SimulateTab.tsx`).** Fica bloqueada até a sala estar salva e haver ao menos um aluno; a tela diz o que falta. O material é um PDF de até 15 MB e 25 páginas, ou a aula de exemplo (`simulation/LessonUploader.tsx`). Material enviado exige a conferência do texto que a IA vai ler.
 
-- **Onde trava** (padrão, `SlideComparisonView.tsx`): a régua da aula (`plan/TimeRuler.tsx`), em que cada faixa é uma página na largura do tempo que ocupa e cada risco vermelho é um aluno que trava ali; depois cada página anotada (`plan/AnnotatedPage.tsx`): à esquerda o trecho do material grifado e as falas dos alunos, à direita "O que fazer" com Para, Usa, Deu certo se e Se não der. Fecha com "Ideias descartadas para esta sala".
-- **Roteiro da aula** (`ConsolidatedPlanTab.tsx`): cronograma lido de `consolidated_lesson_plan`, nota de BNCC, `Copiar roteiro` e `Baixar roteiro`. Alerta se `plan_total_minutes > duration_minutes`.
-- **PEI de cada aluno** (`LivePeiDrawer.tsx`): lacunas vistas na prova, onde travou nesta aula, adaptações combinadas e o que registrar no PEI; `Baixar PEI` e impressão.
+**Botão principal:** `Testar aula` (depois: `Testar de novo`), com `Cancelar teste` durante a execução.
+
+**Andamento.** O mapa da sala reage aos eventos SSE reais (`lib/sceneState.ts`): durante o teste aparecem só os apelidos, como a IA os vê. `SimulationProgressBar` mostra as quatro etapas: nomes e documentos retirados; alunos e turma leem a aula; plano conferido com a sala; plano pronto. Com o plano pronto, a régua (`plan/TimeRuler.tsx`) deixa passar a aula página a página no mapa.
+
+**Saída (`workspace/OutputPanel.tsx`).** Quatro blocos, com `Imprimir este bloco`:
+
+- **Plano de aula** (`ConsolidatedPlanTab.tsx`): roteiro cronometrado e nota de BNCC, com `Copiar roteiro` e `Baixar roteiro`.
+- **Parecer da turma** (`SlideComparisonView.tsx`): ritmo previsto, onde cada aluno acompanhado encontra atrito, a régua da aula, cada página anotada com o que fazer (Para, Usa, Deu certo se, Se não der) e as ideias descartadas para esta sala.
+- **Materiais** (`workspace/MaterialsPanel.tsx`): o que a execução usou e as atividades com suas folhas. O professor cria a atividade e a folha, compara a folha-base com a versão personalizada, confere o apoio e a evidência, aprova e imprime a cópia do aluno.
+- **Pós-aula** (`workspace/PostLessonPanel.tsx`): relato por texto ou fala com a conferência de privacidade antes de salvar, o que foi aplicado, a participação de cada estudante e as sugestões para o PEI, que o professor aprova ou rejeita.
 - **Sala alterada** (`RevalidationBanner.tsx`): `Ajustar o plano à nova sala` (`judge_only`) ou `Testar do zero na nova sala` (`full`).
 - **Bastidores** (`Bastidores.tsx`): tempos por etapa, custo, modo, regras aplicadas e assinatura da sala.
 
+**Ainda sem tela.** A emissão do link de prática e a consulta do PEI aprovado por estudante seguem só pela API. A intenção da aula e os ajustes do encontro também não têm campo: a tela envia sala, aula e alunos. O PEI de cada aluno (`LivePeiDrawer.tsx`) saiu da área de trabalho junto com a jornada anterior; ele continua no arquivo de `Baixar roteiro`. [Rotas](03-backend-api-e-persistencia.md) · [Decisões de produto](10-planejamento-inclusivo-e-materiais.md)
+
+### Orquestração (`app/orquestrar/page.tsx`)
+
+Segunda jornada do produto, com modelo real (exige `LLM_API_KEY` no backend). Chega-se a ela pelo cabeçalho do site, pela página inicial e pela barra superior de `/planejar`. Usa as rotas de `/api/orquestracao` (Spec 03, §3.10) por `lib/orquestracaoApi.ts` e não compartilha turmas nem alunos com `/planejar`.
+
+- **O que o professor fornece** (`orquestracao/ChecklistEntradas.tsx`): a lista do que a tela pede, na ordem.
+- **Turma e sala** (`orquestracao/ConfiguradorTurmaSala.tsx`): série, total de alunos, duração, mediador, recursos e ruído; descrição e dinâmica da turma; cada aluno com especificidade (descrição livre e posição atual); imagens da sala. Antes de enviar as imagens, a tela procura rostos quando o navegador permite, bloqueia o envio se achar algum e pede a confirmação de que a sala está vazia. O que o modelo leu é proposta: o professor confirma ou corrige cadeiras, grade e estruturas (`orquestracao/MapaSalaViva.tsx`). O nome do aluno fica só no navegador (`lib/cofreNomes.ts`).
+- **Aula** (`orquestracao/FormularioNovaAula.tsx`): disciplina, assunto, capítulo ou texto base opcional, as habilidades da BNCC sugeridas em linguagem de professor (até 3) e quanto os agentes conversam entre si.
+- **Ao vivo** (`orquestracao/PainelOrquestracaoAoVivo.tsx`): etapas por SSE, mural da conversa entre os agentes, mapa da sala com os assentos propostos, plano e documento de slides, com as exportações em Markdown.
+
+Os rótulos falam em conversa, não em mecanismo: "rodadas", "pareceres" e "réplica" ficam no backend.
+
 ---
 
-## 4. Árvore de componentes
+## 4. Componentes da jornada
 
 ```text
 app/page.tsx                      Início
 ├── SiteHeader (Wordmark, ReadingToggle)
-└── landing/HeroDemo ── plan/TimeRuler + plan/AnnotatedPage
+├── landing/HeroStage ── landing/ClassroomSample (room/RoomScene) · landing/PageBrief
+└── landing/TwoRooms
 
 app/entrar/page.tsx               Entrar
 └── auth/EntrarForm ── auth/GuestLink
@@ -102,24 +125,33 @@ app/entrar/page.tsx               Entrar
 app/cadastro/page.tsx             Cadastro (criar conta ou editar perfil)
 └── cadastro/CadastroForm ── auth/GuestLink
 
-app/planejar/page.tsx             Planejamento
-├── SiteHeader · ServiceStatus
-├── plan/PrepSentence (PrepChunk × 3)
-├── simulation/RunSimulationCTA
-├── painel "A sala":        classroom/ContextConfigurator ── RoomPicker, RoomLimits
-├── painel "Alunos":        students/StudentRoster ── StudentCard, StudentWizardModal
-│                                                      └── PrivacyDiffViewer, GapMapCard
-├── painel "Material":      simulation/LessonUploader
-├── simulation/LessonPageList | SimulationProgressBar ── AgentPulseCard
-└── simulation/ResultSection
-    ├── RevalidationBanner
-    ├── SlideComparisonView ── plan/TimeRuler, plan/AnnotatedPage, RejectedIdeasBox
-    ├── ConsolidatedPlanTab
-    ├── LivePeiDrawer
-    └── Bastidores
+app/planejar/page.tsx             Área de trabalho por turma
+├── workspace/WorkspaceSidebar · ServiceStatus · ReadingToggle
+├── workspace/NewClassForm
+├── workspace/RoomTab ── room/RoomScene
+├── workspace/StudentsTab ── room/RoomScene, workspace/StudentForm
+└── workspace/SimulateTab
+    ├── room/RoomScene · plan/TimeRuler
+    ├── simulation/LessonUploader · LessonPageList · RunSimulationCTA · SimulationProgressBar
+    └── workspace/OutputPanel
+        ├── simulation/RevalidationBanner
+        ├── simulation/SlideComparisonView ── plan/TimeRuler, plan/AnnotatedPage, RejectedIdeasBox
+        ├── simulation/ConsolidatedPlanTab
+        ├── workspace/MaterialsPanel
+        ├── workspace/PostLessonPanel
+        └── simulation/Bastidores
+
+app/orquestrar/page.tsx           Orquestração agêntica
+├── SiteHeader
+├── orquestracao/ChecklistEntradas
+├── orquestracao/ConfiguradorTurmaSala ── orquestracao/MapaSalaViva
+├── orquestracao/FormularioNovaAula
+└── orquestracao/PainelOrquestracaoAoVivo ── orquestracao/MapaSalaViva
 ```
 
-Lógica: `lib/workspace.ts` (estado), `lib/useLessonRun.ts` (material e disparo do teste), `lib/useSimulationStream.ts` (SSE), `lib/plan.ts` (cronograma e ideias descartadas), `lib/labels.ts` (vocabulário), `lib/teacher.ts` (sessão, conta e atalho de demonstração).
+Lógica: `lib/workspace.ts` (estado e URL), `lib/useTurma.ts` (turma aberta: sala, mapa e alunos), `lib/useLessonRun.ts` (material e disparo do teste), `lib/useSimulationStream.ts` (SSE), `lib/room.ts` (mapa da sala), `lib/sceneState.ts` (o que a cena mostra em cada momento), `lib/photo.ts` (medidas da foto), `lib/plan.ts` (cronograma e ideias descartadas), `lib/labels.ts` (vocabulário), `lib/studentNames.ts` (nomes dos alunos, só no navegador) e `lib/teacher.ts` (sessão, conta e atalho de demonstração).
+
+Os componentes da jornada anterior (`plan/PrepSentence`, `classroom/ContextConfigurator`, `classroom/RoomPicker`, `students/StudentRoster`, `students/StudentWizardModal`, `simulation/ResultSection`) continuam no repositório, mas nenhuma tela os usa.
 
 ---
 
@@ -127,9 +159,10 @@ Lógica: `lib/workspace.ts` (estado), `lib/useLessonRun.ts` (material e disparo 
 
 | Tipo de estado | Onde | Ferramenta |
 | :--- | :--- | :--- |
-| Estado do servidor | classrooms, students, lessons, simulations | TanStack Query (ou `fetch` + cache simples) |
+| Estado do servidor | classrooms e layouts, students, lessons, simulations | Requisições tipadas com `fetch` em `lib/api.ts` |
 | Stream SSE | progresso e eventos | `useSimulationStream` (EventSource + cleanup) |
-| Estado da jornada | sala selecionada, alunos marcados, aba ativa | `useReducer` + query params |
+| Estado da jornada | turma aberta, aula, etapa | `useReducer` + query params; última turma no `localStorage` |
+| Só no navegador | token da sessão e cópia do perfil, atalho da demonstração, nomes dos alunos, letra maior | `localStorage` |
 | Estado efêmero | modal, hover, toasts | local |
 
 **`useSimulationStream(simulationId)`**
@@ -147,12 +180,12 @@ type StreamState = {
 
 Regras:
 
-- `EventSource` criado ao iniciar; fechado em `COMPLETED`/`FAILED`/unmount.
+- O cliente fecha o `EventSource` em `COMPLETED`, `FAILED`, `CANCELLED` ou ao desmontar o componente.
 - `onerror` → tentar reconectar com `Last-Event-ID`; após 3 falhas, mostrar fallback e oferecer `GET /{id}`.
 - Nunca duplicar eventos (`event_id` como chave).
 - Reconexão não reinicia a simulação.
 
-**`lib/api.ts`**: funções tipadas `fetchClassrooms`, `previewPrivacy`, `createStudent`, `uploadLesson`, `runSimulation`, `getSimulation`, `switchContext`, `cancelSimulation`, `exportMarkdown`. Todas retornam `Result<T, ApiError>` ou lançam erro tipado.
+**`lib/api.ts`**: funções tipadas para turmas (`fetchClassrooms`, `createClassroom`, `updateClassroom`), mapa da sala (`fetchLayout`, `saveLayout`, `readRoomPhotos`), alunos (`previewPrivacy`, `createStudent`, `updateStudent`, `deleteStudent`), aulas (`uploadLesson`) e simulações (`runSimulation`, `getSimulation`, `listSimulations`, `switchContext`, `cancelSimulation`, `exportMarkdown`). As funções devolvem o tipo da resposta e usam `ApiRequestError` para erros da API.
 
 ---
 
@@ -160,11 +193,11 @@ Regras:
 
 | Tela | Loading | Empty | Error | Success |
 | :--- | :--- | :--- | :--- | :--- |
-| Salas | skeleton de chips | "Nenhuma sala" + criar | banner com retry | chips + badges |
-| Alunos | skeleton de cards | "Adicione um aluno" | toast + retry | cards + lacunas |
+| Turmas | "Abrindo a turma…" | cadastro da primeira turma + turma de exemplo | aviso com "Tentar de novo" | barra lateral com as etapas |
+| Alunos | — | "Nenhum aluno cadastrado nesta turma" + cadastrar | toast + retry | cards com já faz bem, barreiras e apoios |
 | Preview privacidade | spinner no diff | — | "não foi possível analisar" + retry | diff lado a lado |
 | Upload aula | barra de progresso | "Nenhuma aula" + exemplo | erro específico (tipo/tamanho/páginas) | lista de páginas |
-| Simulação | progresso ao vivo | — | `FAILED` amigável + "tentar de novo" + "usar exemplo" | abas de resultado |
+| Simulação | progresso ao vivo no mapa | bloqueada, dizendo o que falta | `FAILED` amigável + "tentar de novo" + "usar exemplo" | quatro blocos de saída |
 | Resultado | — | "sem bloqueios" (raro) | banner de dados parciais | plano completo |
 
 **Regra:** nenhum estado de erro termina em tela branca. Sempre há ação primária.
@@ -249,8 +282,8 @@ Cada cor vem de um material da sala e tem um significado só. Os tokens estão e
 | :--- | :--- |
 | Botão principal | `Testar aula` (depois: `Testar de novo`) |
 | Privacidade | `Nomes e documentos são retirados antes de qualquer IA ler` (sem prometer "neste computador": no site publicado a retirada acontece no servidor da API) |
-| Conferência | `Li o texto que a IA vai ler e não encontrei nenhum dado que identifique o aluno.` |
-| Limites da sala | `O que esta sala não permite` |
+| Conferência do aluno | `Li a coluna da direita e não há nome nem documento de aluno nela.` |
+| Conferência da aula | `Li o texto abaixo e não há nome nem documento de aluno nele.` |
 | Ideias vetadas | `Ideias descartadas para esta sala` |
 | Sala alterada | `Ajustar o plano à nova sala` / `Testar do zero na nova sala` |
 | Prioridade | `Essencial`, `Recomendado`, `Se der tempo` |
@@ -264,12 +297,12 @@ Tom: direto, respeitoso, sem jargão de IA nem de engenharia. Uma ação mantém
 
 ## 12. Critérios de aceite
 
-1. **Jornada < 2 min:** em `/planejar`, sala restrita → conferir alunos → adicionar 1 aluno com dados fictícios → enviar PDF → testar → trocar para a sala equipada → ajustar o plano. Sem reload.
+1. **Jornada < 2 min:** em `/planejar`, com a turma cadastrada: salvar a sala → cadastrar 1 aluno com dados fictícios → enviar PDF ou usar a aula de exemplo → testar → mudar um recurso da sala → ajustar o plano. Sem reload.
 2. **Privacidade visível:** o diff aparece antes de qualquer chamada de IA; o botão de envio respeita `requires_human_review`.
 3. **Progresso real:** os 4 estágios refletem eventos SSE reais; nenhum é animação fake.
 4. **Resultado acionável:** toda micro-adaptação mostra alvo, recurso e critério de sucesso.
 5. **Constraints visíveis:** o box de ideias vetadas aparece quando houver veto.
-6. **Comparação:** trocar de sala exibe o aviso com as duas opções (`judge_only` e `full`) e o plano muda.
+6. **Comparação:** mudar a sala depois do teste exibe o aviso com as duas opções (`judge_only` e `full`) e o plano muda.
 7. **Acessibilidade:** fluxo completo por teclado; `aria-live` no progresso; contraste AA.
 8. **Resiliência:** com `LLM_PROVIDER=mock`, a jornada completa funciona offline.
 9. **Erros:** todo erro tem mensagem em pt-BR e ação de recuperação.

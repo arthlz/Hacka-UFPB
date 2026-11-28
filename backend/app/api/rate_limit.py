@@ -21,3 +21,9 @@ class RateLimiter:
 
     def reset(self):
         self._hits.clear()
+
+    def prune(self):
+        cutoff = monotonic() - self.window_s
+        for key in list(self._hits):
+            if not self._hits[key] or self._hits[key][-1] <= cutoff:
+                del self._hits[key]

@@ -12,6 +12,7 @@ from starlette.exceptions import HTTPException
 from app.agents.jobs import Jobs
 from app.agents.router import MockProvider
 from app.api.body_limit import BodyLimit
+from app.api.practice import router as practice
 from app.api.rate_limit import RateLimiter
 from app.common import ApiProblem, new_id
 from app.config import Settings
@@ -19,6 +20,7 @@ from app.db.database import Database
 from app.db.seed import seed
 from app.observability.logging import configure_logging, log_event
 from app.observability.metrics import metrics
+from app.orquestracao.servico import OrquestracaoJobs
 from app.privacy_gate.audio import WhisperTranscriber
 from app.schemas.common import ApiError
 
@@ -34,16 +36,19 @@ def create_app(settings=None):
         await seed(db)
         app.state.started = monotonic()
         await app.state.jobs.recover()
+        await app.state.orquestracao_jobs.recuperar()
         try:
             yield
         finally:
             await app.state.jobs.stop()
+            await app.state.orquestracao_jobs.parar()
 
     app = FastAPI(title="Simulador Agêntico de Sala de Aula", lifespan=lifespan)
     app.state.db, app.state.settings = db, settings
     app.state.provider = MockProvider(settings.mock_latency_ms)
     app.state.transcriber = WhisperTranscriber(settings.transcriber_model)
     app.state.jobs = Jobs(db)
+    app.state.orquestracao_jobs = OrquestracaoJobs(db, settings)
     app.state.rate_limiter = RateLimiter()
     app.add_middleware(BodyLimit)
     origins = {settings.frontend_origin}
@@ -159,7 +164,7 @@ def create_app(settings=None):
                     "spacy_model": "regex_only",
                     "privacy_gate_ready": True,
                     "llm_provider": settings.llm_provider,
-                    "llm_key_present": False,
+                    "llm_key_present": bool(settings.llm_api_key),
                     "transcriber": app.state.transcriber.name
                     if app.state.transcriber.available
                     else "not_installed",
@@ -229,6 +234,10 @@ def create_app(settings=None):
     from app.api.post_lesson import router as post_lesson
 
     app.include_router(post_lesson)
+    app.include_router(practice)
+    from app.api.orquestracao import router as orquestracao
+
+    app.include_router(orquestracao)
     for table in ("students", "lessons"):
         app.add_api_route(
             f"/api/{table}", list_endpoint(table), methods=["GET"], name=f"list_{table}"

@@ -36,6 +36,8 @@ Não é um chatbot que escreve PEI genérico. É um **gêmeo digital multi-agent
 3. **Grounding físico** — tempo, lotação, recursos e ruído vetam sugestões impraticáveis.
 4. **Roleplay paralelo + Juiz** — alunos e agente-turma avaliam cada página; o Juiz concilia e produz plano + PEI vivo.
 
+A demonstração roda no **mock determinístico** (offline). A orquestração (`/orquestrar`) usa **DeepSeek V4.1 Flash via OpenRouter** em todos os papéis: visão da sala, estruturação, planejador, agentes-aluno, agente-turma e Juiz.
+
 ### 1.4 Impacto
 
 Medido **no problema**, não na causa:
@@ -82,6 +84,8 @@ Medido **no problema**, não na causa:
 ---
 
 ## 4. Escopo: MVP vs. ambição
+
+**Decisão do quarteto em 28/11/2026.** A unidade de planejamento é uma aula para uma turma. O público prioritário inclui estudantes neurodivergentes. Para cada atividade, o plano considera tanto os apoios à participação quanto a aprendizagem demonstrada em cada habilidade. A demonstração atual chega ao plano por página e ao PEI. A próxima entrega de produto leva esse resultado à mão do estudante por meio de uma folha que o professor compara, aprova e imprime. A API dessa entrega já existe, assim como o registro do professor depois da aula; faltam as telas. [Escopo e exemplos da ampliação](10-planejamento-inclusivo-e-materiais.md)
 
 | MVP (hackathon) | Ambição (12 meses) |
 | :--- | :--- |
@@ -169,7 +173,7 @@ Premissas:
 | :--- | :--- |
 | Problema relevante | Seção 1 + dados do docx + cena de sala |
 | Originalidade | Gêmeo digital + túnel de vento + constraints |
-| Uso de IA | Multi-agente, multimodal, structured outputs, eval harness |
+| Uso de IA | Multi-agente, multimodal, structured outputs, eval harness + DeepSeek V4.1 Flash (OpenRouter) na orquestração real |
 | Viabilidade técnica | Specs 00–05 + demo funcionando + modo mock |
 | Impacto | Seção 1.4 + plano de medição |
 | Viabilidade econômica | Seção 6 |
@@ -198,6 +202,10 @@ Premissas:
 ### Hackathon (1 dia)
 
 MVP demonstrável, fixtures, pitch de 4 min, relatório de avaliação.
+
+### Ampliação definida pelo quarteto
+
+Uma atividade do plano recebe uma folha-base e uma versão com o apoio escolhido. O professor consulta a origem da adaptação e recupera a versão aprovada. O mapa interativo acrescenta posições, agrupamentos e disponibilidade de recursos por encontro. O primeiro caso de desenho é a questão da receita no plano de números racionais. O roteiro de demonstração executável usa a aula de equações do seed.
 
 ### Piloto (0–3 meses)
 

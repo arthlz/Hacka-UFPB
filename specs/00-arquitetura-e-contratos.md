@@ -74,6 +74,10 @@ simulador-pei/
 │   ├── aula_matematica_6slides.pdf
 │   ├── prova_corrigida_com_pii.pdf
 │   └── pii_canaries.json
+├── pei-sandbox/                   # motor agêntico da Fase 1 (terminal, independente)
+│   ├── motor/
+│   ├── data/
+│   └── tests/
 ├── backend/
 │   ├── pyproject.toml
 │   ├── .env.example
@@ -108,6 +112,14 @@ simulador-pei/
 │   │   │   ├── judge_agent.py
 │   │   │   ├── constraints.py      # motor puro de Hard Constraints
 │   │   │   └── orchestrator.py
+│   │   ├── orquestracao/          # motor agêntico real (DeepSeek/OpenRouter)
+│   │   │   ├── servico.py         # jobs em background + SSE
+│   │   │   ├── llm.py             # cliente DeepSeek/OpenRouter
+│   │   │   ├── etapas.py          # estruturação, rodadas e Juiz
+│   │   │   ├── classroom.py       # geometria e atrito por código
+│   │   │   ├── bncc.py            # catálogo BNCC local
+│   │   │   ├── schemas.py         # contratos próprios
+│   │   │   └── prompts/
 │   │   ├── api/
 │   │   │   ├── deps.py
 │   │   │   ├── health.py
@@ -148,7 +160,7 @@ simulador-pei/
 
 | Tema | Regra |
 | :--- | :--- |
-| **IDs** | Prefixados e opacos: `cls_`, `stu_`, `les_`, `sim_`, `aud_`, `evt_`. Nunca usar nome de aluno como ID. |
+| **IDs** | Prefixados e opacos: `cls_`, `stu_`, `les_`, `sim_`, `aud_`, `evt_`; na ampliação, `act_` (atividade), `sht_` (folha), `plr_` (registro pós-aula) e `pei_` (sugestão de PEI). Nunca usar nome de aluno como ID. |
 | **Timestamps** | UTC ISO-8601 com `Z` (`2026-11-28T14:03:00Z`). |
 | **Versão de contrato** | Campo `schema_version: "1.0"` em todo payload de topo. Mudança incompatível → `2.0`. |
 | **Enums** | `UPPER_SNAKE_CASE` para valores de domínio; `lower_snake_case` para recursos. |
@@ -170,7 +182,7 @@ class ApiError(BaseModel):
     retryable: bool = False
 ```
 
-Códigos canônicos: `VALIDATION_ERROR`, `NOT_FOUND`, `CONFLICT`, `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE`, `PRIVACY_GATE_FAILED`, `LLM_UNAVAILABLE`, `LLM_TIMEOUT`, `SCHEMA_VALIDATION_FAILED`, `CONSTRAINT_REPAIR_FAILED`, `SIMULATION_NOT_FOUND`, `RATE_LIMITED`, `INTERNAL_ERROR`.
+Códigos canônicos: `VALIDATION_ERROR`, `NOT_FOUND`, `CONFLICT`, `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE`, `PRIVACY_GATE_FAILED`, `LLM_UNAVAILABLE`, `LLM_TIMEOUT`, `SCHEMA_VALIDATION_FAILED`, `CONSTRAINT_REPAIR_FAILED`, `SIMULATION_NOT_FOUND`, `RATE_LIMITED`, `INTERNAL_ERROR`. A Spec 03 acrescenta `PRIVACY_REVIEW_REQUIRED`, `LESSON_TOO_MANY_PAGES`, `ROOM_PHOTO_HAS_PEOPLE` e `TRANSCRIBER_UNAVAILABLE`.
 
 ### 3.2 Envelope de evento SSE
 
@@ -478,6 +490,18 @@ class JudgeSynthesisOutput(BaseModel):
     telemetry: SimulationTelemetry
 ```
 
+### 4.6 Contratos da ampliação
+
+Os modelos abaixo seguem as mesmas convenções e também são espelhados em `types/domain.ts`. O uso de cada um está na [Spec 10](10-planejamento-inclusivo-e-materiais.md) e as rotas na [Spec 03](03-backend-api-e-persistencia.md).
+
+| Arquivo | Modelos | Para quê |
+| :--- | :--- | :--- |
+| `schemas/planning.py` | `PedagogicalIntent`, `EncounterSetup`, `EncounterSnapshot`, `RoomMap`, `ClassroomLayout`, `MaterialUse`, `Activity`, `SheetVersion`, `StudentSheetCopy` | Intenção da aula, ajustes do encontro, mapa da sala, papel de cada material, atividades e folhas. |
+| `schemas/post_lesson.py` | `PostLessonRecord`, `AdaptationOutcome`, `StudentParticipation`, `PeiSuggestion`, `Transcript` | Registro pós-aula e sugestões para o PEI. |
+| `schemas/room.py` | `PhotoSignals`, `RoomFeatures`, `RoomReading` | Leitura das fotos da sala vazia. |
+
+`SheetVersion.content` e `RoomMap.canvas` são objetos livres: o servidor guarda, versiona e protege, sem interpretar o formato.
+
 ---
 
 ## 5. Máquina de estados
@@ -561,7 +585,7 @@ Professor                Frontend                 API                     IA/Pri
 | :--- | :--- | :--- | :--- |
 | ADR-01 | Contratos Pydantic como fonte da verdade | Frontend gera tipos a partir do schema (ou espelha manualmente) | Sim |
 | ADR-02 | Privacy Gate no mesmo processo | Simplicidade; CPU compartilhada com a API | Sim (extrair depois) |
-| ADR-03 | Sem autenticação no MVP | Jornada de 2 min; risco aceito e declarado | Sim |
+| ADR-03 | Conta com senha para identificar o professor; rotas de turmas, alunos, aulas e simulações sem exigir sessão | A demonstração abre sem cadastro e a jornada de 2 min se mantém; dados ainda não são separados por conta, risco aceito e declarado | Sim |
 | ADR-04 | Jobs em `asyncio` no processo | Sem fila externa; job perdido em restart | Sim (trocar por worker) |
 | ADR-05 | Constraints em Python puro | Testável e auditável; prompt é só pré-filtro | Não (é o diferencial) |
 | ADR-06 | Modo `mock` de primeira classe | Demo resiliente; testes sem rede | Não |

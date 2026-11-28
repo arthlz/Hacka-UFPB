@@ -19,8 +19,9 @@ import { SlideComparisonView } from "../simulation/SlideComparisonView";
 import { Button } from "../ui/Button";
 import { Tabs, type TabItem } from "../ui/Tabs";
 import { MaterialsPanel } from "./MaterialsPanel";
+import { PostLessonPanel } from "./PostLessonPanel";
 
-type OutputTab = "plano" | "parecer" | "materiais";
+type OutputTab = "plano" | "parecer" | "materiais" | "posaula";
 
 /** Saída do teste em três blocos: plano de aula, parecer da turma e materiais. */
 export function OutputPanel({
@@ -139,7 +140,12 @@ export function OutputPanel({
     {
       id: "materiais",
       label: "Materiais",
-      content: <MaterialsPanel plan={plan} simulation={simulation} />,
+      content: <MaterialsPanel simulation={simulation} />,
+    },
+    {
+      id: "posaula",
+      label: "Pós-aula",
+      content: <PostLessonPanel simulation={simulation} />,
     },
   ];
 

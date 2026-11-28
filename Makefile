@@ -18,7 +18,10 @@ dev:
 
 test:
 	$(PY) -m pytest -q backend/tests
+	cd pei-sandbox && ../$(PY) -m pytest -q tests
+	$(PY) -m ruff check backend scripts pei-sandbox
 	npm run typecheck --prefix frontend
+	npm test --prefix frontend
 
 fixtures:
 	$(PY) scripts/make_fixtures.py
@@ -28,6 +31,10 @@ fixtures:
 audio:
 	$(PY) -m pip install -e './backend[audio]'
 	PYTHONPATH=backend $(PY) -c "from app.config import Settings; from app.privacy_gate.audio import WhisperTranscriber; WhisperTranscriber(Settings().transcriber_model).load()"
+
+.PHONY: aluno
+aluno:
+	$(PY) -m uvicorn app.student_portal:app --app-dir backend --host 127.0.0.1 --port 8010 --no-access-log
 
 .PHONY: demo
 demo:

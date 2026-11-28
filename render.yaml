@@ -23,3 +23,9 @@ services:
       # Endereço público do frontend, liberado no CORS. Pedido no painel na criação.
       - key: FRONTEND_ORIGIN
         sync: false
+      # Chave do OpenRouter para /orquestrar. Sem ela, a orquestração fica desligada
+      # e o restante do produto segue offline no mock. O site publicado é aberto:
+      # LLM_BUDGET_USD limita cada execução, mas não há teto por visitante além do
+      # limite de requisições — só preencha no painel se aceitar esse gasto.
+      - key: LLM_API_KEY
+        sync: false

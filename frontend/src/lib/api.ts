@@ -1,4 +1,6 @@
 import type {
+  Activity,
+  AdaptationOutcome,
   AnonymizationResult,
   ApiError as ApiErrorPayload,
   AuthSession,
@@ -8,17 +10,26 @@ import type {
   ClassroomResource,
   JudgeSynthesisOutput,
   LessonDocument,
+  MaterialUse,
   NoiseLevel,
+  PeiSuggestion,
   PhotoSignals,
   PiiEntityMatch,
+  PostLessonRecord,
   RoomMap,
   RoomReading,
+  SheetOrigin,
+  SheetTeacherView,
+  SheetVersion,
   SimulationEvent,
   SimulationStatus,
   SimulationTelemetry,
+  StudentParticipation,
   StudentProfile,
+  StudentSheetCopy,
   StudentSimulationFeedback,
   TeacherProfile,
+  Transcript,
 } from "../types/domain";
 
 export const API_BASE =
@@ -562,4 +573,199 @@ export function downloadText(
   link.download = filename;
   link.click();
   URL.revokeObjectURL(url);
+}
+
+// Materiais por atividade (Spec 10)
+
+export interface MaterialsResponse {
+  schema_version: string;
+  simulation_id: string;
+  intent: Record<string, unknown> | null;
+  used: MaterialUse[];
+  activities: Array<{ activity: Activity; sheets: SheetVersion[] }>;
+}
+
+export interface ActivityInput {
+  title: string;
+  page_index?: number | null;
+  description?: string | null;
+  grouping?: string | null;
+  adaptation_ids?: string[];
+}
+
+export interface SheetInput {
+  kind: "BASE" | "ADAPTED";
+  title: string;
+  content: Record<string, unknown>;
+  recipients?: string[];
+  base_sheet_id?: string | null;
+  derived_from?: string | null;
+  origin?: SheetOrigin | null;
+  applied_supports?: string[];
+  teacher_view?: SheetTeacherView;
+}
+
+export interface SheetUpdate {
+  title?: string;
+  content?: Record<string, unknown>;
+  recipients?: string[];
+  origin?: SheetOrigin | null;
+  applied_supports?: string[];
+  teacher_view?: SheetTeacherView;
+}
+
+export function fetchMaterials(simulationId: string): Promise<MaterialsResponse> {
+  return request<MaterialsResponse>(
+    `/api/simulations/${encodeURIComponent(simulationId)}/materials`,
+  );
+}
+
+export function createActivity(
+  simulationId: string,
+  input: ActivityInput,
+  idempotencyKey?: string,
+): Promise<Activity> {
+  return request<Activity>(
+    `/api/simulations/${encodeURIComponent(simulationId)}/activities`,
+    {
+      method: "POST",
+      body: input,
+      headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
+    },
+  );
+}
+
+export function deleteActivity(activityId: string): Promise<{ deleted: boolean }> {
+  return request<{ deleted: boolean }>(
+    `/api/activities/${encodeURIComponent(activityId)}`,
+    { method: "DELETE" },
+  );
+}
+
+export function createSheet(
+  activityId: string,
+  input: SheetInput,
+  idempotencyKey?: string,
+): Promise<SheetVersion> {
+  return request<SheetVersion>(
+    `/api/activities/${encodeURIComponent(activityId)}/sheets`,
+    {
+      method: "POST",
+      body: input,
+      headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
+    },
+  );
+}
+
+export function updateSheet(
+  sheetId: string,
+  patch: SheetUpdate,
+): Promise<SheetVersion> {
+  return request<SheetVersion>(`/api/sheets/${encodeURIComponent(sheetId)}`, {
+    method: "PUT",
+    body: patch,
+  });
+}
+
+export function deleteSheet(sheetId: string): Promise<{ deleted: boolean }> {
+  return request<{ deleted: boolean }>(
+    `/api/sheets/${encodeURIComponent(sheetId)}`,
+    { method: "DELETE" },
+  );
+}
+
+export function approveSheet(sheetId: string): Promise<SheetVersion> {
+  return request<SheetVersion>(`/api/sheets/${encodeURIComponent(sheetId)}/approve`, {
+    method: "POST",
+  });
+}
+
+export function getStudentCopy(sheetId: string): Promise<StudentSheetCopy> {
+  return request<StudentSheetCopy>(
+    `/api/sheets/${encodeURIComponent(sheetId)}/student-copy`,
+  );
+}
+
+// Registro pós-aula
+
+export interface PostLessonPreviewResponse {
+  schema_version: string;
+  account_source: "TEXT" | "AUDIO";
+  transcript: Transcript | null;
+  privacy: AnonymizationResult;
+  unlinked_mentions: string[];
+}
+
+/** Entrada de participação: o pseudônimo é preenchido pelo servidor. */
+export type PostLessonParticipationInput = Omit<StudentParticipation, "pseudonym">;
+
+export interface PostLessonInput {
+  account?: string | null;
+  account_source?: "TEXT" | "AUDIO";
+  transcript?: Transcript | null;
+  reviewed: boolean;
+  actual_duration_minutes?: number | null;
+  not_covered_pages?: number[];
+  unforeseen?: string | null;
+  adaptations?: AdaptationOutcome[];
+  participation?: PostLessonParticipationInput[];
+}
+
+export interface PostLessonCreateResponse {
+  schema_version: string;
+  record: PostLessonRecord;
+  pei_generation: { status: string; is_fallback: boolean };
+}
+
+export function previewPostLesson(
+  simulationId: string,
+  input: { account?: string; audioFile?: File },
+): Promise<PostLessonPreviewResponse> {
+  const form = new FormData();
+  if (input.audioFile) form.set("audio_file", input.audioFile);
+  else if (input.account !== undefined) form.set("account", input.account);
+  return request<PostLessonPreviewResponse>(
+    `/api/simulations/${encodeURIComponent(simulationId)}/post-lesson/preview`,
+    { method: "POST", body: form },
+  );
+}
+
+export function createPostLesson(
+  simulationId: string,
+  input: PostLessonInput,
+  idempotencyKey?: string,
+): Promise<PostLessonCreateResponse> {
+  return request<PostLessonCreateResponse>(
+    `/api/simulations/${encodeURIComponent(simulationId)}/post-lesson`,
+    {
+      method: "POST",
+      body: input,
+      headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
+    },
+  );
+}
+
+export function getPostLesson(simulationId: string): Promise<PostLessonRecord> {
+  return request<PostLessonRecord>(
+    `/api/simulations/${encodeURIComponent(simulationId)}/post-lesson`,
+  );
+}
+
+export function deletePostLesson(
+  simulationId: string,
+): Promise<{ deleted: boolean }> {
+  return request<{ deleted: boolean }>(
+    `/api/simulations/${encodeURIComponent(simulationId)}/post-lesson`,
+    { method: "DELETE" },
+  );
+}
+
+export function decidePeiSuggestion(
+  suggestionId: string,
+  decision: "APPROVED" | "REJECTED",
+): Promise<PeiSuggestion> {
+  return request<PeiSuggestion>(
+    `/api/pei-suggestions/${encodeURIComponent(suggestionId)}/decision`,
+    { method: "POST", body: { decision } },
+  );
 }

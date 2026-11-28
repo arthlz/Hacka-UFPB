@@ -1,12 +1,13 @@
 # Verificação final — Gate 3
 
-Data: 2026-11-28. Modo `LLM_PROVIDER=mock`, sem chamada externa.
+Data: 2026-11-28. Modo `LLM_PROVIDER=mock`, sem chamada externa. Números atualizados para o estado atual da `main`; a orquestração real (`/orquestrar`, DeepSeek via OpenRouter) exige `LLM_API_KEY` e não é coberta neste gate mock.
 
 ## Comandos
 
 | Comando | Resultado |
 | :--- | :--- |
-| `.venv/bin/python -m pytest -q backend/tests` | **116 passed** |
+| `.venv/bin/python -m pytest -q backend/tests` | **235 passed** |
+| `make test` | inclui também `pei-sandbox` (26 passed), `ruff`, typecheck e Vitest (21 passed) |
 | `npm run typecheck --prefix frontend` | passou |
 | `npm run build --prefix frontend` | passou; `/` com 132 kB de First Load JS |
 | `LLM_PROVIDER=mock make demo` | exit 0 (executado com `API_URL=http://127.0.0.1:8001` neste ambiente) |
@@ -62,5 +63,4 @@ Após a limpeza de artefatos de teste:
 
 - Nomes completos do time no README são placeholder.
 - A URL guarda sala e aula, não `simulation_id`; recarregar perde o resultado.
-- Provider real não foi implementado; o modo mock é o caminho de demo e de teste.
 - O golden set completo da Spec 05 (15–20 casos) segue como roadmap; o relatório cobre 6 simulações.
