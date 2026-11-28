@@ -112,9 +112,11 @@ def person_alias(match, text, raw, registry):
     if match.re is PEER or label in {"responsável", "mãe", "pai"}:
         return registry.assign(raw, "peer")
     if label:
-        # Um rótulo no meio de uma frase pode identificar outra pessoa.
-        prefix = text[:match.start()].rstrip(" \t")
-        if prefix and prefix[-1] not in FIELD_SEPARATORS and not prefix.endswith(" -"):
+        # O travessão separa título e campo, mas não muda o referente da frase.
+        clause = re.split(r"[\n\r\f;|.!?]", text[:match.start()])[-1].strip()
+        names_peer = re.search(r"\b(?:colega|parceir[oa]|outr[oa] alun[oa])\b", clause, re.I)
+        has_title = clause.endswith(("—", "–", " -"))
+        if names_peer or (clause and not has_title):
             return registry.assign(raw, "peer")
         return registry.assign(raw, "student", student_field=True)
     return registry.assign(raw, "mention")

@@ -121,6 +121,16 @@ def test_titled_exam_header_uses_profile_alias():
         assert exam.sanitized_text == title + "Aluno: [ALUNO_D]"
 
 
+def test_peer_label_after_dash_in_teacher_observation(client):
+    response = client.post("/api/students/preview-privacy", data={
+        "teacher_observations": "Identificação do colega – Aluno: Lucas",
+    }, files={"exam_file": ("prova.pdf", pdf("Aluno: Lucas Gabriel Almeida"))})
+    assert response.status_code == 200
+    preview = response.json()
+    assert preview["privacy"]["sanitized_text"].endswith("[ALUNO_E]")
+    assert preview["exam_preview"]["pages"][0]["sanitized_text"] == "Aluno: [ALUNO_D]"
+
+
 def test_full_name_reuses_the_known_peer_across_pages():
     registry = SessionAliasRegistry(start=3)
     first_page = scrub("Aluno: Lucas Ramos\nEstuda com o colega Lucas Silva.", registry)
