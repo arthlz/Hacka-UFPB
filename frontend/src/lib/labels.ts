@@ -51,6 +51,57 @@ export const TEXT_QUALITY_LABELS: Record<string, string> = {
   POOR: "Texto difícil de ler",
 };
 
+export const MATERIAL_KIND_LABELS: Record<string, string> = {
+  LESSON: "Aula",
+  EXAM: "Prova",
+  SHEET: "Folha",
+};
+
+export const MATERIAL_ROLE_LABELS: Record<string, string> = {
+  LESSON: "Aula",
+  REFERENCE: "Referência",
+  EVIDENCE: "Evidência",
+};
+
+export const SHEET_KIND_LABELS: Record<string, string> = {
+  BASE: "Folha-base",
+  ADAPTED: "Versão personalizada",
+};
+
+export const SHEET_STATUS_LABELS: Record<string, string> = {
+  DRAFT: "Rascunho",
+  APPROVED: "Aprovada",
+};
+
+export const OUTCOME_LABELS: Record<string, string> = {
+  YES: "Sim",
+  PARTIALLY: "Em parte",
+  NO: "Não",
+};
+
+export const AUTONOMY_LABELS: Record<string, string> = {
+  TO_VERIFY: "A verificar",
+  WITH_SUPPORT: "Com apoio",
+  AUTONOMOUS: "Com autonomia",
+};
+
+export const SUGGESTION_STATUS_LABELS: Record<string, string> = {
+  PENDING: "Aguardando decisão",
+  APPROVED: "Aprovada",
+  REJECTED: "Rejeitada",
+};
+
+export const ACCOUNT_SOURCE_LABELS: Record<string, string> = {
+  TEXT: "Escrito",
+  AUDIO: "Falado",
+};
+
+export const BASIS_KIND_LABELS: Record<string, string> = {
+  ADAPTATION: "Adaptação",
+  PARTICIPATION: "Participação",
+  ACCOUNT: "Relato",
+};
+
 export const RULE_LABELS: Record<string, string> = {
   NO_INTERNET_APPS: "Nada que dependa de internet",
   NO_PROJECTOR_VISUAL: "Nada projetado",
