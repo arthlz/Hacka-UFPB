@@ -29,6 +29,10 @@ audio:
 	$(PY) -m pip install -e './backend[audio]'
 	PYTHONPATH=backend $(PY) -c "from app.config import Settings; from app.privacy_gate.audio import WhisperTranscriber; WhisperTranscriber(Settings().transcriber_model).load()"
 
+.PHONY: aluno
+aluno:
+	$(PY) -m uvicorn app.student_portal:app --app-dir backend --host 127.0.0.1 --port 8010 --no-access-log
+
 .PHONY: demo
 demo:
 	$(PY) scripts/demo.py

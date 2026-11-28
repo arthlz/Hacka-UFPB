@@ -24,6 +24,18 @@ class Database:
                 PRAGMA journal_mode=WAL;
                 CREATE TABLE IF NOT EXISTS classrooms(id TEXT PRIMARY KEY, body TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS students(id TEXT PRIMARY KEY, body TEXT NOT NULL, deleted_at TEXT);
+                CREATE TABLE IF NOT EXISTS practice_links(
+                    id TEXT PRIMARY KEY, token_hash TEXT UNIQUE NOT NULL,
+                    student_id TEXT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+                    track TEXT NOT NULL, support TEXT NOT NULL, expires INTEGER NOT NULL);
+                CREATE INDEX IF NOT EXISTS practice_expiry ON practice_links(expires);
+                CREATE TABLE IF NOT EXISTS practice_attempts(
+                    link_id TEXT NOT NULL REFERENCES practice_links(id) ON DELETE CASCADE,
+                    item INTEGER NOT NULL, choice INTEGER NOT NULL, correct INTEGER NOT NULL,
+                    PRIMARY KEY(link_id,item,choice));
+                CREATE TRIGGER IF NOT EXISTS erase_student_practice AFTER UPDATE OF deleted_at ON students
+                    WHEN NEW.deleted_at IS NOT NULL
+                    BEGIN DELETE FROM practice_links WHERE student_id=NEW.id; END;
                 CREATE TABLE IF NOT EXISTS lessons(id TEXT PRIMARY KEY, body TEXT NOT NULL, deleted_at TEXT);
                 CREATE TABLE IF NOT EXISTS lesson_reviews(id TEXT PRIMARY KEY REFERENCES lessons(id));
                 CREATE TABLE IF NOT EXISTS privacy_audits(id TEXT PRIMARY KEY, body TEXT NOT NULL);

@@ -4,6 +4,8 @@ Uma jornada de 2 minutos para o professor testar a aula antes da aula. O sistema
 
 **Modo demonstração:** `LLM_PROVIDER=mock` roda a jornada inteira offline, sem chave e sem chamada externa.
 
+**Prática do aluno:** [emitir um link individual, abrir o portal e acompanhar a atividade](docs/portal-aluno.md). O portal roda separado da API docente.
+
 ## Stack
 
 - **Backend:** FastAPI + Pydantic v2 + SQLite (`aiosqlite`), SSE, jobs em `asyncio`.
