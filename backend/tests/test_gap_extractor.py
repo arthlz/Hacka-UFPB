@@ -71,6 +71,23 @@ def test_grade_must_be_a_complete_annotation(excerpt, mastered):
     assert bool(gap.mastered_skills) == mastered
 
 
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Q1: Resolva 2x + 4 = 14. Nota: 1 ponto\nx = 5. Correto.", ["Q1"]),
+        ("Q2: Resolva 2x = 10. Pontuação: —\nx = 5 (✓)", ["Q2"]),
+        ("Q1: Verifique se x = 4 é solução. Nota: 1\nx = 5. Correto.", ["Q1"]),
+        ("Q1: Teste primeiro x = 4. Nota: 1 ponto\nx = 5. Correto.", ["Q1"]),
+        ("Q2: Resolva 2x = 10. Nota: 0\nx = 5. Incorreto.", []),
+        ("Q1: x = 4. Incorreto. Nota: 0\nx = 5. Correto.", []),
+        ("Q1: x = 4. Nota: 0\nx = 5. Correto.", []),
+    ],
+)
+def test_score_between_prompt_attempt_and_solution(text, expected):
+    gap = gaps({"exam_id": "exam_test", "exam_pages": [text]})
+    assert gap.mastered_skills == [f"Equação linear direta ({q})" for q in expected]
+
+
 def test_numbered_answer_key_does_not_generate_student_evidence():
     pages = [
         "Q1: Resposta: x = 4. Incorreto. Gabarito: x = 5. Correto.\n"

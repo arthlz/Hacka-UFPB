@@ -6,6 +6,8 @@ from app.schemas.student import ErrorPattern, EvidenceRef, TechnicalGapMap
 # O mock reconhece a resposta da fixture acompanhada de uma marca de correção
 # completa. Uma palavra de uma pergunta ("Correto ou incorreto?") não é nota.
 POSITIVE_MARK = r"(?:corret[oa]|[✓✔])"
+GRADE_MARK = rf"(?:{POSITIVE_MARK}|incorret[oa]|errad[oa]|não está corret[oa]|[✗✘])"
+LINEAR_RESULT = r"\bx\s*=\s*(?P<value>[+-]?\d+(?:[.,]\d+)?)\b"
 GRADE_LABEL = re.compile(r"\bcorreção(?:\s+da\s+resposta)?\s*:", re.I)
 ANSWER_LABEL = re.compile(r"\bresposta\s*:\s*", re.I)
 ANSWER_KEY_FIELD = re.compile(
@@ -27,11 +29,15 @@ PAGE_FOOTER = re.compile(
     re.I,
 )
 GRADED_LINEAR_ANSWER = re.compile(
-    r"\bx\s*=\s*5\b\s*[.,:;!–—-]?\s*"
+    rf"{LINEAR_RESULT}\s*[.,:;!–—-]?\s*"
     r"(?:correção:\s*)?"
-    rf"(?:\(\s*{POSITIVE_MARK}\s*\)|{POSITIVE_MARK})"
+    rf"(?P<mark>\(\s*{GRADE_MARK}\s*\)|{GRADE_MARK})"
     r"(?:\s*,\s*\d+(?:[.,]\d+)?\s+pontos?)?(?:[.!](?=\s|$)|$)",
     re.I,
+)
+UNMARKED_ANSWER = re.compile(
+    rf"(?:^|[.!?;]\s*|\blogo\s+)[ \t]*(?:{LINEAR_RESULT}|em branco)\s*[.!]?\Z",
+    re.I | re.M,
 )
 
 
@@ -41,16 +47,23 @@ def has_correct_linear_answer(text):
     answer = ANSWER_LABEL.search(student_work)
     if answer:
         student_work = student_work[answer.end():]
-    leading_score = SCORE_FIELD.match(student_work)
-    if leading_score:
-        student_work = student_work[leading_score.end():]
-    # Uma nota após a tentativa encerra o trecho atribuído ao aluno.
-    student_work = SCORE_FIELD.split(student_work, maxsplit=1)[0]
-    for field in student_work.split("|"):
-        # Uma quebra de linha do PDF pode estar no meio do enunciado.
-        normalized = " ".join(PAGE_FOOTER.sub("", field.rstrip()).split())
-        if GRADED_LINEAR_ANSWER.search(normalized):
-            return True
+    # Uma nota pode separar o enunciado da tentativa, ou a tentativa da solução.
+    # O primeiro trecho com uma resposta determina o resultado da questão.
+    for section in SCORE_FIELD.split(student_work):
+        if not section.strip():
+            continue
+        for field in section.split("|"):
+            field = PAGE_FOOTER.sub("", field.rstrip())
+            normalized = " ".join(field.split())
+            result = GRADED_LINEAR_ANSWER.search(normalized)
+            if result:
+                mark = result["mark"].strip("() ")
+                positive = re.fullmatch(POSITIVE_MARK, mark, re.I)
+                return result["value"] == "5" and positive is not None
+            if UNMARKED_ANSWER.search(field):
+                return False
+        if answer:
+            return False
     return False
 
 
