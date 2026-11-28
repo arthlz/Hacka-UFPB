@@ -20,7 +20,7 @@ make install
 LLM_PROVIDER=mock make dev
 ```
 
-Abra http://localhost:3000 (início) ou http://localhost:3000/planejar. A API fica em http://localhost:8000, o health em http://localhost:8000/health e o Swagger em http://localhost:8000/docs.
+Abra http://localhost:3000 (início) e use `Entrar` ou `Entrar sem cadastro`. Para cair direto na demonstração: http://localhost:3000/planejar?demo=1. A API fica em http://localhost:8000, o health em http://localhost:8000/health e o Swagger em http://localhost:8000/docs.
 
 O `make dev` limpa `frontend/.next` antes de subir o Next, para evitar CSS stale de um build anterior. Para apontar o frontend para outra porta de API:
 
@@ -44,14 +44,15 @@ bash scripts/deploy.sh
 
 O script conduz a publicação passo a passo: envia o branch, cria a API no Render pelo `render.yaml` (Docker, plano gratuito), publica o site na Vercel com a CLI e libera o endereço do site no CORS da API. Os logins nas duas contas são feitos por você no navegador. Os endereços ficam em `.deploy.env`; rode o script de novo para republicar o site.
 
-No plano gratuito do Render a API dorme após 15 min sem visitas, leva cerca de 1 min para acordar e perde o SQLite a cada reinício. O site publicado é aberto e a API não tem login: use só dados fictícios.
+No plano gratuito do Render a API dorme após 15 min sem visitas, leva cerca de 1 min para acordar e perde o SQLite a cada reinício — contas e sessões inclusive. O site publicado continua aberto pela demonstração (`Entrar sem cadastro`), e as contas usam só dados fictícios.
 
 No mock, `MOCK_LATENCY_MS` define uma espera sintética por agente para o progresso SSE ficar visível. `make dev` e o compose usam 700 ms; com 0 a simulação responde na hora.
 
 ## Telas
 
-- **`/` Início** — o que o Isaila faz, com a sala da aula de exemplo reagindo à régua dos 50 minutos (quem trava, onde o professor fica, o que vai no quadro), a mesma página comparada nas duas salas e os atalhos `Criar cadastro` e `Testar a aula de exemplo`.
-- **`/cadastro` Cadastro** — professores e profissionais da educação informam nome, e-mail e função. O cadastro fica só no navegador (`localStorage`), sem conta nem senha, e não é exigido para planejar.
+- **`/` Início** — o que o Isaila faz, com a sala da aula de exemplo reagindo à régua dos 50 minutos (quem trava, onde o professor fica, o que vai no quadro), a mesma página comparada nas duas salas e os atalhos `Entrar`, `Testar a aula de exemplo` e `Entrar sem cadastro`.
+- **`/entrar` Entrar** — login por e-mail e senha, com o caminho para `Criar cadastro`. Os jurados podem usar `Entrar sem cadastro` e abrir o planejamento na demonstração.
+- **`/cadastro` Cadastro** — cria a conta (nome, e-mail, senha, função e dados opcionais da escola) e, com sessão ativa, edita o perfil. A senha é guardada só como hash; a conta fica no servidor.
 - **`/planejar` Área de trabalho por turma** — barra lateral com as turmas e, na turma aberta, três etapas em ordem:
   1. **Contexto da sala** — fotos da sala vazia propõem o preenchimento (janelas, quadro, piso, luz e reflexo); o professor revisa mobiliário, recursos e ambiente e salva. O mapa 2D da sala acompanha cada campo.
   2. **Alunos** — cadastro e edição de quem é acompanhado de perto (nome, já faz bem, barreiras, apoios que funcionam, adicionais), com a conferência de privacidade antes de salvar. Cada aluno ganha uma carteira no mapa e pode mudar de lugar.
@@ -67,6 +68,8 @@ A URL do planejamento guarda `?classroom=...&lesson=...`. Recarregar mantém sal
 
 | Etapa | Requisição |
 | :--- | :--- |
+| Criar conta / entrar | `POST /api/auth/register`, `POST /api/auth/login` |
+| Perfil da conta | `GET/PUT/DELETE /api/auth/me`, `POST /api/auth/logout` (`Authorization: Bearer`) |
 | Listar/criar/editar sala | `GET/POST /api/classrooms`, `PUT /api/classrooms/{id}` |
 | Preview de privacidade | `POST /api/students/preview-privacy` (multipart) |
 | Criar aluno | `POST /api/students` (multipart, `Idempotency-Key`) |
@@ -111,7 +114,7 @@ O relatório de avaliação cobre schema, constraints, grounding, cobertura de p
 
 ```text
 backend/app/        API, schemas, privacy_gate, agents, db, observability
-frontend/src/       app (/, /cadastro, /planejar), components (landing/cadastro/plan/room/workspace/simulation/ui), lib
+frontend/src/       app (/, /entrar, /cadastro, /planejar), components (landing/auth/cadastro/plan/room/workspace/simulation/ui), lib
 frontend/public/sala/  sprites leves do mapa da sala, gerados de imagens/ por scripts/room_assets.py
 fixtures/           PDFs e JSONs fictícios + canários
 scripts/            fixtures, demo, eval, geração de tipos, sprites do mapa
@@ -128,4 +131,4 @@ O seed traz `cls_restrita`, `cls_completa`, três alunos globais e `les_demo_mat
 
 ## Limites declarados
 
-Sem autenticação, multi-tenant, OCR de manuscrito, NER `lg`, redação de imagem, editor de slides ou app mobile. O mock não mede qualidade semântica real; `helpfulness` exige revisão humana. Antes de piloto com dados reais: DPA, DPIA, base legal e retenção.
+Sem recuperação de senha, multi-tenant (as turmas ainda são compartilhadas), OCR de manuscrito, NER `lg`, redação de imagem, editor de slides ou app mobile. O mock não mede qualidade semântica real; `helpfulness` exige revisão humana. Antes de piloto com dados reais: DPA, DPIA, base legal e retenção.

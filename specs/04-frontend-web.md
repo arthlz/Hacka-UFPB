@@ -4,13 +4,13 @@
 > **Stack:** Next.js (App Router) + React + TypeScript + Tailwind CSS + Lucide. Fontes via Fontsource (pacote npm), porque a demo roda sem rede.
 > **Público:** professores e profissionais da educação (regência, AEE e apoio, coordenação, gestão). A tela fala a língua de quem dá a aula; as provas técnicas do pitch ficam um clique abaixo.
 > **Objetivo de UX:** o professor descobre onde a aula trava e sai com o que fazer em cada página, só com o que a sala tem. Continuam visíveis: (1) a proteção de dados, (2) as lacunas extraídas da prova, (3) o teste em paralelo e (4) o contraste entre salas.
-> **Revisão:** esta versão troca a jornada única em quatro blocos por três telas (início, cadastro, planejamento) e redefine o design system e o microcopy. Ver `DECISIONS.md`.
+> **Revisão:** esta versão troca a jornada única em quatro blocos por início, entrar/cadastro e planejamento, com conta e senha no servidor e um atalho de demonstração sem cadastro. Ver `DECISIONS.md`.
 
 ---
 
 ## 1. Princípios de interface
 
-1. **Três telas, uma tarefa cada.** Início explica, cadastro identifica, planejamento testa a aula.
+1. **Quatro telas, uma tarefa cada.** Início explica, entrar identifica, cadastro completa o perfil, planejamento testa a aula.
 2. **O plano é o herói.** O resultado é o material da aula anotado página a página, não um painel nem um chat.
 3. **Vocabulário de sala de aula.** Nenhum enum, código de regra, id ou termo de engenharia aparece na superfície. Todo rótulo passa por `lib/labels.ts`.
 4. **Prova, não promessa, um clique abaixo.** Tempo, custo, regras aplicadas e assinatura da sala ficam no painel "Bastidores do teste"; `?bastidores=1` abre o painel na chegada (uso no pitch).
@@ -23,7 +23,8 @@
 
 ```text
 /            Início (landing): o que é, a aula de exemplo navegável, como funciona
-/cadastro    Cadastro de professores e profissionais da educação
+/entrar      Entrar na conta ou criar cadastro
+/cadastro    Criar cadastro (sem conta) ou editar o cadastro (logado)
 /planejar    Planejamento da aula
   ├─ Frase de preparação: sala, alunos acompanhados e material (cada trecho abre o editor)
   ├─ Testar aula → andamento do teste
@@ -32,7 +33,9 @@
 
 O estado do planejamento vive em query params + store local (`/planejar?classroom=cls_restrita&lesson=les_demo_mat`). "Testar a aula de exemplo", no início, usa esse link.
 
-O cadastro é local: fica no `localStorage` do navegador (`lib/teacher.ts`), sem conta, senha ou chamada ao backend, e não é exigido para planejar. Contas reais seguem fora de escopo (§13).
+A conta fica no servidor (`users`/`auth_sessions`, Spec 03 §3.2), com senha guardada só como hash. O navegador guarda o token da sessão e uma cópia do perfil (`lib/teacher.ts`) para a tela abrir sem esperar a rede. A sessão dura 30 dias.
+
+Entrar não é exigido para a demonstração: a home e `/entrar` têm **Entrar sem cadastro**, que grava `simulador.demo.v1` e abre `/planejar`. Links de demonstração (`?classroom=`, `?bastidores=1`, `?demo=1`) também liberam a entrada. Sem conta e sem esse atalho, `/planejar` redireciona para `/entrar`.
 
 ---
 
@@ -42,17 +45,25 @@ O cadastro é local: fica no `localStorage` do navegador (`lib/teacher.ts`), sem
 
 O produto se chama **Isaila** na interface.
 
-- Título `Teste a aula antes de dar a aula.` e dois botões: `Testar a aula de exemplo` (primário) e `Criar cadastro`.
+- Título `Teste a aula antes de dar a aula.` e dois botões: `Entrar` (primário) e `Testar a aula de exemplo` (secundário). Abaixo, o link `Entrar sem cadastro` para quem vai avaliar a demonstração.
 - **Aula de exemplo viva** (`landing/HeroStage.tsx`): a sala do 8º ano B desenhada com o `RoomScene` do planejamento e ligada à régua dos 50 minutos (`landing/DemoContext.tsx`). Escolher uma página muda quem trava (`landing/ClassroomSample.tsx`), a pose do professor e o texto do quadro. Ao lado, `landing/PageBrief.tsx` mostra trecho, fala do aluno e ação da página escolhida, com o resultado real do mock (`lib/sample.ts`).
 - **Duas salas** (`landing/TwoRooms.tsx`): a mesma página nas duas salas do seed, com a ação que cabe em cada uma e as ideias descartadas.
 - Três passos com as poses do professor, para quem é e privacidade.
 
+### Entrar (`app/entrar/`, `components/auth/EntrarForm.tsx`)
+
+- Login por e-mail e senha; erro em bloco `aria-live` com a mensagem da API.
+- Link para `Criar cadastro` (`/cadastro`) e botão `Entrar sem cadastro` (`GuestLink`).
+- Com sessão ativa, mostra o nome, o e-mail, `Ir para o planejamento` e `Entrar com outra conta` (encerra a sessão).
+- Se veio da demonstração, avisa que criar conta guarda o cadastro para as próximas visitas.
+
 ### Cadastro (`app/cadastro/`, `components/cadastro/CadastroForm.tsx`)
 
-- Obrigatórios: como chamar, e-mail, função (regente, AEE ou apoio, coordenação, gestão, outra).
+- Sem sessão, cria a conta: obrigatórios como chamar, e-mail, senha (mínimo 8), função (regente, AEE ou apoio, coordenação, gestão, outra).
 - Opcionais: escola, rede, etapas, componentes curriculares.
 - Erro junto do campo (`aria-describedby`), validação ao sair do campo e ao enviar, foco no primeiro campo inválido.
-- Com cadastro existente a tela vira edição e permite apagar o cadastro do navegador.
+- Com sessão ativa, a tela vira edição do perfil (o e-mail não muda por aqui), oferece `Sair da conta` e `Apagar conta`.
+- Depois de apagar, mostra a confirmação e o caminho de volta para `/entrar`.
 
 ### Planejamento (`app/planejar/page.tsx`)
 
@@ -85,8 +96,11 @@ app/page.tsx                      Início
 ├── SiteHeader (Wordmark, ReadingToggle)
 └── landing/HeroDemo ── plan/TimeRuler + plan/AnnotatedPage
 
-app/cadastro/page.tsx             Cadastro
-└── cadastro/CadastroForm
+app/entrar/page.tsx               Entrar
+└── auth/EntrarForm ── auth/GuestLink
+
+app/cadastro/page.tsx             Cadastro (criar conta ou editar perfil)
+└── cadastro/CadastroForm ── auth/GuestLink
 
 app/planejar/page.tsx             Planejamento
 ├── SiteHeader · ServiceStatus
@@ -105,7 +119,7 @@ app/planejar/page.tsx             Planejamento
     └── Bastidores
 ```
 
-Lógica: `lib/workspace.ts` (estado), `lib/useLessonRun.ts` (material e disparo do teste), `lib/useSimulationStream.ts` (SSE), `lib/plan.ts` (cronograma e ideias descartadas), `lib/labels.ts` (vocabulário), `lib/teacher.ts` (cadastro local).
+Lógica: `lib/workspace.ts` (estado), `lib/useLessonRun.ts` (material e disparo do teste), `lib/useSimulationStream.ts` (SSE), `lib/plan.ts` (cronograma e ideias descartadas), `lib/labels.ts` (vocabulário), `lib/teacher.ts` (sessão, conta e atalho de demonstração).
 
 ---
 
@@ -265,7 +279,8 @@ Tom: direto, respeitoso, sem jargão de IA nem de engenharia. Uma ação mantém
 
 ## 13. Fora de escopo (MVP)
 
-- Login com conta e senha, perfis no servidor, colaboração em tempo real. O cadastro do MVP é local (§2).
+- Recuperação de senha, troca de e-mail, colaboração em tempo real e dados separados por conta. As turmas continuam compartilhadas na demo.
+- Sessões em vários dispositivos com revogação individual e RBAC.
 - Tema escuro completo (apenas tokens preparados).
 - Internacionalização (pt-BR apenas).
 - Editor de slides embutido.

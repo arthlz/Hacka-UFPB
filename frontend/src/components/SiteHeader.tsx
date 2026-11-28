@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { firstName, useTeacher } from "../lib/teacher";
+import { GuestLink } from "./auth/GuestLink";
 import { ReadingToggle } from "./ReadingToggle";
 import { buttonClass } from "./ui/Button";
 
@@ -26,7 +27,11 @@ export function Wordmark() {
 }
 
 /** Cabeçalho comum. `site` leva às seções da página inicial; `app` é o do planejamento. */
-export function SiteHeader({ variant = "site" }: { variant?: "site" | "app" | "form" }) {
+export function SiteHeader({
+  variant = "site",
+}: {
+  variant?: "site" | "app" | "form" | "auth";
+}) {
   const { teacher, ready } = useTeacher();
 
   return (
@@ -61,19 +66,19 @@ export function SiteHeader({ variant = "site" }: { variant?: "site" | "app" | "f
                 </Link>
               ) : null}
             </>
-          ) : variant === "form" ? (
-            <Link href="/planejar" className="text-sm font-bold text-ink">
-              Seguir sem cadastro
-            </Link>
+          ) : variant === "auth" ? (
+            <GuestLink href="/planejar" className="text-sm font-bold text-ink">
+              Entrar sem cadastro
+            </GuestLink>
           ) : (
             <Link
-              href="/cadastro"
+              href="/entrar"
               className={buttonClass({
                 size: "sm",
                 variant: variant === "app" ? "secondary" : "primary",
               })}
             >
-              Criar cadastro
+              Entrar
             </Link>
           )}
         </nav>

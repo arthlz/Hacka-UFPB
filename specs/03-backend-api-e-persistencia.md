@@ -18,7 +18,7 @@
 | Idempotência | `Idempotency-Key` em `POST /simulations/run` e `POST /students` |
 | Paginação | `?limit=50&offset=0`; resposta `{ items, total, limit, offset }` |
 | Rate limit | 60 req/min por IP no MVP; 10 uploads/min |
-| CORS | `FRONTEND_ORIGIN` (padrão `http://localhost:3000`) |
+| CORS | `FRONTEND_ORIGIN` (padrão `http://localhost:3000`); em loopback, qualquer porta de `localhost`/`127.0.0.1` |
 | Timezone | UTC em todas as respostas |
 
 ---
@@ -35,6 +35,8 @@
 | `simulations` | `id PK`, `classroom_id FK`, `lesson_id FK`, `student_ids_json`, `status`, `context_fingerprint`, `parallel_feedback_json`, `judge_output_json`, `telemetry_json`, `failed_agents_json`, `error_json`, `reused_parallel_feedback`, `created_at`, `finished_at` | Histórico para comparar cenários. |
 | `simulation_events` | `id PK`, `simulation_id FK`, `event_id`, `type`, `status`, `progress_pct`, `payload_json`, `emitted_at` | Permite replay do SSE e depuração. |
 | `privacy_audits` | `id PK`, `audit_id UNIQUE`, `scope`, `mode`, `entity_counts_json`, `latency_ms`, `token_map_hash`, `residual_risk_json`, `requires_human_review`, `created_at` | Sem conteúdo cru; só metadados. |
+| `users` | `id PK`, `email UNIQUE`, `password_hash`, `body_json`, `created_at` | Conta do professor. `password_hash` é PBKDF2-HMAC-SHA256 com sal; `body_json` guarda o perfil (nome, função, escola, rede, etapas, componentes). |
+| `auth_sessions` | `token_hash PK`, `user_id FK`, `created_at`, `expires_at` | Só o SHA-256 do token opaco. Validade de 30 dias; apagar a conta remove as sessões. |
 | `agent_cache` (opcional) | `key PK`, `value_json`, `expires_at` | Cache persistente para demo. |
 
 ### 2.2 Regras
@@ -44,6 +46,7 @@
 - Índices: `students(classroom_id)`, `simulations(classroom_id, created_at)`, `simulation_events(simulation_id, emitted_at)`.
 - `PRAGMA journal_mode=WAL` e `busy_timeout=5000` para concorrência leve.
 - Nunca logar o conteúdo de `teacher_observations` ou `pages_json`.
+- Nunca logar senha, token de sessão ou `password_hash`; o token só existe em claro na resposta do login e no navegador do professor.
 
 ### 2.3 Seed idempotente (`db/seed.py`)
 
@@ -85,7 +88,20 @@ O seed falha de forma **não fatal** se o banco já tiver dados; loga `seed_skip
 
 `503` se `database` ou `spacy_model` falharem. `llm_provider=mock` é `ok` (demo offline).
 
-### 3.2 Salas
+### 3.2 Contas
+
+| Método | Rota | Descrição |
+| :--- | :--- | :--- |
+| `POST` | `/api/auth/register` | Cria conta e sessão. Body: `name`, `email`, `password`, `role` e os opcionais `school`, `network`, `stages`, `subjects`. `409 EMAIL_IN_USE`; `422 INVALID_EMAIL`/`WEAK_PASSWORD`. |
+| `POST` | `/api/auth/login` | Confere e-mail e senha. `401 INVALID_CREDENTIALS`, com a mesma mensagem para e-mail inexistente e senha errada. |
+| `GET` | `/api/auth/me` | Perfil da sessão (`Authorization: Bearer <token>`). `401 UNAUTHORIZED` sem token ou com sessão expirada. |
+| `PUT` | `/api/auth/me` | Atualiza nome, função, escola, rede, etapas e componentes. O e-mail não muda por aqui. |
+| `POST` | `/api/auth/logout` | Apaga a sessão do token. `204`. |
+| `DELETE` | `/api/auth/me` | Apaga a conta e as sessões. `204`. |
+
+**Aceite:** a senha nunca volta em resposta nem aparece no banco em claro; duas contas com a mesma senha têm hashes diferentes; o token só vale como `Bearer`.
+
+### 3.3 Salas
 
 | Método | Rota | Descrição |
 | :--- | :--- | :--- |
@@ -95,7 +111,7 @@ O seed falha de forma **não fatal** se o banco já tiver dados; loga `seed_skip
 
 **Aceite:** alterar `available_resources` altera o fingerprint; `name`/`notes` não alteram.
 
-### 3.3 Alunos e Privacy Gate
+### 3.4 Alunos e Privacy Gate
 
 | Método | Rota | Descrição |
 | :--- | :--- | :--- |
@@ -154,7 +170,7 @@ Fluxo: scrub → (se prova) `gap_extractor` → persiste → `201`.
 
 **Aceite:** se `requires_human_review=true` no scrub, retornar `409 PRIVACY_REVIEW_REQUIRED` até o cliente enviar `reviewed=true`.
 
-### 3.4 Aulas
+### 3.5 Aulas
 
 | Método | Rota | Descrição |
 | :--- | :--- | :--- |
@@ -171,7 +187,7 @@ Fluxo: scrub → (se prova) `gap_extractor` → persiste → `201`.
 
 **Aceite:** PDF com `author` no metadado não expõe o valor; nome do arquivo é substituído por hash.
 
-### 3.5 Simulações
+### 3.6 Simulações
 
 | Método | Rota | Descrição |
 | :--- | :--- | :--- |
@@ -252,7 +268,7 @@ Regras:
 
 **Aceite:** `judge_only` responde em ≤ 3 s; `full` em ≤ 6 s; plano muda quando os recursos mudam.
 
-### 3.6 Exportação
+### 3.7 Exportação
 
 | Método | Rota | Descrição |
 | :--- | :--- | :--- |
@@ -328,7 +344,8 @@ Regras:
 
 ## 8. Fora de escopo (MVP)
 
-- Autenticação/autorização, multiusuário, RBAC.
+- Recuperação de senha, troca de e-mail, RBAC e sessões em vários dispositivos com revogação individual.
+- Dados separados por conta: as turmas continuam compartilhadas na demo, e os endpoints de salas, alunos, aulas e simulações seguem abertos — a sessão identifica o professor, mas não é exigida por eles.
 - Multi-tenant e billing.
 - Fila distribuída (Redis/Celery) e jobs duráveis.
 - WebSocket bidirecional.

@@ -9,7 +9,7 @@ make install
 LLM_PROVIDER=mock make dev
 ```
 
-- Abrir http://localhost:3000/planejar?bastidores=1 em tela cheia, zoom confortável. O parâmetro deixa aberto o painel de tempo e custo. A página inicial (http://localhost:3000) serve para abrir o pitch.
+- Abrir http://localhost:3000/planejar?bastidores=1 em tela cheia, zoom confortável. O parâmetro deixa aberto o painel de tempo e custo e libera a demonstração sem conta; se a tela de entrar aparecer, use **Entrar sem cadastro**. A página inicial (http://localhost:3000) serve para abrir o pitch.
 - Confirmar `/health` com `privacy_gate_ready=true` e `llm_provider=mock`.
 - Rodar uma simulação de ensaio e deixar o banco sem simulações de teste.
 - Deixar o vídeo de backup de 60 s aberto em outra janela.

@@ -1,6 +1,7 @@
 import type {
   AnonymizationResult,
   ApiError as ApiErrorPayload,
+  AuthSession,
   ClassAgentFeedback,
   ClassroomContext,
   ClassroomLayout,
@@ -17,6 +18,7 @@ import type {
   SimulationTelemetry,
   StudentProfile,
   StudentSimulationFeedback,
+  TeacherProfile,
 } from "../types/domain";
 
 export const API_BASE =
@@ -253,6 +255,76 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 
 export function health(): Promise<HealthResponse> {
   return request<HealthResponse>("/health");
+}
+
+export interface RegisterAccountInput {
+  name: string;
+  email: string;
+  password: string;
+  role: TeacherProfile["role"];
+  school?: string;
+  network?: TeacherProfile["network"];
+  stages?: TeacherProfile["stages"];
+  subjects?: string;
+}
+
+export interface ProfilePatch {
+  name?: string;
+  role?: TeacherProfile["role"];
+  school?: string;
+  network?: TeacherProfile["network"];
+  stages?: TeacherProfile["stages"];
+  subjects?: string;
+}
+
+function authHeaders(token: string): Record<string, string> {
+  return { Authorization: `Bearer ${token}` };
+}
+
+export function registerAccount(input: RegisterAccountInput): Promise<AuthSession> {
+  return request<AuthSession>("/api/auth/register", {
+    method: "POST",
+    body: input,
+  });
+}
+
+export function loginAccount(input: {
+  email: string;
+  password: string;
+}): Promise<AuthSession> {
+  return request<AuthSession>("/api/auth/login", {
+    method: "POST",
+    body: input,
+  });
+}
+
+export function fetchAccount(token: string): Promise<TeacherProfile> {
+  return request<TeacherProfile>("/api/auth/me", { headers: authHeaders(token) });
+}
+
+export function updateAccount(
+  token: string,
+  patch: ProfilePatch,
+): Promise<TeacherProfile> {
+  return request<TeacherProfile>("/api/auth/me", {
+    method: "PUT",
+    headers: authHeaders(token),
+    body: patch,
+  });
+}
+
+export function logoutAccount(token: string): Promise<void> {
+  return request<void>("/api/auth/logout", {
+    method: "POST",
+    headers: authHeaders(token),
+  });
+}
+
+export function deleteAccount(token: string): Promise<void> {
+  return request<void>("/api/auth/me", {
+    method: "DELETE",
+    headers: authHeaders(token),
+  });
 }
 
 export function fetchClassrooms(

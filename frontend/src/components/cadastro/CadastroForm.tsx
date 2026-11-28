@@ -4,22 +4,28 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
+import { ApiRequestError } from "../../lib/api";
 import {
   NETWORKS,
   ROLES,
   STAGES,
-  clearTeacher,
-  saveTeacher,
+  SessionStorageError,
+  removeAccount,
+  signOut,
+  signUp,
+  updateTeacher,
   useTeacher,
   type Network,
   type Role,
   type Stage,
 } from "../../lib/teacher";
+import { GuestLink } from "../auth/GuestLink";
 import { Button, buttonClass } from "../ui/Button";
 
 interface Values {
   name: string;
   email: string;
+  password: string;
   role: Role | "";
   school: string;
   network: Network | "";
@@ -27,11 +33,12 @@ interface Values {
   subjects: string;
 }
 
-type Field = "name" | "email" | "role";
+type Field = "name" | "email" | "password" | "role";
 
 const EMPTY: Values = {
   name: "",
   email: "",
+  password: "",
   role: "",
   school: "",
   network: "",
@@ -39,13 +46,19 @@ const EMPTY: Values = {
   subjects: "",
 };
 
-function validate(values: Values): Partial<Record<Field, string>> {
+function validate(
+  values: Values,
+  editing: boolean,
+): Partial<Record<Field, string>> {
   const errors: Partial<Record<Field, string>> = {};
   if (values.name.trim().length < 2) {
     errors.name = "Escreva como podemos chamar você.";
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) {
     errors.email = "Confira o e-mail: falta o @ ou o final, como .com ou .br.";
+  }
+  if (!editing && values.password.length < 8) {
+    errors.password = "A senha precisa ter pelo menos 8 caracteres.";
   }
   if (!values.role) {
     errors.role = "Escolha a função mais próxima da sua.";
@@ -59,12 +72,14 @@ export function CadastroForm() {
   const base = useId();
   const [values, setValues] = useState<Values>(EMPTY);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
-  const [storageError, setStorageError] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleted, setDeleted] = useState(false);
   const prefilled = useRef(false);
   const nameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
   const roleRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -75,6 +90,7 @@ export function CadastroForm() {
         name: teacher.name,
         email: teacher.email,
         role: teacher.role,
+        password: "",
         school: teacher.school,
         network: teacher.network,
         stages: teacher.stages,
@@ -87,33 +103,101 @@ export function CadastroForm() {
   const set = <K extends keyof Values>(key: K, value: Values[K]) =>
     setValues((current) => ({ ...current, [key]: value }));
   const check = (field: Field) =>
-    setErrors((current) => ({ ...current, [field]: validate(values)[field] }));
+    setErrors((current) => ({
+      ...current,
+      [field]: validate(values, editing)[field],
+    }));
 
-  const submit = (event: FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const found = validate(values);
+    setFormError(null);
+    const found = validate(values, editing);
     setErrors(found);
     if (found.name) return nameRef.current?.focus();
     if (found.email) return emailRef.current?.focus();
+    if (found.password) return passwordRef.current?.focus();
     if (found.role) return roleRef.current?.focus();
-    const saved = saveTeacher({
-      name: values.name.trim(),
-      email: values.email.trim(),
-      role: values.role as Role,
-      school: values.school.trim(),
-      network: values.network,
-      stages: values.stages,
-      subjects: values.subjects.trim(),
-      createdAt: teacher?.createdAt ?? new Date().toISOString(),
-    });
-    if (!saved) {
-      setStorageError(true);
-      return;
+
+    setSaving(true);
+    try {
+      if (editing) {
+        await updateTeacher({
+          name: values.name.trim(),
+          role: values.role as Role,
+          school: values.school.trim(),
+          network: values.network,
+          stages: values.stages,
+          subjects: values.subjects.trim(),
+        });
+      } else {
+        await signUp({
+          name: values.name.trim(),
+          email: values.email.trim(),
+          password: values.password,
+          role: values.role as Role,
+          school: values.school.trim(),
+          network: values.network,
+          stages: values.stages,
+          subjects: values.subjects.trim(),
+        });
+      }
+      router.push("/planejar");
+    } catch (failure) {
+      setFormError(
+        failure instanceof ApiRequestError || failure instanceof SessionStorageError
+          ? failure.message
+          : "Não foi possível salvar agora. Confira a conexão e tente de novo.",
+      );
+      setSaving(false);
     }
-    router.push("/planejar");
+  };
+
+  const leave = async () => {
+    await signOut();
+    router.push("/");
+  };
+
+  const remove = async () => {
+    setFormError(null);
+    setSaving(true);
+    try {
+      await removeAccount();
+      setConfirmingDelete(false);
+      setDeleted(true);
+    } catch (failure) {
+      setFormError(
+        failure instanceof ApiRequestError
+          ? failure.message
+          : "Não foi possível apagar a conta agora. Confira a conexão e tente de novo.",
+      );
+      setSaving(false);
+    }
   };
 
   const id = (name: string) => `${base}-${name}`;
+
+  if (!ready) {
+    return (
+      <p className="text-ink-soft" aria-live="polite">
+        Abrindo seu cadastro…
+      </p>
+    );
+  }
+
+  if (deleted) {
+    return (
+      <div className="max-w-xl">
+        <h1 className="text-2xl sm:text-3xl">Conta apagada</h1>
+        <p className="mt-4 text-lg text-ink-soft">
+          Sua conta e seu cadastro saíram do servidor. As turmas e os alunos
+          continuam como estão.
+        </p>
+        <Link href="/entrar" className={buttonClass({ size: "lg", className: "mt-6" })}>
+          Voltar para entrar
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-16">
@@ -126,12 +210,15 @@ export function CadastroForm() {
             ? "Atualize o que mudou. O planejamento usa estes dados na hora."
             : "Leva um minuto. Em seguida você já entra no planejamento da aula."}
         </p>
-
-        {deleted ? (
-          <p role="status" className="notice notice-warn mt-6">
-            Cadastro apagado deste navegador. Preencha de novo quando quiser.
+        {editing ? null : (
+          <p className="mt-2 text-sm text-ink-soft">
+            Já tem conta?{" "}
+            <Link href="/entrar" className="font-bold text-mark-deep">
+              Entrar
+            </Link>
+            .
           </p>
-        ) : null}
+        )}
 
         <form noValidate onSubmit={submit} className="mt-8 space-y-10">
           <fieldset className="space-y-5">
@@ -176,18 +263,65 @@ export function CadastroForm() {
                 inputMode="email"
                 autoComplete="email"
                 value={values.email}
+                readOnly={editing}
+                aria-readonly={editing || undefined}
                 onChange={(event) => set("email", event.target.value)}
                 onBlur={() => check("email")}
                 aria-invalid={Boolean(errors.email)}
-                aria-describedby={errors.email ? id("email-error") : undefined}
-                className="field"
+                aria-describedby={
+                  errors.email
+                    ? id("email-error")
+                    : editing
+                      ? id("email-help")
+                      : undefined
+                }
+                className={editing ? "field bg-paper-dim" : "field"}
               />
               {errors.email ? (
                 <p id={id("email-error")} className="mt-1 text-sm font-bold text-mark-deep">
                   {errors.email}
                 </p>
+              ) : editing ? (
+                <p id={id("email-help")} className="mt-1 text-sm text-ink-soft">
+                  O e-mail da conta não muda por aqui.
+                </p>
               ) : null}
             </div>
+
+            {editing ? null : (
+              <div>
+                <label htmlFor={id("password")} className="field-label">
+                  Senha
+                </label>
+                <input
+                  ref={passwordRef}
+                  id={id("password")}
+                  name="password"
+                  type="password"
+                  autoComplete="new-password"
+                  value={values.password}
+                  onChange={(event) => set("password", event.target.value)}
+                  onBlur={() => check("password")}
+                  aria-invalid={Boolean(errors.password)}
+                  aria-describedby={
+                    errors.password ? id("password-error") : id("password-help")
+                  }
+                  className="field"
+                />
+                {errors.password ? (
+                  <p
+                    id={id("password-error")}
+                    className="mt-1 text-sm font-bold text-mark-deep"
+                  >
+                    {errors.password}
+                  </p>
+                ) : (
+                  <p id={id("password-help")} className="mt-1 text-sm text-ink-soft">
+                    Pelo menos 8 caracteres. Guardamos só o hash, nunca a senha.
+                  </p>
+                )}
+              </div>
+            )}
 
             <fieldset
               aria-describedby={errors.role ? id("role-error") : undefined}
@@ -311,20 +445,14 @@ export function CadastroForm() {
             </div>
           </fieldset>
 
-          {storageError ? (
+          {formError ? (
             <p role="alert" className="notice notice-error">
-              Este navegador bloqueou o armazenamento, então o cadastro não foi
-              salvo. Saia do modo anônimo ou libere os dados do site e tente de novo.
-              Você também pode{" "}
-              <Link href="/planejar" className="font-bold text-mark-deep">
-                seguir sem cadastro
-              </Link>
-              .
+              {formError}
             </p>
           ) : null}
 
           <div className="flex flex-wrap items-center gap-3">
-            <Button type="submit" size="lg">
+            <Button type="submit" size="lg" isLoading={saving}>
               {editing ? "Salvar cadastro" : "Criar cadastro"}
             </Button>
             {editing ? (
@@ -332,41 +460,39 @@ export function CadastroForm() {
                 Voltar ao planejamento
               </Link>
             ) : (
-              <Link href="/planejar" className={buttonClass({ variant: "ghost", size: "lg" })}>
-                Seguir sem cadastro
-              </Link>
+              <GuestLink
+                href="/planejar"
+                className={buttonClass({ variant: "ghost", size: "lg" })}
+              >
+                Entrar sem cadastro
+              </GuestLink>
             )}
           </div>
         </form>
 
         {editing ? (
-          <div className="mt-12 border-t border-line pt-6">
+          <div className="mt-12 space-y-6 border-t border-line pt-6">
+            <Button variant="ghost" onClick={() => void leave()}>
+              Sair da conta
+            </Button>
             {confirmingDelete ? (
-              <div role="group" aria-label="Confirmar exclusão do cadastro">
+              <div role="group" aria-label="Confirmar exclusão da conta">
                 <p className="font-bold">
-                  Apagar o cadastro deste navegador? As salas, os alunos e as aulas
-                  continuam como estão.
+                  Apagar sua conta? O cadastro sai do servidor. As turmas e os
+                  alunos continuam como estão.
                 </p>
                 <div className="mt-3 flex flex-wrap gap-3">
-                  <Button
-                    variant="danger"
-                    onClick={() => {
-                      clearTeacher();
-                      setValues(EMPTY);
-                      setConfirmingDelete(false);
-                      setDeleted(true);
-                    }}
-                  >
-                    Apagar cadastro
+                  <Button variant="danger" isLoading={saving} onClick={() => void remove()}>
+                    Apagar conta
                   </Button>
                   <Button variant="secondary" onClick={() => setConfirmingDelete(false)}>
-                    Manter cadastro
+                    Manter conta
                   </Button>
                 </div>
               </div>
             ) : (
               <Button variant="ghost" onClick={() => setConfirmingDelete(true)}>
-                Apagar cadastro deste navegador
+                Apagar conta
               </Button>
             )}
           </div>
@@ -378,15 +504,12 @@ export function CadastroForm() {
           O que fazemos com estes dados
         </h2>
         <ul className="mt-4 space-y-4 text-ink-soft">
+          <li>Seu cadastro fica na sua conta, no servidor do Isaila.</li>
           <li>
-            Ficam salvos só neste navegador. Esta versão não cria conta nem pede
-            senha.
+            A senha é guardada só como um hash. Ninguém no Isaila consegue lê-la.
           </li>
           <li>Nada do seu cadastro é enviado a uma IA.</li>
-          <li>
-            Em outro computador ou navegador, o cadastro precisa ser feito de novo.
-          </li>
-          <li>Você pode apagar tudo nesta mesma página, quando quiser.</li>
+          <li>Você pode sair da conta ou apagá-la nesta mesma página.</li>
         </ul>
       </aside>
     </div>

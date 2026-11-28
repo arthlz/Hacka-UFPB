@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { SiteHeader } from "../components/SiteHeader";
+import { GuestLink } from "../components/auth/GuestLink";
 import { DemoProvider } from "../components/landing/DemoContext";
 import { HeroStage } from "../components/landing/HeroStage";
 import { PageBrief } from "../components/landing/PageBrief";
@@ -62,16 +63,23 @@ export default function Landing() {
                   que a sua sala tem.
                 </p>
                 <div className="mt-7 flex flex-wrap gap-3">
-                  <Link href={EXAMPLE_HREF} className={buttonClass({ size: "lg" })}>
-                    Testar a aula de exemplo
+                  <Link href="/entrar" className={buttonClass({ size: "lg" })}>
+                    Entrar
                   </Link>
-                  <Link
-                    href="/cadastro"
+                  <GuestLink
+                    href={EXAMPLE_HREF}
                     className={buttonClass({ size: "lg", variant: "secondary" })}
                   >
-                    Criar cadastro
-                  </Link>
+                    Testar a aula de exemplo
+                  </GuestLink>
                 </div>
+                <p className="mt-4 text-sm text-ink-soft">
+                  Vai avaliar a demonstração?{" "}
+                  <GuestLink href="/planejar" className="font-bold text-mark-deep">
+                    Entrar sem cadastro
+                  </GuestLink>
+                  .
+                </p>
               </div>
 
               <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
@@ -211,16 +219,23 @@ export default function Landing() {
               Comece pela próxima aula que você vai dar.
             </h2>
             <div className="mt-6 flex flex-wrap gap-3">
-              <Link href={EXAMPLE_HREF} className={buttonClass({ size: "lg" })}>
-                Testar a aula de exemplo
+              <Link href="/entrar" className={buttonClass({ size: "lg" })}>
+                Entrar
               </Link>
-              <Link
-                href="/cadastro"
+              <GuestLink
+                href={EXAMPLE_HREF}
                 className={buttonClass({ size: "lg", variant: "secondary" })}
               >
-                Criar cadastro
-              </Link>
+                Testar a aula de exemplo
+              </GuestLink>
             </div>
+            <p className="mt-4 text-sm text-ink-soft">
+              Vai avaliar a demonstração?{" "}
+              <GuestLink href="/planejar" className="font-bold text-mark-deep">
+                Entrar sem cadastro
+              </GuestLink>
+              .
+            </p>
           </section>
         </DemoProvider>
       </main>

@@ -29,10 +29,11 @@ python3 scripts/room_assets.py                # regera frontend/public/sala; exi
 - Componentes usam só as cores semânticas de `frontend/tailwind.config.ts` (`paper`, `sheet`, `ink`, `line`, `board`, `pen`, `mark`, `hi`; `room` só no mapa da sala). Nada de `slate-*`, `indigo-*` ou hex em `className`.
 - `frontend/src/lib/sample.ts` é um recorte do resultado do mock para `les_demo_mat`. Mudou `CATALOG` em `agents/mock_agents.py`, regere o recorte para a página inicial não divergir do produto.
 - O nome do aluno nunca chega ao banco: `student_name` só registra o pseudônimo no scrub. Na tela, o nome vem de `lib/studentNames.ts` (`localStorage`).
+- Conta do professor: senha só como PBKDF2 em `users`; `auth_sessions` guarda o SHA-256 do token, nunca o token. O navegador guarda token (`simulador.sessao.v1`) e cópia do perfil (`simulador.cadastro.v1`); um `401` limpa os dois. `/planejar` abre sem conta só pela demonstração (`simulador.demo.v1` ou `?classroom`/`?bastidores=1`/`?demo=1`).
 - O mapa da sala vive em `RoomMap.canvas` (formato em `frontend/src/lib/room.ts`). `seat_grid` em `agents/room_reader.py` e `seatGrid` em `room.ts` fazem a mesma conta: mude os dois.
 - A foto da sala não é enviada: só a grade de `PhotoSignals`. Não crie endpoint que receba a imagem.
 
 ## Frontend
 
-Telas: `/` (início), `/cadastro` (cadastro local, só `localStorage`), `/planejar` (área de trabalho por turma: sala, alunos, simular). Mudou `tailwind.config.ts` ou instalou pacote, reinicie o `next dev`: o servidor em execução guarda a configuração antiga e responde 500 com "class does not exist".
+Telas: `/` (início), `/entrar` (login e criação de conta), `/cadastro` (criar conta sem sessão ou editar o perfil logado), `/planejar` (área de trabalho por turma: sala, alunos, simular). Mudou `tailwind.config.ts` ou instalou pacote, reinicie o `next dev`: o servidor em execução guarda a configuração antiga e responde 500 com "class does not exist".
 - O produto se chama **Isaila** na interface. A página inicial monta a sala com `components/room/RoomScene.tsx` e os sprites de `frontend/public/sala/`; `imagens/` guarda os originais e não entra no build.

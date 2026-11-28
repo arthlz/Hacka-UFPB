@@ -1,5 +1,23 @@
 // Gerado por scripts/domain_types.py a partir dos contratos Pydantic.
 
+export interface TeacherProfile {
+  name: string;
+  email: string;
+  role: "regente" | "aee" | "coordenacao" | "gestao" | "outra";
+  school: string;
+  network: "" | "municipal" | "estadual" | "federal" | "privada";
+  stages: Array<"infantil" | "iniciais" | "finais" | "medio" | "eja">;
+  subjects: string;
+  created_at: string;
+}
+
+export interface AuthSession {
+  schema_version: string;
+  token: string;
+  expires_at: string;
+  profile: TeacherProfile;
+}
+
 export type SimulationStatus = "CREATED" | "ANONYMIZING" | "SIMULATING_PARALLEL" | "JUDGING_CONSTRAINTS" | "COMPLETED" | "FAILED" | "CANCELLED";
 
 export interface ApiError {

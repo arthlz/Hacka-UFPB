@@ -2,6 +2,7 @@
 
 import { Lock } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { ReadingToggle } from "../../components/ReadingToggle";
@@ -20,7 +21,7 @@ import {
 import { fetchClassrooms } from "../../lib/api";
 import { joinList, roomShortName } from "../../lib/labels";
 import { shortName, useStudentNames } from "../../lib/studentNames";
-import { firstName, useTeacher } from "../../lib/teacher";
+import { enterDemo, firstName, useTeacher } from "../../lib/teacher";
 import { useTurma } from "../../lib/useTurma";
 import { useWorkspace } from "../../lib/workspace";
 import type { ClassroomContext, StudentProfile } from "../../types/domain";
@@ -157,8 +158,11 @@ function Workspace() {
           <ServiceStatus />
           <div className="flex shrink-0 items-center gap-4">
             <ReadingToggle />
-            <Link href="/cadastro" className="text-sm font-bold text-ink">
-              {teacher ? firstName(teacher) : "Criar cadastro"}
+            <Link
+              href={teacher ? "/cadastro" : "/entrar"}
+              className="text-sm font-bold text-ink"
+            >
+              {teacher ? firstName(teacher) : "Entrar"}
             </Link>
           </div>
         </div>
@@ -298,10 +302,48 @@ function Workspace() {
   );
 }
 
+/** Sem conta, o planejamento abre só pela demonstração explícita. */
+function WorkspaceEntry() {
+  const router = useRouter();
+  const { teacher, ready, demo } = useTeacher();
+  const [allowed, setAllowed] = useState(false);
+
+  useEffect(() => {
+    if (!ready) return;
+    if (teacher || demo) {
+      setAllowed(true);
+      return;
+    }
+    const params = new URLSearchParams(window.location.search);
+    const demoLink =
+      params.has("classroom") ||
+      params.get("bastidores") === "1" ||
+      params.get("demo") === "1";
+    if (demoLink) {
+      enterDemo();
+      setAllowed(true);
+      return;
+    }
+    router.replace("/entrar");
+  }, [demo, ready, router, teacher]);
+
+  if (!ready || !allowed) {
+    return (
+      <p
+        className="flex min-h-screen items-center justify-center px-6 text-lg text-ink-soft"
+        aria-live="polite"
+      >
+        Verificando seu acesso…
+      </p>
+    );
+  }
+  return <Workspace />;
+}
+
 export default function PlanejarPage() {
   return (
     <ToastProvider>
-      <Workspace />
+      <WorkspaceEntry />
     </ToastProvider>
   );
 }

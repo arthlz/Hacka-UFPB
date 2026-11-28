@@ -20,9 +20,19 @@ def test_presets(client, app):
 
 
 def test_cors_loopback(client):
-    for origin in ("http://localhost:3000", "http://127.0.0.1:3000"):
+    # O preview do editor serve a mesma página em outra porta de loopback.
+    for origin in (
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://127.0.0.1:40667",
+    ):
         response = client.get("/health", headers={"Origin": origin})
         assert response.headers["access-control-allow-origin"] == origin
+
+
+def test_cors_rejects_other_origins(client):
+    response = client.get("/health", headers={"Origin": "https://evil.example"})
+    assert "access-control-allow-origin" not in response.headers
 
 
 def test_fingerprint():

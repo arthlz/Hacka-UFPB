@@ -48,15 +48,19 @@ def create_app(settings=None):
     app.add_middleware(BodyLimit)
     origins = {settings.frontend_origin}
     parsed = urlparse(settings.frontend_origin)
+    origin_regex = None
     if parsed.hostname in {"localhost", "127.0.0.1"}:
-        # A demo local pode ser aberta pelos dois nomes de loopback.
+        # A demo local pode ser aberta pelos dois nomes de loopback e por
+        # qualquer porta: o preview do editor serve a página em outra origem.
         origins |= {
             f"{parsed.scheme}://{host}:{parsed.port or 3000}"
             for host in ("localhost", "127.0.0.1")
         }
+        origin_regex = rf"^{parsed.scheme}://(localhost|127\.0\.0\.1)(:\d+)?$"
     app.add_middleware(
         CORSMiddleware,
         allow_origins=sorted(origins),
+        allow_origin_regex=origin_regex,
         allow_methods=["GET", "POST", "DELETE", "PUT"],
         allow_headers=["*"],
     )
@@ -204,6 +208,9 @@ def create_app(settings=None):
 
         return listing
 
+    from app.api.auth import router as auth
+
+    app.include_router(auth)
     from app.api.classrooms import router as classrooms
 
     app.include_router(classrooms)

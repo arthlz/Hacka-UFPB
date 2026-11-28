@@ -6,6 +6,7 @@ from enum import Enum
 from pathlib import Path
 
 from app.schemas import (
+    auth,
     classroom,
     common,
     lesson,
@@ -50,6 +51,7 @@ def render():
         "",
     ]
     for module in (
+        auth,
         common,
         classroom,
         lesson,
