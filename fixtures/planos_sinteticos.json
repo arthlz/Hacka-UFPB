@@ -1,0 +1,103 @@
+{
+  "schema_version": "1.0",
+  "description": "Pares sintéticos de planos de aula (ruim e bom) para as mesmas condições de encontro. Referência de implementação e de revisão pedagógica; não integram o seed. Nenhum dado de pessoa real.",
+  "materiais": {
+    "banco": {
+      "titulo": "Banco de praça",
+      "texto": "Pintaram o banco da praça na segunda-feira. Na terça, trocaram a placa de tinta fresca por outra: proibido sentar para não estragar a pintura. Desde então, espero o ônibus em pé, admirando o conforto do banco. Pelo menos alguém descansa por aqui: a placa."
+    },
+    "mistura": {
+      "titulo": "Custo de uma mistura",
+      "texto": "Uma oficina usa 3/4 de kg de argila clara e 1/4 de kg de argila escura por peça. A clara custa R$ 8 por kg; a escura passou de R$ 4 para R$ 6 por kg. Quanto custava a mistura de uma peça antes? E agora? Sem mudar a receita, de quanto deve ser o desconto no preço do kg da argila escura para a peça voltar ao custo anterior?"
+    }
+  },
+  "casos": [
+    {
+      "id": "eja_leitura",
+      "referencia": "Português EJA, aula 1: leitura coletiva e interpretação de crônica",
+      "material_id": "banco",
+      "turma": "Língua Portuguesa, Ensino Médio, módulo II da EJA",
+      "habilidade": "EM13LP01",
+      "objetivo": "Interpretar a crítica do narrador e sustentá-la com uma pista da crônica.",
+      "duracao_min": 50,
+      "condicoes": "20 presentes, quadro, cadernos e dez cópias. Em uma leitura anterior, houve quem explicasse o sentido em dupla, mas não tomasse a palavra na plenária.",
+      "ruim": {
+        "etapas": [
+          {"min": 10, "acao": "Conversar sobre os usos das praças do bairro."},
+          {"min": 15, "acao": "Ler a crônica em voz alta e anotar no quadro características do gênero."},
+          {"min": 20, "acao": "Perguntar qual é a crítica. Convidar voluntários a responder diante da turma e comentar as respostas."},
+          {"min": 5, "acao": "Pedir que todos copiem a interpretação registrada no quadro."}
+        ],
+        "avaliacao": "Marcar como atingido o objetivo de quem tomou a palavra; para os demais, conferir se copiaram a conclusão."
+      },
+      "bom": {
+        "etapas": [
+          {"min": 8, "acao": "Perguntar para que serve um banco de praça e o que se espera de uma placa ao lado dele. Registrar duas hipóteses."},
+          {"min": 10, "acao": "Distribuir uma cópia por dupla. Ler a crônica em voz alta; na releitura, cada pessoa localiza o que mudou de uma placa para a outra."},
+          {"min": 22, "acao": "Em duplas, contrastar o conforto que o narrador elogia com a posição em que espera. Cada pessoa escolhe uma expressão que ajuda a explicar a contradição. Ouvir interpretações diferentes e perguntar que palavra sustenta cada uma."},
+          {"min": 10, "acao": "Cada pessoa responde no caderno ou diretamente ao docente: o que se preserva na praça e a que custo? Indicar uma pista. Se a resposta só recontar o fato, convidar a reler o desfecho e tentar de novo."}
+        ],
+        "avaliacao": "Registrar para cada resposta se identifica uma crítica, aponta uma pista pertinente e explica a ligação. Aceitar leituras distintas quando sustentadas pelo texto."
+      },
+      "criterio_de_revisao": "Copiar uma leitura correta ou falar em público não prova interpretação. Aceitar uma resposta oral ou escrita, mas procurar a relação entre pista e leitura em ambas."
+    },
+    {
+      "id": "eja_escrita",
+      "referencia": "Português EJA, aula 2: retomada da leitura e produção de crônica",
+      "material_id": "banco",
+      "turma": "Língua Portuguesa, Ensino Médio, módulo II da EJA",
+      "habilidade": "EM13LP02",
+      "objetivo": "Produzir uma crônica de 8 a 12 linhas em que o desfecho dê outro sentido a uma cena cotidiana.",
+      "duracao_min": 50,
+      "condicoes": "Mesma turma de 20, quadro, dez cópias da crônica e cadernos. No encontro anterior, parte da turma conseguiu encadear uma cena ao contá-la ao colega antes de escrever.",
+      "ruim": {
+        "etapas": [
+          {"min": 5, "acao": "Reler o desfecho da crônica do banco."},
+          {"min": 15, "acao": "Construir no quadro um resumo da cena em ordem cronológica."},
+          {"min": 25, "acao": "Pedir uma crônica individual de 8 a 12 linhas sobre uma situação cotidiana. Para quem tiver dificuldade de começar, aceitar o resumo do quadro como produção final."},
+          {"min": 5, "acao": "Recolher os cadernos e contar as linhas."}
+        ],
+        "avaliacao": "Considerar completos tanto o relato próprio quanto o resumo copiado quando tiverem a extensão solicitada."
+      },
+      "bom": {
+        "etapas": [
+          {"min": 5, "acao": "Reler o desfecho da crônica do banco. Perguntar o que se perderia se a última frase fosse retirada."},
+          {"min": 10, "acao": "Escolher uma pequena cena observada ou inventada. Em dupla, ensaiar dois finais diferentes. Quem preferir planeja no caderno com três pistas do quadro: cena, detalhe estranho, olhar de quem narra."},
+          {"min": 22, "acao": "Escrever individualmente a crônica de 8 a 12 linhas para leitores da turma. Usar o detalhe escolhido para preparar o desfecho, sem precisar expor uma experiência pessoal."},
+          {"min": 13, "acao": "Trocar os textos em dupla. O leitor indica qual detalhe ganhou outro sentido no final; se não conseguir, explica onde se perdeu. Cada autor revisa a ligação e entrega sua versão."}
+        ],
+        "avaliacao": "Ler a versão de cada autor: há uma cena identificável? O final retoma um detalhe e revela um ponto de vista? Devolver uma pergunta sobre a ligação que ainda não ficou clara."
+      },
+      "criterio_de_revisao": "A conversa e o roteiro podem mudar o caminho até a escrita, não o produto esperado. Resumo copiado e contagem de linhas não demonstram autoria nem progressão."
+    },
+    {
+      "id": "ef_racionais",
+      "referencia": "Matemática, 9º ano: resolução de problemas, discussão das estratégias e custo de uma receita",
+      "material_id": "mistura",
+      "turma": "Matemática, 9º ano do Ensino Fundamental",
+      "habilidade": "EF09MA04",
+      "objetivo": "Calcular o custo de quantidades fracionárias e distinguir a variação por peça da variação por quilograma.",
+      "duracao_min": 30,
+      "condicoes": "24 presentes, quadro, cadernos e 12 cópias, sem internet ou aparelhos. Em atividade anterior, um estudante fez os produtos corretamente, mas trocou os preços antigo e novo. Outro organizou os preços, mas cobrou o kg inteiro ao calcular o custo de meio kg.",
+      "ruim": {
+        "etapas": [
+          {"min": 4, "acao": "Retomar no quadro o significado de um quarto de kg."},
+          {"min": 12, "acao": "Ler o problema da mistura em duplas e calcular os dois custos e o desconto."},
+          {"min": 10, "acao": "Pedir que cada dupla envie pelo celular os três resultados a uma enquete on-line. Projetar os resultados para comparar os cálculos."},
+          {"min": 4, "acao": "Ler o gabarito e pedir a quem errou que refaça a conta em casa."}
+        ],
+        "avaliacao": "Usar o total de acertos da enquete para decidir se a turma pode avançar."
+      },
+      "bom": {
+        "etapas": [
+          {"min": 4, "acao": "Perguntar quanto custaria meio kg de um material de R$ 10/kg. Comparar no quadro o preço de referência e o valor efetivamente pago."},
+          {"min": 12, "acao": "Entregar a cada dupla a situação da mistura. Para organizar os dados, oferecer no quadro as colunas argila, kg por peça, preço antigo/kg e preço novo/kg. Para retomar fração de quantidade, mostrar que 1/4 de kg a R$ 12/kg custa R$ 3; voltar aos valores da mistura. Todos resolvem o mesmo problema."},
+          {"min": 9, "acao": "Comparar no quadro os totais de R$ 7 e R$ 7,50. Perguntar por que descontar R$ 0,50 no kg não basta. Conferir a proposta da dupla substituindo o novo preço na conta de uma peça."},
+          {"min": 5, "acao": "Verificação individual no caderno: se o preço do kg da escura cair R$ 1, quanto cai o custo por peça? Pedir conta e unidade; se alguém responder R$ 1, voltar à coluna kg por peça."}
+        ],
+        "avaliacao": "Na discussão, verificar o desconto de R$ 2/kg, que reduz R$ 0,50 por peça. Na saída, procurar a relação 1/4 × R$ 1/kg para um quarto de kg e a conclusão de R$ 0,25 a menos por peça."
+      },
+      "criterio_de_revisao": "A correção precisa funcionar sem aparelhos. Distinguir troca de dados de erro no cálculo da parte: a tabela e o exemplo numérico respondem a dificuldades diferentes sem entregar a resposta da tarefa."
+    }
+  ]
+}
