@@ -140,6 +140,12 @@ function Planner() {
   };
 
   const classroom = room?.classroom ?? null;
+  // O servidor troca o nome do arquivo por um id; o título da primeira página diz mais.
+  const lessonTitle = run.lesson
+    ? run.lesson.pages[0]?.title_guess
+      ? `“${run.lesson.pages[0].title_guess}”`
+      : run.lesson.filename
+    : "";
   const selected = students.filter((student) => state.studentIds.includes(student.id));
   const status = stream.state.status;
   const simulation = stream.state.simulation;
@@ -192,7 +198,7 @@ function Planner() {
                 onToggle={togglePanel}
               >
                 {run.lesson
-                  ? `${run.lesson.filename}, com ${run.lesson.total_pages} ${run.lesson.total_pages === 1 ? "página" : "páginas"}`
+                  ? `${lessonTitle}, com ${run.lesson.total_pages} ${run.lesson.total_pages === 1 ? "página" : "páginas"}`
                   : "o que falta enviar"}
               </PrepChunk>
               .

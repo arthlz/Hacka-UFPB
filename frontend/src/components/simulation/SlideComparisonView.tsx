@@ -68,7 +68,7 @@ export function SlideComparisonView({
 
   return (
     <div className="space-y-10">
-      <div className="sticky top-0 z-10 -mx-4 border-b border-line bg-paper px-4 pb-2 pt-3 sm:-mx-6 sm:px-6 print:static print:border-0">
+      <div className="sticky top-0 z-10 -mx-4 border-b border-line bg-paper px-4 pb-1 pt-3 sm:-mx-6 sm:px-6 print:static print:border-0">
         <TimeRuler
           label="Linha do tempo da aula"
           slots={slots.map((slot) => ({
@@ -80,11 +80,11 @@ export function SlideComparisonView({
           }))}
           hrefFor={(page) => `#pagina-${page}`}
         />
-        <p className="mt-1 text-sm text-ink-soft print:hidden">
-          Cada faixa é uma página, na largura do tempo que ela ocupa. Cada risco
-          vermelho é um aluno que trava ali. Toque numa página para ir até ela.
-        </p>
       </div>
+      <p className="!mt-2 text-sm text-ink-soft print:hidden">
+        Cada faixa é uma página, na largura do tempo que ela ocupa. Cada risco
+        vermelho é um aluno que trava ali. Toque numa página para ir até ela.
+      </p>
 
       {pages.map((page) => {
         const slot = slotByPage.get(page.page_index);
