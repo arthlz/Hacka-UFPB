@@ -1,77 +1,49 @@
 "use client";
 
-import {
-  AlertTriangle,
-  CheckCircle2,
-  Play,
-  Square,
-} from "lucide-react";
+import { Play, Square } from "lucide-react";
 
+import { joinList } from "../../lib/labels";
 import { Button } from "../ui/Button";
 
+/** O botão principal do planejamento e, quando ele está travado, o que falta. */
 export function RunSimulationCTA({
-  requirements,
-  canRun,
+  missing,
   running,
+  hasResult,
   onRun,
   onCancel,
 }: {
-  requirements: Array<{ label: string; ok: boolean }>;
-  canRun: boolean;
+  missing: string[];
   running: boolean;
+  hasResult: boolean;
   onRun: () => void;
   onCancel: () => void;
 }) {
+  const canRun = missing.length === 0;
   return (
-    <div className="surface space-y-4">
-      <div>
-        <h3 className="text-base">Simular aula no gêmeo digital</h3>
-        <p className="muted mt-1">
-          Quatro etapas reais: Privacy Gate, roleplay paralelo, Juiz com
-          constraints e plano acionável.
-        </p>
-      </div>
-      <ul className="space-y-1 text-sm" aria-label="Pré-requisitos da simulação">
-        {requirements.map((requirement) => (
-          <li key={requirement.label} className="flex items-center gap-2">
-            {requirement.ok ? (
-              <CheckCircle2
-                aria-hidden="true"
-                className="h-4 w-4 text-emerald-700"
-              />
-            ) : (
-              <AlertTriangle
-                aria-hidden="true"
-                className="h-4 w-4 text-amber-700"
-              />
-            )}
-            <span className={requirement.ok ? "text-slate-700" : "text-amber-950"}>
-              {requirement.label}
-            </span>
-          </li>
-        ))}
-      </ul>
-      <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <Button
+        size="lg"
+        onClick={onRun}
+        disabled={!canRun || running}
+        aria-describedby={canRun ? undefined : "testar-aula-falta"}
+        icon={<Play aria-hidden="true" className="h-5 w-5" />}
+      >
+        {running ? "Testando a aula…" : hasResult ? "Testar de novo" : "Testar aula"}
+      </Button>
+      {running ? (
         <Button
-          onClick={onRun}
-          disabled={!canRun || running}
-          icon={<Play aria-hidden="true" className="h-4 w-4" />}
+          variant="danger"
+          size="lg"
+          onClick={onCancel}
+          icon={<Square aria-hidden="true" className="h-4 w-4" />}
         >
-          {running ? "Simulação em andamento…" : "Simular aula no gêmeo digital"}
+          Cancelar teste
         </Button>
-        {running ? (
-          <Button
-            variant="danger"
-            onClick={onCancel}
-            icon={<Square aria-hidden="true" className="h-4 w-4" />}
-          >
-            Cancelar
-          </Button>
-        ) : null}
-      </div>
+      ) : null}
       {!canRun ? (
-        <p className="text-xs text-slate-600">
-          Complete os itens marcados para liberar a simulação.
+        <p id="testar-aula-falta" className="text-sm text-ink-soft">
+          Para testar, falta escolher {joinList(missing)}.
         </p>
       ) : null}
     </div>

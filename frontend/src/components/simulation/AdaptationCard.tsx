@@ -14,9 +14,9 @@ import { Badge } from "../ui/Badge";
 
 export function AdaptationCard({ adaptation }: { adaptation: MicroAdaptation }) {
   return (
-    <article className="rounded-card border border-indigo-200 bg-indigo-50/40 p-3">
+    <article className="rounded-card border border-board-line bg-board-tint/40 p-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <h4 className="text-sm font-semibold text-slate-950">
+        <h4 className="text-sm font-bold text-ink">
           {adaptation.action_title}
         </h4>
         <div className="flex flex-wrap gap-1.5">
@@ -32,16 +32,16 @@ export function AdaptationCard({ adaptation }: { adaptation: MicroAdaptation }) 
         </div>
       </div>
 
-      <dl className="mt-2 space-y-2 text-sm text-slate-700">
+      <dl className="mt-2 space-y-2 text-sm text-ink-soft">
         <div className="flex gap-2">
           <Target
             aria-hidden="true"
-            className="mt-0.5 h-4 w-4 shrink-0 text-indigo-700"
+            className="mt-0.5 h-4 w-4 shrink-0 text-board"
           />
           <div>
             <dt className="sr-only">Alvo</dt>
             <dd>
-              <span className="font-semibold text-slate-900">Alvo: </span>
+              <span className="font-bold text-ink">Alvo: </span>
               {adaptation.target_pseudonyms.join(", ") || "TURMA"}
             </dd>
           </div>
@@ -49,12 +49,12 @@ export function AdaptationCard({ adaptation }: { adaptation: MicroAdaptation }) 
         <div className="flex gap-2">
           <Wrench
             aria-hidden="true"
-            className="mt-0.5 h-4 w-4 shrink-0 text-indigo-700"
+            className="mt-0.5 h-4 w-4 shrink-0 text-board"
           />
           <div>
             <dt className="sr-only">Recursos</dt>
             <dd>
-              <span className="font-semibold text-slate-900">Recursos: </span>
+              <span className="font-bold text-ink">Recursos: </span>
               {adaptation.required_resources.length
                 ? adaptation.required_resources
                     .map((resource) => RESOURCE_LABELS[resource] ?? resource)
@@ -75,12 +75,12 @@ export function AdaptationCard({ adaptation }: { adaptation: MicroAdaptation }) 
         <div className="flex gap-2">
           <CheckCircle2
             aria-hidden="true"
-            className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700"
+            className="mt-0.5 h-4 w-4 shrink-0 text-board"
           />
           <div>
             <dt className="sr-only">Critério de sucesso</dt>
             <dd>
-              <span className="font-semibold text-slate-900">
+              <span className="font-bold text-ink">
                 Critério de sucesso:{" "}
               </span>
               {adaptation.success_criterion || "não definido — revisar antes da aula"}
@@ -90,19 +90,19 @@ export function AdaptationCard({ adaptation }: { adaptation: MicroAdaptation }) 
         <div className="flex gap-2">
           <LifeBuoy
             aria-hidden="true"
-            className="mt-0.5 h-4 w-4 shrink-0 text-amber-700"
+            className="mt-0.5 h-4 w-4 shrink-0 text-hi-deep"
           />
           <div>
             <dt className="sr-only">Plano B</dt>
             <dd>
-              <span className="font-semibold text-slate-900">Se faltar: </span>
+              <span className="font-bold text-ink">Se faltar: </span>
               {adaptation.fallback_if_unavailable || "recurso garantido no quadro"}
             </dd>
           </div>
         </div>
       </dl>
 
-      <p className="mt-3 rounded-card bg-white p-2 text-sm text-slate-800">
+      <p className="mt-3 rounded-card bg-sheet p-2 text-sm text-ink">
         {adaptation.concrete_instruction}
       </p>
     </article>

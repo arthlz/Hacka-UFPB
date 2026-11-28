@@ -34,7 +34,7 @@ export function SlideRiskColumn({
   const Icon = risk.Icon;
 
   return (
-    <div className="space-y-3 rounded-card border border-slate-200 bg-slate-50 p-4">
+    <div className="space-y-3 rounded-card border border-line bg-paper p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-base">Página {page.page_index}</h3>
         <Badge
@@ -46,16 +46,16 @@ export function SlideRiskColumn({
       </div>
 
       <div>
-        <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+        <h4 className="text-xs font-bold text-ink-soft">
           Trecho do material
         </h4>
-        <p className="mt-1 rounded-card bg-white p-2 text-sm italic text-slate-800">
+        <p className="mt-1 rounded-card bg-sheet p-2 text-sm italic text-ink">
           “{page.original_excerpt || "Página sem texto selecionável."}”
         </p>
       </div>
 
       <div>
-        <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+        <h4 className="text-xs font-bold text-ink-soft">
           Alunos em risco
         </h4>
         {page.blocked_students.length ? (
@@ -72,7 +72,7 @@ export function SlideRiskColumn({
       </div>
 
       <div>
-        <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-600">
+        <h4 className="flex items-center gap-1.5 text-xs font-bold text-ink-soft">
           <MessageSquareQuote aria-hidden="true" className="h-3.5 w-3.5" />
           Monólogo do gêmeo
         </h4>
@@ -80,9 +80,9 @@ export function SlideRiskColumn({
           <ul className="mt-1 space-y-2">
             {quotes.map((item) => (
               <li key={`${item.pseudonym}-${item.quote}`}>
-                <blockquote className="rounded-card border-l-4 border-indigo-400 bg-white p-2 text-sm text-slate-800">
+                <blockquote className="rounded-card border-l-4 border-board-line bg-sheet p-2 text-sm text-ink">
                   <p>“{item.quote}”</p>
-                  <footer className="mt-1 text-xs text-slate-600">
+                  <footer className="mt-1 text-xs text-ink-soft">
                     {item.pseudonym} ·{" "}
                     {BARRIER_LABELS[item.barrier] ?? item.barrier}
                   </footer>

@@ -1,47 +1,33 @@
 "use client";
 
-import {
-  AlertTriangle,
-  CheckCircle2,
-  Clock3,
-  Loader2,
-  RotateCcw,
-  ShieldCheck,
-  UsersRound,
-} from "lucide-react";
+import { AlertTriangle, Check, Loader2, RotateCcw } from "lucide-react";
 
+import { cn } from "../../lib/cn";
+import { studentName } from "../../lib/labels";
 import type { SimulationStreamState } from "../../lib/useSimulationStream";
 import type { StudentProfile } from "../../types/domain";
-import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { AgentPulseCard } from "./AgentPulseCard";
 
-const TERMINAL = new Set(["COMPLETED", "FAILED", "CANCELLED"]);
-
 type StageStatus = "pending" | "running" | "done" | "failed";
 
-const STAGE_META = [
-  {
-    title: "Privacy Gate Local",
-    description: "Texto e prova já pseudonimizados antes da IA.",
-    Icon: ShieldCheck,
-  },
-  {
-    title: "Roleplay paralelo",
-    description: "Agente Turma e alunos vivem a aula em paralelo.",
-    Icon: UsersRound,
-  },
-  {
-    title: "Juiz & Constraints",
-    description: "O plano é validado contra os recursos reais da sala.",
-    Icon: AlertTriangle,
-  },
-  {
-    title: "Plano acionável pronto",
-    description: "Slide a slide, com critério de sucesso e plano B.",
-    Icon: CheckCircle2,
-  },
+// A ordem é a do teste: cada etapa só começa quando a anterior termina.
+const STAGES = [
+  "Nomes e documentos retirados",
+  "Alunos e turma leem a aula",
+  "Plano conferido com a sala",
+  "Plano pronto",
 ];
+
+const HEADLINES: Record<string, string> = {
+  CREATED: "Preparando o teste",
+  ANONYMIZING: "Retirando nomes e documentos",
+  SIMULATING_PARALLEL: "Os alunos estão lendo a aula",
+  JUDGING_CONSTRAINTS: "Conferindo o plano com o que a sala tem",
+  COMPLETED: "Plano pronto",
+  FAILED: "O teste parou antes de chegar ao plano",
+  CANCELLED: "Teste cancelado",
+};
 
 function stageOf(status: SimulationStreamState["status"]): number {
   if (status === "ANONYMIZING") return 0;
@@ -68,6 +54,7 @@ function stageStatus(
   return "pending";
 }
 
+/** O teste em andamento, com os eventos reais do servidor: quem já leu, em que etapa está. */
 export function SimulationProgressBar({
   state,
   students,
@@ -81,180 +68,135 @@ export function SimulationProgressBar({
 }) {
   const status = state.status;
   const current = stageOf(status);
-  const running = Boolean(status && !TERMINAL.has(status));
   const failedAgents = new Set(state.simulation?.failed_agents ?? []);
-  const partialFailure = state.simulation?.failed_agents.length
-    ? state.simulation.failed_agents
-    : [];
-  const telemetry = state.simulation?.telemetry;
   const roleplayFallback = current >= 2 ? ("done" as const) : ("running" as const);
 
-  const agentStatus = (key: string, fallback: "running" | "done") => {
+  const agentStatus = (key: string) => {
     const progress = state.agents[key];
     if (failedAgents.has(key)) return "failed" as const;
     if (progress?.status) return progress.status;
     if (status === "COMPLETED") return "done" as const;
-    return fallback;
+    if (current < 1) return "idle" as const;
+    return roleplayFallback;
   };
 
   return (
-    <div className="space-y-5">
+    <section aria-labelledby="teste-titulo" className="space-y-6">
       <div>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-base">Progresso da simulação</h3>
-          <div className="flex items-center gap-2" aria-live="polite">
-            <Badge tone={status === "FAILED" ? "danger" : running ? "info" : "neutral"}>
-              {status ?? "Aguardando"}
-            </Badge>
-            <span className="text-sm font-semibold tabular-nums text-slate-800">
+        <h2 id="teste-titulo" className="text-2xl" aria-live="polite">
+          {HEADLINES[status ?? "CREATED"] ?? "Preparando o teste"}
+        </h2>
+        {status !== "FAILED" && status !== "CANCELLED" ? (
+          <div className="mt-4 flex items-center gap-3">
+            <div
+              className="h-3 flex-1 overflow-hidden rounded-badge bg-line"
+              role="progressbar"
+              aria-label="Andamento do teste"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={state.progress}
+            >
+              <div
+                className="h-full bg-board transition-[width] duration-500"
+                style={{ width: `${state.progress}%` }}
+              />
+            </div>
+            <span className="w-12 text-right text-sm font-bold tabular-nums">
               {state.progress}%
             </span>
           </div>
-        </div>
-        <div
-          className="mt-2 h-2 overflow-hidden rounded-badge bg-slate-200"
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={state.progress}
-          aria-valuetext={`${state.progress}% — ${status ?? "aguardando"}`}
-        >
-          <div
-            className="h-full bg-indigo-600 transition-[width] duration-500"
-            style={{ width: `${state.progress}%` }}
-          />
-        </div>
-        {state.events.length ? (
-          <p className="muted mt-2" aria-live="polite">
-            {state.events[state.events.length - 1]?.message}
-          </p>
         ) : null}
       </div>
 
-      <ol className="space-y-2">
-        {STAGE_META.map((stage, index) => {
-          const stageState = stageStatus(index, current, status);
-          const Icon = stage.Icon;
-          const latency =
-            index === 0
-              ? telemetry?.anonymization_ms
-              : index === 1
-                ? telemetry?.parallel_roleplay_ms
-                : index === 2
-                  ? telemetry?.judge_ms
-                  : undefined;
+      <ol className="grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-4" aria-label="Etapas do teste">
+        {STAGES.map((label, index) => {
+          const stage = stageStatus(index, current, status);
           return (
             <li
-              key={stage.title}
-              className="flex items-start gap-3 rounded-card border border-slate-200 bg-white p-3"
+              key={label}
+              aria-current={stage === "running" ? "step" : undefined}
+              className={cn(
+                "flex items-start gap-2 border-t-2 pt-2 text-sm",
+                stage === "done" && "border-board text-ink",
+                stage === "running" && "border-pen font-bold text-ink",
+                stage === "failed" && "border-mark font-bold text-mark-deep",
+                stage === "pending" && "border-line text-ink-soft",
+              )}
             >
-              <span className="mt-0.5">
-                {stageState === "done" ? (
-                  <CheckCircle2 aria-hidden="true" className="h-5 w-5 text-emerald-700" />
-                ) : stageState === "running" ? (
-                  <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin text-indigo-700" />
-                ) : stageState === "failed" ? (
-                  <AlertTriangle aria-hidden="true" className="h-5 w-5 text-red-700" />
-                ) : (
-                  <Icon aria-hidden="true" className="h-5 w-5 text-slate-400" />
-                )}
+              <span aria-hidden="true" className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center">
+                {stage === "done" ? (
+                  <Check className="h-4 w-4 text-board" strokeWidth={3} />
+                ) : stage === "running" ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-pen" />
+                ) : stage === "failed" ? (
+                  <AlertTriangle className="h-4 w-4" />
+                ) : null}
               </span>
-              <div className="flex-1">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-semibold text-slate-900">{stage.title}</p>
-                  {latency !== undefined && latency > 0 ? (
-                    <span className="flex items-center gap-1 text-xs tabular-nums text-slate-600">
-                      <Clock3 aria-hidden="true" className="h-3.5 w-3.5" />
-                      {Math.round(latency)} ms
-                    </span>
-                  ) : null}
-                </div>
-                <p className="muted mt-0.5">{stage.description}</p>
-              </div>
+              <span>
+                {index + 1}. {label}
+                <span className="sr-only">
+                  {stage === "done"
+                    ? " (concluída)"
+                    : stage === "running"
+                      ? " (em andamento)"
+                      : stage === "failed"
+                        ? " (parou aqui)"
+                        : " (ainda não começou)"}
+                </span>
+              </span>
             </li>
           );
         })}
       </ol>
 
-      {current >= 1 || status === "COMPLETED" ? (
+      {status !== "CANCELLED" ? (
         <div>
-          <h4 className="text-sm font-semibold text-slate-900">Agentes do roleplay</h4>
-          <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <h3 className="text-base">Quem está lendo</h3>
+          <ul className="mt-1 max-w-2xl divide-y divide-line">
             <AgentPulseCard
-              name="Agente Turma"
-              subtitle="Ritmo coletivo e riscos de tempo"
-              status={agentStatus("class", roleplayFallback)}
-              latencyMs={state.agents.class?.latencyMs}
+              name="Turma toda"
+              subtitle="ritmo coletivo e tempo de aula"
+              status={agentStatus("class")}
             />
-            {students.map((student) => {
-              const key = `student:${student.id}`;
-              return (
-                <AgentPulseCard
-                  key={key}
-                  name={student.pseudonym}
-                  subtitle={student.cognitive_profile}
-                  status={agentStatus(key, roleplayFallback)}
-                  latencyMs={state.agents[key]?.latencyMs}
-                />
-              );
-            })}
-          </div>
-          {partialFailure.length ? (
-            <p
-              className="mt-2 rounded-card border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950"
-              role="status"
-            >
-              Falha parcial tolerada: {partialFailure.length} agente(s) não
-              participaram. O plano segue com os demais.
-            </p>
-          ) : null}
+            {students.map((student) => (
+              <AgentPulseCard
+                key={student.id}
+                name={studentName(student.pseudonym)}
+                subtitle={student.cognitive_profile}
+                status={agentStatus(`student:${student.id}`)}
+              />
+            ))}
+          </ul>
         </div>
       ) : null}
 
       {status === "FAILED" ? (
-        <div
-          role="alert"
-          className="space-y-3 rounded-card border border-red-200 bg-red-50 p-4 text-sm text-red-950"
-        >
-          <p className="font-semibold">
-            {state.error?.message ?? "A simulação falhou antes do plano."}
+        <div role="alert" className="notice notice-error space-y-3">
+          <p className="font-bold">
+            {state.error?.message ?? "O teste parou antes de chegar ao plano."}
           </p>
-          <p>
-            Você pode tentar de novo ou usar a aula de exemplo para não travar a
-            demonstração.
-          </p>
+          <p>Sua sala, seus alunos e o material continuam salvos.</p>
           <div className="flex flex-wrap gap-2">
             <Button
               size="sm"
               onClick={onRetry}
               icon={<RotateCcw aria-hidden="true" className="h-4 w-4" />}
             >
-              Tentar de novo
+              Testar de novo
             </Button>
             <Button size="sm" variant="secondary" onClick={onUseExample}>
-              Usar aula exemplo
+              Usar a aula de exemplo
             </Button>
           </div>
         </div>
       ) : null}
 
       {status === "CANCELLED" ? (
-        <div
-          role="status"
-          className="rounded-card border border-slate-300 bg-slate-50 p-3 text-sm text-slate-800"
-        >
-          Simulação cancelada. Ajuste a sala ou a aula e dispare novamente.
-        </div>
-      ) : null}
-
-      {status === "COMPLETED" && telemetry ? (
-        <p className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
-          <Clock3 aria-hidden="true" className="h-3.5 w-3.5" />
-          Tempo total {Math.round(telemetry.total_latency_ms)} ms · Roleplay{" "}
-          {Math.round(telemetry.parallel_roleplay_ms)} ms · Custo US${" "}
-          {telemetry.estimated_cost_usd.toFixed(4)} · Modo {telemetry.provider}
+        <p role="status" className="notice border-line bg-sheet">
+          Nada foi alterado. Ajuste a sala ou o material e teste de novo quando
+          quiser.
         </p>
       ) : null}
-    </div>
+    </section>
   );
 }

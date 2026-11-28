@@ -1,14 +1,9 @@
 "use client";
 
-import {
-  FileDown,
-  Gauge,
-  Printer,
-  TriangleAlert,
-} from "lucide-react";
+import { FileDown, Printer } from "lucide-react";
 
 import { downloadText, type SimulationRecord } from "../../lib/api";
-import { BARRIER_LABELS, RISK_LABELS } from "../../lib/labels";
+import { BARRIER_LABELS, RISK_LABELS, studentName } from "../../lib/labels";
 import type { JudgeSynthesisOutput, StudentProfile } from "../../types/domain";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
@@ -22,7 +17,7 @@ function peiText(
   adaptations: Array<{ title: string; criterion: string }>,
 ) {
   const lines = [
-    `# PEI vivo — ${pseudonym}`,
+    `# PEI de ${studentName(pseudonym)}`,
     "",
     student ? `Perfil: ${student.cognitive_profile}` : "Perfil não disponível.",
     "",
@@ -30,7 +25,7 @@ function peiText(
     ...(student?.gap_map.error_patterns.length
       ? student.gap_map.error_patterns.map(
           (pattern) =>
-            `- ${pattern.topic} (${RISK_LABELS[pattern.severity] ?? pattern.severity}) — evidência ${
+            `- ${pattern.topic} (dificuldade ${RISK_LABELS[pattern.severity] ?? pattern.severity}), visto em: ${
               pattern.evidence.find((item) => item.question_id)?.question_id ?? "observação"
             }`,
         )
@@ -97,9 +92,9 @@ export function LivePeiDrawer({
 
   if (!details.length) {
     return (
-      <p className="surface muted">
-        Nenhum PEI individual foi acionado nesta simulação. O plano da turma está
-        na aba “Plano consolidado”.
+      <p className="surface">
+        Nenhum aluno acompanhado precisou de adaptação individual neste teste. O
+        plano da turma está na aba “Roteiro da aula”.
       </p>
     );
   }
@@ -114,63 +109,63 @@ export function LivePeiDrawer({
       detail.adaptations,
     );
     downloadText(
-      `pei-${detail.pseudonym.replace(/[^\w]+/g, "")}.md`,
+      `pei-${studentName(detail.pseudonym).replace(/\s+/g, "-").toLowerCase()}.md`,
       text,
       "text/markdown;charset=utf-8",
     );
-    push("PEI exportado.", "success");
+    push("PEI baixado.", "success");
   };
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 className="text-base">PEI vivo</h3>
-          <p className="muted mt-1">
-            O que a aula simulada revelou sobre cada estudante — para revisão do
-            professor, não para diagnóstico.
-          </p>
-        </div>
+        <p className="max-w-2xl text-base">
+          O que este teste mostrou sobre cada aluno acompanhado. Serve para você
+          revisar e levar ao PEI; não é diagnóstico.
+        </p>
         <Button
           size="sm"
           variant="secondary"
+          className="print:hidden"
           onClick={() => window.print()}
           icon={<Printer aria-hidden="true" className="h-4 w-4" />}
         >
-          Imprimir
+          Imprimir os PEIs
         </Button>
       </div>
 
       {details.map((detail, index) => (
         <section
           key={detail.pseudonym}
-          className="space-y-3 rounded-card border border-slate-200 bg-white p-4"
-          aria-label={`PEI de ${detail.pseudonym}`}
+          className="space-y-4 border-t-2 border-ink pt-3"
+          aria-label={`PEI de ${studentName(detail.pseudonym)}`}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h4 className="text-base">{detail.pseudonym}</h4>
+              <h3 className="font-display text-xl font-bold">
+                {studentName(detail.pseudonym)}
+              </h3>
               <p className="muted">
-                {detail.student?.cognitive_profile ?? "Perfil compartilhado"}
+                {detail.student?.cognitive_profile ?? "Perfil não informado"}
               </p>
             </div>
             <Button
               size="sm"
-              variant="ghost"
+              variant="secondary"
+              className="print:hidden"
               onClick={() => exportOne(index)}
               icon={<FileDown aria-hidden="true" className="h-4 w-4" />}
             >
-              Exportar PEI
+              Baixar PEI
             </Button>
           </div>
 
           <div>
-            <h5 className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
-              <Gauge aria-hidden="true" className="h-4 w-4 text-indigo-700" />
-              Lacunas comprovadas
+            <h5 className="flex items-center gap-1.5 text-sm font-bold text-ink">
+              Lacunas vistas na prova
             </h5>
             {detail.student?.gap_map.error_patterns.length ? (
-              <ul className="mt-1 space-y-1 text-sm text-slate-700">
+              <ul className="mt-1 space-y-1 text-sm ">
                 {detail.student.gap_map.error_patterns.map((pattern) => (
                   <li key={pattern.topic}>
                     <Badge
@@ -182,34 +177,34 @@ export function LivePeiDrawer({
                             : "success"
                       }
                     >
-                      {RISK_LABELS[pattern.severity]}
+                      Dificuldade {RISK_LABELS[pattern.severity]}
                     </Badge>{" "}
                     {pattern.topic}
                     {pattern.evidence.find((item) => item.question_id) ? (
                       <span className="muted">
                         {" "}
-                        ·{" "}
+                        (
                         {
                           pattern.evidence.find((item) => item.question_id)
                             ?.question_id
                         }
+                        )
                       </span>
                     ) : null}
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="muted mt-1">Sem lacuna comprovada na prova.</p>
+              <p className="muted mt-1">Nenhuma lacuna vista na prova.</p>
             )}
           </div>
 
           <div>
-            <h5 className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
-              <TriangleAlert aria-hidden="true" className="h-4 w-4 text-amber-700" />
-              Travamentos nesta aula
+            <h5 className="flex items-center gap-1.5 text-sm font-bold text-ink">
+              Onde travou nesta aula
             </h5>
             {detail.friction.length ? (
-              <ul className="mt-1 space-y-1 text-sm text-slate-700">
+              <ul className="mt-1 space-y-1 text-sm text-ink-soft">
                 {detail.friction.map((item) => (
                   <li key={`${item.page}-${item.quote}`}>
                     Página {item.page}: “{item.quote}” ({item.barrier})
@@ -217,16 +212,16 @@ export function LivePeiDrawer({
                 ))}
               </ul>
             ) : (
-              <p className="muted mt-1">Sem travamento registrado nesta aula.</p>
+              <p className="muted mt-1">Não travou em nenhuma página.</p>
             )}
           </div>
 
           <div>
-            <h5 className="text-sm font-semibold text-slate-900">
-              Adaptações registradas
+            <h5 className="text-sm font-bold text-ink">
+              Adaptações combinadas
             </h5>
             {detail.adaptations.length ? (
-              <ul className="mt-1 space-y-1 text-sm text-slate-700">
+              <ul className="mt-1 space-y-1 text-sm text-ink-soft">
                 {detail.adaptations.map((item) => (
                   <li key={`${item.title}-${item.criterion}`}>
                     <strong>{item.title}:</strong> {item.criterion}
@@ -234,13 +229,13 @@ export function LivePeiDrawer({
                 ))}
               </ul>
             ) : (
-              <p className="muted mt-1">Nenhuma adaptação individual registrada.</p>
+              <p className="muted mt-1">Nenhuma adaptação individual.</p>
             )}
           </div>
 
           {detail.updates.length ? (
-            <div className="rounded-card bg-slate-50 p-2 text-sm text-slate-700">
-              <h5 className="font-semibold">Atualizações do PEI</h5>
+            <div className="rounded-card border border-board-line bg-board-tint/70 p-4 text-sm">
+              <h5 className="font-bold text-board">Para registrar no PEI</h5>
               <ul className="mt-1 list-disc space-y-1 pl-5">
                 {detail.updates.map((item) => (
                   <li key={item}>{item}</li>

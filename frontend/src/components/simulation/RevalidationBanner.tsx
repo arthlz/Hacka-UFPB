@@ -1,16 +1,10 @@
 "use client";
 
-import {
-  AlertTriangle,
-  Info,
-  Loader2,
-  RefreshCw,
-  Zap,
-} from "lucide-react";
+import { Loader2, RefreshCw, Zap } from "lucide-react";
 
-import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 
+/** Aviso de que a sala mudou depois do teste, com as duas formas de refazer o plano. */
 export function RevalidationBanner({
   reusedParallelFeedback,
   stale,
@@ -28,88 +22,65 @@ export function RevalidationBanner({
   targetName?: string;
   onSwitch: (mode: "full" | "judge_only") => void;
 }) {
+  if (!stale && !reusedParallelFeedback && !lastMode && !switching && !error) {
+    return null;
+  }
+
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 print:hidden">
       {stale ? (
-        <div
-          role="status"
-          className="flex flex-wrap items-start justify-between gap-3 rounded-card border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
-        >
-          <div className="flex items-start gap-2">
-            <AlertTriangle aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />
-            <div>
-              <p className="font-semibold">
-                A sala mudou desde este resultado
-                {targetName ? `: ${targetName}` : ""}.
-              </p>
-              <p className="mt-1">
-                Reavalie o mesmo material e os mesmos alunos para a nova
-                configuração. A comparação é o ponto do pitch.
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
+        <div role="status" className="notice notice-warn">
+          <p className="font-bold">
+            Este plano foi feito para outra sala
+            {targetName ? `. A sala agora é ${targetName}` : ""}.
+          </p>
+          <p className="mt-1">
+            Ajustar o plano é mais rápido: aproveita o que os alunos já disseram e
+            só troca o que depende da sala. Testar do zero faz todos lerem a aula
+            de novo.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
             <Button
               size="sm"
-              onClick={() => onSwitch("full")}
-              disabled={Boolean(switching)}
-              isLoading={switching === "full"}
-              icon={<RefreshCw aria-hidden="true" className="h-4 w-4" />}
-            >
-              Reavaliar tudo (full)
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
               onClick={() => onSwitch("judge_only")}
               disabled={Boolean(switching)}
               isLoading={switching === "judge_only"}
               icon={<Zap aria-hidden="true" className="h-4 w-4" />}
             >
-              Reavaliação rápida (judge_only)
+              Ajustar o plano à nova sala
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => onSwitch("full")}
+              disabled={Boolean(switching)}
+              isLoading={switching === "full"}
+              icon={<RefreshCw aria-hidden="true" className="h-4 w-4" />}
+            >
+              Testar do zero na nova sala
             </Button>
           </div>
         </div>
-      ) : null}
-
-      {reusedParallelFeedback ? (
-        <div
-          role="status"
-          className="flex flex-wrap items-center gap-2 rounded-card border border-indigo-200 bg-indigo-50 p-3 text-sm text-indigo-950"
-        >
-          <Info aria-hidden="true" className="h-4 w-4" />
-          <span>
-            Reavaliação rápida: feedback dos alunos reaproveitado; plano
-            revalidado para a nova sala.
-          </span>
-          <Badge tone="info">judge_only</Badge>
-        </div>
+      ) : reusedParallelFeedback ? (
+        <p role="status" className="notice border-pen-line bg-pen-tint text-ink">
+          Plano ajustado à nova sala. As falas dos alunos são as do teste anterior;
+          só mudou o que depende da sala.
+        </p>
       ) : lastMode === "full" ? (
-        <div
-          role="status"
-          className="flex flex-wrap items-center gap-2 rounded-card border border-slate-200 bg-slate-50 p-3 text-sm text-slate-800"
-        >
-          <RefreshCw aria-hidden="true" className="h-4 w-4" />
-          <span>
-            Reavaliação completa: roleplay e Juiz rodaram de novo para a sala
-            atual.
-          </span>
-          <Badge tone="neutral">full</Badge>
-        </div>
+        <p role="status" className="notice border-pen-line bg-pen-tint text-ink">
+          Teste refeito do zero para a sala atual.
+        </p>
       ) : null}
 
       {switching ? (
-        <p className="flex items-center gap-2 text-sm text-slate-700" role="status">
+        <p className="flex items-center gap-2 text-sm" role="status">
           <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
-          Reavaliando o plano…
+          Refazendo o plano para a nova sala…
         </p>
       ) : null}
 
       {error ? (
-        <p
-          role="alert"
-          className="rounded-card border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-950"
-        >
+        <p role="alert" className="notice notice-error">
           {error}
         </p>
       ) : null}

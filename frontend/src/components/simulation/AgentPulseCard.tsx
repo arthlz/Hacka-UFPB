@@ -1,78 +1,60 @@
 "use client";
 
-import {
-  AlertTriangle,
-  CheckCircle2,
-  Circle,
-  Loader2,
-} from "lucide-react";
+import { AlertTriangle, Check, Loader2 } from "lucide-react";
 
 import { cn } from "../../lib/cn";
 
 type Status = "idle" | "running" | "done" | "failed";
 
-const TONES: Record<Status, string> = {
-  idle: "border-slate-200 bg-slate-50 text-slate-700",
-  running: "border-indigo-200 bg-indigo-50 text-indigo-950",
-  done: "border-emerald-200 bg-emerald-50 text-emerald-950",
-  failed: "border-amber-300 bg-amber-50 text-amber-950",
-};
-
 const LABELS: Record<Status, string> = {
   idle: "Aguardando",
-  running: "Analisando…",
-  done: "Concluiu",
-  failed: "Não participou desta simulação",
+  running: "Lendo a aula…",
+  done: "Terminou de ler",
+  failed: "Não conseguiu participar deste teste",
 };
 
+/** Um leitor do teste (a turma ou um aluno) e em que ponto ele está. */
 export function AgentPulseCard({
   name,
   subtitle,
   status,
-  latencyMs,
 }: {
   name: string;
   subtitle?: string;
   status: Status;
-  latencyMs?: number;
 }) {
-  const Icon =
-    status === "running"
-      ? Loader2
-      : status === "done"
-        ? CheckCircle2
-        : status === "failed"
-          ? AlertTriangle
-          : Circle;
-
   return (
-    <div
-      className={cn(
-        "rounded-card border p-3 transition-colors",
-        TONES[status],
-      )}
-    >
-      <div className="flex items-start gap-2">
-        <Icon
-          aria-hidden="true"
-          className={cn(
-            "mt-0.5 h-4 w-4 shrink-0",
-            status === "running" ? "animate-spin" : "",
-          )}
-        />
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold">{name}</p>
-          {subtitle ? (
-            <p className="truncate text-xs opacity-80">{subtitle}</p>
-          ) : null}
-          <p className="mt-1 text-xs font-medium">{LABELS[status]}</p>
-          {latencyMs !== undefined ? (
-            <p className="mt-1 text-xs tabular-nums opacity-80">
-              {Math.round(latencyMs)} ms
-            </p>
-          ) : null}
-        </div>
-      </div>
-    </div>
+    <li className="flex items-center gap-3 py-2.5">
+      <span
+        aria-hidden="true"
+        className={cn(
+          "flex h-7 w-7 shrink-0 items-center justify-center rounded-badge border-2",
+          status === "done" && "border-board bg-board text-white",
+          status === "running" && "border-pen text-pen",
+          status === "failed" && "border-hi-line bg-hi-tint text-hi-deep",
+          status === "idle" && "border-line-strong text-ink-faint",
+        )}
+      >
+        {status === "done" ? (
+          <Check className="h-4 w-4" strokeWidth={3} />
+        ) : status === "running" ? (
+          <Loader2 className="h-4 w-4 animate-spin" />
+        ) : status === "failed" ? (
+          <AlertTriangle className="h-4 w-4" />
+        ) : null}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="font-bold">{name}</span>
+        {subtitle ? <span className="text-ink-soft">, {subtitle}</span> : null}
+      </span>
+      <span
+        className={cn(
+          "shrink-0 text-sm",
+          status === "failed" ? "font-bold text-hi-deep" : "text-ink-soft",
+        )}
+      >
+        {LABELS[status]}
+      </span>
+    </li>
   );
 }

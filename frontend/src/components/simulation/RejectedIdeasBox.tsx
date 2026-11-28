@@ -1,27 +1,40 @@
 "use client";
 
-import { ShieldAlert } from "lucide-react";
+import { parseRejected } from "../../lib/plan";
 
+/** Ideias que o plano descartou porque a sala não comporta, com o que entrou no lugar. */
 export function RejectedIdeasBox({ ideas }: { ideas: string[] }) {
   if (!ideas.length) return null;
   return (
-    <aside
-      className="rounded-card border border-amber-300 bg-amber-50 p-4"
-      aria-label="Sugestões vetadas pelo Juiz"
-    >
-      <h3 className="flex items-center gap-2 text-sm font-semibold text-amber-950">
-        <ShieldAlert aria-hidden="true" className="h-5 w-5" />
-        Sugestões utópicas vetadas pelo Juiz
+    <section aria-labelledby="descartadas-titulo" className="border-t-2 border-ink pt-3">
+      <h3 id="descartadas-titulo" className="font-display text-xl font-bold">
+        Ideias descartadas para esta sala
       </h3>
-      <p className="mt-1 text-sm text-amber-950">
-        O motivo é físico: o recurso não existe nesta sala. Nada foi “adaptado no
-        papel” sem alternativa executável.
+      <p className="muted mt-1 max-w-2xl">
+        Seriam boas adaptações em outra escola. Aqui ficaram de fora porque pedem
+        algo que a sala não tem, e cada uma foi trocada por uma alternativa que cabe.
       </p>
-      <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-amber-950">
-        {ideas.map((idea) => (
-          <li key={idea}>{idea}</li>
-        ))}
+      <ul className="mt-4 grid gap-x-10 gap-y-4 md:grid-cols-2">
+        {ideas.map((raw) => {
+          const item = parseRejected(raw);
+          return (
+            <li key={raw} className="border-l-[3px] border-mark pl-4 text-base">
+              <p className="font-bold">{item.idea}</p>
+              {item.reason ? (
+                <p className="text-ink-soft">
+                  {item.where ? `${item.where}. ` : ""}Descartada porque {item.reason}.
+                </p>
+              ) : null}
+              {item.instead ? (
+                <p>
+                  <span className="font-bold text-board">No lugar: </span>
+                  {item.instead}
+                </p>
+              ) : null}
+            </li>
+          );
+        })}
       </ul>
-    </aside>
+    </section>
   );
 }

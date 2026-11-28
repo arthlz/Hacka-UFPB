@@ -1,11 +1,10 @@
 "use client";
 
-import { FileUp, Loader2, Sparkles } from "lucide-react";
+import { FileUp, Loader2 } from "lucide-react";
 import { useId, useState } from "react";
 
 import { cn } from "../../lib/cn";
 import type { LessonDocument } from "../../types/domain";
-import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 
 const MAX_BYTES = 15 * 1024 * 1024;
@@ -32,11 +31,13 @@ export function LessonUploader({
   const accept = (file: File | null) => {
     if (!file) return;
     if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
-      setLocalError("Envie um PDF nativo com texto selecionável.");
+      setLocalError(
+        "Esse arquivo não é PDF. Exporte os slides ou o documento como PDF e envie de novo.",
+      );
       return;
     }
     if (file.size > MAX_BYTES) {
-      setLocalError("O PDF passa de 15 MB. Reduza o arquivo.");
+      setLocalError("O PDF passa de 15 MB. Envie uma versão menor ou com menos imagens.");
       return;
     }
     setLocalError(null);
@@ -49,10 +50,8 @@ export function LessonUploader({
     <div className="space-y-4">
       <div
         className={cn(
-          "rounded-card border-2 border-dashed p-5 text-center transition-colors",
-          dragging
-            ? "border-indigo-500 bg-indigo-50"
-            : "border-slate-300 bg-slate-50",
+          "rounded-card border-2 border-dashed p-6 transition-colors",
+          dragging ? "border-board bg-board-tint" : "border-line-strong bg-paper",
         )}
         onDragOver={(event) => {
           event.preventDefault();
@@ -65,61 +64,51 @@ export function LessonUploader({
           accept(event.dataTransfer.files?.[0] ?? null);
         }}
       >
-        <FileUp aria-hidden="true" className="mx-auto h-7 w-7 text-slate-500" />
-        <p className="mt-2 font-semibold text-slate-900">
-          Arraste a aula em PDF ou escolha um arquivo
+        <p className="font-bold">
+          {lesson
+            ? "Trocar o material: arraste outro PDF para cá"
+            : "Arraste o PDF da aula para cá"}
         </p>
-        <p className="muted mt-1">PDF nativo, até 15 MB e 25 páginas.</p>
-        <label
-          htmlFor={inputId}
-          className="mt-3 inline-flex min-h-11 cursor-pointer items-center justify-center rounded-card border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:border-indigo-400 hover:text-indigo-800"
-        >
-          Escolher PDF
-        </label>
-        <input
-          id={inputId}
-          type="file"
-          accept=".pdf,application/pdf"
-          className="sr-only"
-          onChange={(event) => accept(event.target.files?.[0] ?? null)}
-          disabled={uploading}
-        />
-        <div className="mt-3">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={onExample}
-            isLoading={exampleLoading}
-            icon={<Sparkles aria-hidden="true" className="h-4 w-4" />}
+        <p className="muted mt-1">
+          Slides ou apostila em PDF com texto selecionável, até 15 MB e 25 páginas.
+        </p>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <label
+            htmlFor={inputId}
+            className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-control bg-board px-4 py-2 font-bold text-white hover:bg-board-deep has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-pen"
           >
-            Carregar aula exemplo (Matemática — 6 slides)
+            <FileUp aria-hidden="true" className="h-5 w-5" />
+            Escolher PDF
+            <input
+              id={inputId}
+              type="file"
+              accept=".pdf,application/pdf"
+              className="sr-only"
+              onChange={(event) => accept(event.target.files?.[0] ?? null)}
+              disabled={uploading}
+            />
+          </label>
+          <Button variant="secondary" onClick={onExample} isLoading={exampleLoading}>
+            Usar a aula de exemplo
           </Button>
         </div>
+        <p className="muted mt-3">
+          A aula de exemplo é de Matemática do 8º ano: equações do primeiro grau, 6
+          páginas.
+        </p>
       </div>
 
       {uploading ? (
-        <p className="flex items-center gap-2 text-sm text-slate-700" role="status">
+        <p className="flex items-center gap-2 text-sm" role="status">
           <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
-          Extraindo, sanitizando e conferindo páginas…
+          Lendo as páginas e retirando nomes e documentos…
         </p>
       ) : null}
 
       {shownError ? (
-        <p
-          role="alert"
-          className="rounded-card border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-950"
-        >
+        <p role="alert" className="notice notice-error">
           {shownError}
         </p>
-      ) : null}
-
-      {lesson ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-card border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-950">
-          <span className="font-semibold">Material carregado:</span>
-          <span>{lesson.filename}</span>
-          <Badge tone="success">{lesson.total_pages} páginas</Badge>
-          <Badge tone="info">{lesson.id}</Badge>
-        </div>
       ) : null}
     </div>
   );
