@@ -252,6 +252,22 @@ def test_roles_get_distinct_tokens():
     )
 
 
+@pytest.mark.parametrize(
+    "header",
+    [
+        "Nome do aluno: Renato Braga",
+        "Nome completo: Renato Braga",
+        "Turma: 8B | Aluno: Renato Braga",
+        "Avaliação Diagnóstica - Estudante: RENATO BRAGA",
+    ],
+)
+def test_header_layouts_identify_the_profile_holder(header):
+    result = scrub(header + "\nQ1: x = 5. Correto.", SessionAliasRegistry(start=3))
+    assert "[ALUNO_D]" in result.sanitized_text and "[ALUNO_E]" not in result.sanitized_text
+    assert "renato" not in result.sanitized_text.casefold()
+    assert result.sanitized_text.endswith("Q1: x = 5. Correto.")
+
+
 def test_lesson_characters_never_take_student_letters():
     result = scrub(
         "João comprou 5 lápis e Maria comprou 3. Depois João deu 2 a Maria.",

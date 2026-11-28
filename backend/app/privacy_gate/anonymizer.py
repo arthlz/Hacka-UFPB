@@ -149,7 +149,8 @@ PATTERNS = [
     ),
 ]
 LABELLED = re.compile(
-    r"(?i)\b(?P<label>alun[oa]|nome|estudante|respons[áa]vel|m[ãa]e|pai|prof(?:essor[a]?)?\.?)"
+    r"(?i)\b(?P<label>nome(?:[ \t]+(?:completo|d[oa][ \t]+(?:alun[oa]|estudante)))?"
+    r"|alun[oa]|estudante|respons[áa]vel|m[ãa]e|pai|prof(?:essor[a]?)?\.?)"
     r"[ \t]*:[ \t]*(?P<pii>[^\d,:|;\n\f—]{1,100})"
 )
 CUES = (
