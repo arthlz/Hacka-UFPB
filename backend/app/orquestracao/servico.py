@@ -10,6 +10,7 @@ from app.db.database import Database
 from app.observability.logging import log_event
 from app.privacy_gate.anonymizer import ensure_safe
 
+from . import bncc as bncc_mod
 from . import classroom as sala_mod
 from .etapas import (
     gerar_documento_slides,
@@ -27,6 +28,7 @@ from .schemas import (
     TURMA,
     AulaOrquestrada,
     EventoAulaSSE,
+    HabilidadeAula,
     MensagemOrquestracao,
     Parecer,
     Replica,
@@ -223,8 +225,16 @@ class OrquestracaoJobs:
                 ),
             )
             aula.habilidades_bncc, aula.suposicoes_bncc = await resolver_bncc_aula(
-                llm, aula.disciplina, aula.assunto, turma.turma.serie
+                llm,
+                aula.disciplina,
+                aula.assunto,
+                turma.turma.serie,
+                escolhidas=aula.habilidades_escolhidas,
             )
+            aula.habilidades_detalhe = [
+                HabilidadeAula(**d)
+                for d in bncc_mod.detalhes(aula.disciplina, aula.habilidades_bncc)
+            ]
             aula.rascunho = await planejar_rascunho(
                 llm,
                 disciplina=aula.disciplina,

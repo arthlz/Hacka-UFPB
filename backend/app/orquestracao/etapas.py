@@ -1,13 +1,13 @@
 """Etapas dos agentes DeepSeek: Visão, Estruturador, Planejador, Agentes R1/R2, Juiz e Slides."""
 
 import asyncio
-import json
 import re
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 
 from app.config import Settings
 
+from . import bncc as bncc_mod
 from . import classroom as sala_mod
 from .classroom import Campos, Layout, reconciliar_cadeiras_grade
 from .llm import DeepSeekClient, ImagemMemoria, bloco, carregar_prompt
@@ -44,7 +44,7 @@ from .schemas import (
     TurmaFormularioInput,
     VetorPercepcao,
 )
-from .validacao import contem, sem_acento, violacoes
+from .validacao import contem, violacoes
 
 BNCC_DIR = Path(__file__).parent / "bncc"
 _BNCC_PADRAO = re.compile(r"^(EF\d{2}[A-Z]{2}\d{2}|EM13[A-Z]{3}\d{3})$")
@@ -58,11 +58,8 @@ Notificar = Callable[[int, str, str, str, str], Awaitable[None]]
 
 
 def catalogo_bncc(disciplina: str) -> dict[str, str]:
-    chave = sem_acento(disciplina).lower().strip()
-    arquivo = BNCC_DIR / f"{chave}.json"
-    if not arquivo.exists():
-        return {}
-    return json.loads(arquivo.read_text(encoding="utf-8"))["habilidades"]
+    _, habilidades = bncc_mod.carregar(disciplina)
+    return bncc_mod.texto_para_prompt(habilidades)
 
 
 def disciplinas_com_catalogo() -> list[str]:
@@ -215,8 +212,16 @@ def perfil_turma_minimo(form: TurmaFormularioInput) -> PerfilTurma:
 
 
 async def resolver_bncc_aula(
-    llm: DeepSeekClient, disciplina: str, assunto: str, serie: str
+    llm: DeepSeekClient,
+    disciplina: str,
+    assunto: str,
+    serie: str,
+    escolhidas: list[str] | None = None,
 ) -> tuple[list[str], list[str]]:
+    """Se o professor já confirmou as habilidades, usa exatamente essas e não chama o modelo."""
+    if escolhidas:
+        return list(dict.fromkeys(escolhidas)), []
+
     catalogo = catalogo_bncc(disciplina)
 
     def validar(saida: HabilidadesAulaLLM) -> list[str]:

@@ -1,15 +1,18 @@
 "use client";
 
-import { BookOpen, FileUp, Play, Sparkles } from "lucide-react";
-import { useState } from "react";
+import { BookOpen, Check, FileUp, GraduationCap, Play, Sparkles } from "lucide-react";
+import { useEffect, useState } from "react";
 
 import { ApiRequestError } from "../../lib/api";
+import { cn } from "../../lib/cn";
 import { nomeExibicaoAgente } from "../../lib/cofreNomes";
 import { EXEMPLO_AULA_FORM } from "../../lib/exemploOrquestracao";
 import {
   extrairConteudoBase,
   iniciarAulaOrquestrada,
   RECURSO_ORQ_ROTULOS,
+  sugerirHabilidadesBNCC,
+  type SugestoesBNCC,
   type TurmaOrquestrada,
 } from "../../lib/orquestracaoApi";
 import { Badge } from "../ui/Badge";
@@ -31,16 +34,68 @@ export function FormularioNovaAula({
   const [tituloBase, setTituloBase] = useState("");
   const [conteudoBase, setConteudoBase] = useState("");
   const [rodadas, setRodadas] = useState<1 | 2>(2);
+  const [habilidadesEscolhidas, setHabilidadesEscolhidas] = useState<string[]>([]);
+  const [sugestoes, setSugestoes] = useState<SugestoesBNCC | null>(null);
+  const [carregandoSugestoes, setCarregandoSugestoes] = useState(false);
   const [extraindoArquivo, setExtraindoArquivo] = useState(false);
   const [iniciando, setIniciando] = useState(false);
   const [infoExtracao, setInfoExtracao] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+
+  useEffect(() => {
+    const termo = assunto.trim();
+    if (disciplina.trim().length < 2 || (termo.length > 0 && termo.length < 3)) {
+      setSugestoes(null);
+      return;
+    }
+    let ativo = true;
+    setCarregandoSugestoes(true);
+    const timer = setTimeout(() => {
+      sugerirHabilidadesBNCC({
+        disciplina,
+        serie: turma.turma.serie,
+        assunto: termo,
+        tituloConteudoBase: tituloBase.trim(),
+      })
+        .then((resp) => {
+          if (!ativo) return;
+          setSugestoes(resp);
+          setHabilidadesEscolhidas((atuais) => {
+            if (atuais.length > 0) return atuais;
+            const melhor = resp.sugestoes[0];
+            return melhor && melhor.aderencia >= 60 ? [melhor.codigo] : [];
+          });
+        })
+        .catch(() => {
+          if (ativo) setSugestoes(null);
+        })
+        .finally(() => {
+          if (ativo) setCarregandoSugestoes(false);
+        });
+    }, 450);
+    return () => {
+      ativo = false;
+      clearTimeout(timer);
+      setCarregandoSugestoes(false);
+    };
+  }, [disciplina, assunto, tituloBase, turma.turma.serie]);
+
+  const alternarHabilidade = (codigo: string) => {
+    setHabilidadesEscolhidas((atuais) =>
+      atuais.includes(codigo)
+        ? atuais.filter((c) => c !== codigo)
+        : atuais.length >= 3
+          ? atuais
+          : [...atuais, codigo],
+    );
+  };
 
   const preencherExemploAula = () => {
     setDisciplina(EXEMPLO_AULA_FORM.disciplina);
     setAssunto(EXEMPLO_AULA_FORM.assunto);
     setTituloBase(EXEMPLO_AULA_FORM.titulo_conteudo_base);
     setConteudoBase(EXEMPLO_AULA_FORM.conteudo_base);
+    setHabilidadesEscolhidas(["EF07MA18"]);
     setInfoExtracao("Exemplo de capítulo do livro carregado.");
     setErro(null);
   };
@@ -84,6 +139,7 @@ export function FormularioNovaAula({
         titulo_conteudo_base: tituloBase.trim(),
         conteudo_base: conteudoBase.trim(),
         rodadas,
+        habilidades_escolhidas: habilidadesEscolhidas,
       });
       onIniciada(resp.aula_id);
     } catch (e) {
@@ -161,6 +217,80 @@ export function FormularioNovaAula({
       </div>
 
       <div className="space-y-3 rounded-card border border-line bg-paper p-4">
+        <div className="flex items-start gap-2">
+          <GraduationCap aria-hidden="true" className="mt-0.5 h-5 w-5 text-board" />
+          <div>
+            <p className="text-sm font-bold text-ink">
+              O que a BNCC pede nesta aula
+            </p>
+            <p className="text-xs text-ink-soft">
+              Sugerimos pelas habilidades do {turma.turma.serie} ligadas ao assunto que você
+              digitou. Você só confirma — não precisa abrir o documento da BNCC para descobrir o
+              código.
+            </p>
+          </div>
+        </div>
+
+        {carregandoSugestoes ? (
+          <p className="text-xs font-bold text-ink-soft">Procurando habilidades…</p>
+        ) : null}
+
+        {sugestoes && sugestoes.sugestoes.length > 0 ? (
+          <ul className="space-y-2">
+            {sugestoes.sugestoes.map((s, i) => {
+              const marcada = habilidadesEscolhidas.includes(s.codigo);
+              return (
+                <li key={s.codigo}>
+                  <label
+                    className={cn(
+                      "flex cursor-pointer gap-2.5 rounded-control border p-3 transition-colors",
+                      marcada
+                        ? "border-board bg-board-tint"
+                        : "border-line bg-sheet hover:border-line-strong",
+                    )}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={marcada}
+                      onChange={() => alternarHabilidade(s.codigo)}
+                      className="mt-1 h-4 w-4 accent-board"
+                      disabled={emExecucao}
+                    />
+                    <span className="min-w-0">
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-bold text-ink">
+                          {s.para_o_professor}
+                        </span>
+                        {i === 0 && !marcada ? (
+                          <Badge tone="info">mais próxima do seu assunto</Badge>
+                        ) : null}
+                      </span>
+                      <span className="mt-1 block text-xs text-ink-soft">
+                        {s.objeto} · {s.motivo}
+                      </span>
+                      <span className="mt-0.5 block font-mono text-[11px] text-ink-faint">
+                        {s.codigo} · {s.unidade}
+                      </span>
+                    </span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
+
+        {sugestoes?.aviso ? (
+          <p className="text-xs text-ink-soft">{sugestoes.aviso}</p>
+        ) : null}
+
+        <p className="text-xs text-ink-faint">
+          Pode deixar sem marcar: o planejador escolhe a habilidade e registra a dúvida no plano
+          para você conferir depois. Marcar aqui só garante que a aula siga exatamente o que você
+          confirmou.
+        </p>
+      </div>
+
+      <div className="space-y-3 rounded-card border border-line bg-paper p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <BookOpen aria-hidden="true" className="h-5 w-5 text-board" />
@@ -215,17 +345,24 @@ export function FormularioNovaAula({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <label className="flex items-center gap-2 text-sm font-bold">
-          <span>Profundidade do diálogo entre agentes:</span>
-          <select
-            value={rodadas}
-            onChange={(e) => setRodadas(Number(e.target.value) as 1 | 2)}
-            className="rounded-control border border-line-strong bg-sheet px-3 py-1.5 font-normal"
-          >
-            <option value={2}>2 rodadas (pareceres paralelos + réplica no mural)</option>
-            <option value={1}>1 rodada rápida (apenas pareceres paralelos)</option>
-          </select>
-        </label>
+        <div>
+          <label className="flex flex-wrap items-center gap-2 text-sm font-bold">
+            <span>Quanto os agentes conversam entre si:</span>
+            <select
+              value={rodadas}
+              onChange={(e) => setRodadas(Number(e.target.value) as 1 | 2)}
+              className="rounded-control border border-line-strong bg-sheet px-3 py-1.5 font-normal"
+            >
+              <option value={2}>Conversa completa: cada aluno lê a aula e responde aos colegas</option>
+              <option value={1}>Conversa curta: cada aluno só dá a primeira opinião</option>
+            </select>
+          </label>
+          <p className="mt-1 text-xs text-ink-soft">
+            {rodadas === 2
+              ? "Recomendado. Os agentes discordam, se apoiam e o Juiz resolve os conflitos antes de fechar o plano."
+              : "Mais rápido e mais barato. Os agentes não reagem uns aos outros, então há menos ajustes finos."}
+          </p>
+        </div>
 
         <Button
           type="submit"

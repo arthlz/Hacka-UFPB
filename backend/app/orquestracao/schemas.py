@@ -340,6 +340,7 @@ class NovaAulaInput(Base):
     conteudo_base: str = Field(default="", max_length=60000)
     titulo_conteudo_base: str = Field(default="", max_length=200)
     rodadas: Literal[1, 2] = 2
+    habilidades_escolhidas: list[str] = Field(default_factory=list, max_length=3)
 
 
 class HabilidadesAulaLLM(Base):
@@ -630,6 +631,13 @@ class EventoAulaSSE(Base):
     emitido_em: str
 
 
+class HabilidadeAula(Base):
+    codigo: str
+    unidade: str = ""
+    objeto: str = ""
+    para_o_professor: str = ""
+
+
 class AulaOrquestrada(Base):
     id: str
     turma_id: str
@@ -643,6 +651,8 @@ class AulaOrquestrada(Base):
     possui_conteudo_base: bool = False
     conteudo_base_resumo: str = ""
     habilidades_bncc: list[str] = []
+    habilidades_detalhe: list[HabilidadeAula] = []
+    habilidades_escolhidas: list[str] = []
     suposicoes_bncc: list[str] = []
     rodadas: int = 2
     modelos: dict[str, str] = {}
@@ -663,3 +673,22 @@ class AulaOrquestrada(Base):
     custo_total_brl: float = 0.0
     avisos: list[str] = []
     erro: str | None = None
+
+
+class SugestaoHabilidade(Base):
+    codigo: str
+    ano: int
+    unidade: str
+    objeto: str
+    descricao: str
+    para_o_professor: str
+    motivo: str
+    aderencia: int = Field(ge=0, le=100)
+
+
+class SugestoesBNCC(Base):
+    disciplina: str
+    serie: str
+    unidade_tematica: str = ""
+    sugestoes: list[SugestaoHabilidade] = []
+    aviso: str = ""

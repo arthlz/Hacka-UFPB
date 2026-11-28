@@ -68,6 +68,9 @@ def exportar_plano_markdown(turma: TurmaOrquestrada, aula: AulaOrquestrada) -> s
     ]
     if j.plano.habilidades_bncc:
         linhas.append(f"- **BNCC:** {', '.join(j.plano.habilidades_bncc)}")
+        for h in aula.habilidades_detalhe:
+            if h.codigo in j.plano.habilidades_bncc:
+                linhas.append(f"  - {h.codigo} · {h.objeto}: {h.para_o_professor}")
     if aula.possui_conteudo_base:
         linhas.append(
             f"- **Conteúdo base utilizado:** {aula.titulo_conteudo_base or 'Capítulo/texto enviado pelo professor'}"

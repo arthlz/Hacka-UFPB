@@ -700,6 +700,9 @@ def test_jornada_completa_orquestracao_com_capitulo_base_e_slides(tmp_path):
         # O documento do professor usa rótulos legíveis, não os enums internos
         assert "livro_didatico" not in md_plano.text
         assert "Livro didático por aluno" in md_plano.text
+        # A habilidade da BNCC vem explicada em português, sem exigir consulta ao documento
+        assert "EF07MA18" in md_plano.text
+        assert "Montar e resolver equações do 1º grau" in md_plano.text
 
         md_slides = client.get(f"/api/orquestracao/aulas/{aula_id}/roteiro-slides.md")
         assert md_slides.status_code == 200
@@ -711,3 +714,148 @@ def test_jornada_completa_orquestracao_com_capitulo_base_e_slides(tmp_path):
         _sem_canarios(json.dumps(aula, ensure_ascii=False))
         _sem_canarios(md_plano.text)
         _sem_canarios(md_slides.text)
+
+
+def _payload_turma() -> dict:
+    return {
+        "nome": "7º Ano C",
+        "serie": "7º ano EF",
+        "total_alunos": 32,
+        "duracao_min": 50,
+        "mediador": False,
+        "recursos": ["quadro", "livro_didatico"],
+        "nivel_ruido_base": "medio",
+        "descricao_turma": "Turma iniciando equações do 1º grau.",
+        "dinamica_sala": "Conversa bastante no fundo; cópia do quadro demora.",
+        "sala": {
+            "total_cadeiras": 30,
+            "grade": {"cols": 6, "filas": 5},
+            "estruturas": [
+                {
+                    "tipo": "quadro",
+                    "parede": "frente",
+                    "trecho": "inteiro",
+                    "descricao": "quadro branco",
+                },
+                {
+                    "tipo": "janela",
+                    "parede": "esquerda",
+                    "trecho": "inteiro",
+                    "ruido": "alto",
+                    "descricao": "pátio",
+                },
+            ],
+            "celulas_bloqueadas": [],
+            "carteiras_moveis": True,
+            "ancora": {"col": 1, "fila": 1},
+            "origem_layout": "foto_confirmada",
+        },
+        "quantidade_com_especificidade": 1,
+        "alunos": [
+            {
+                "descricao": "Raciocínio rápido, erra o sinal ao isolar x e perde o foco perto da janela.",
+                "posicao": {"col": 0, "fila": 3},
+            }
+        ],
+    }
+
+
+def _criar_turma_minima(client) -> str:
+    criada = client.post("/api/orquestracao/turmas", json=_payload_turma())
+    assert criada.status_code == 201, criada.text
+    return criada.json()["turma"]["id"]
+
+
+def test_sugestoes_bncc_em_linguagem_de_professor(tmp_path):
+    app = _criar_cliente(tmp_path)
+    with TestClient(app) as client:
+        r = client.get(
+            "/api/orquestracao/bncc/sugestoes",
+            params={
+                "disciplina": "Matemática",
+                "serie": "7º ano EF",
+                "assunto": "Equações do primeiro grau",
+            },
+        )
+        assert r.status_code == 200
+        dados = r.json()
+        assert dados["unidade_tematica"] == "Álgebra"
+        assert dados["sugestoes"][0]["codigo"] == "EF07MA18"
+        primeira = dados["sugestoes"][0]
+        # O professor recebe explicação em português, não só o código
+        assert primeira["para_o_professor"].startswith("Montar e resolver equações")
+        assert primeira["objeto"] == "Equações polinomiais de 1º grau"
+        assert "7º ano" in primeira["motivo"]
+        assert 0 < primeira["aderencia"] <= 100
+        # A sugestão é determinística: nenhum modelo foi chamado
+        assert FakeDeepSeek.enviadas == []
+
+        # Assunto fora do catálogo não inventa habilidade
+        fora = client.get(
+            "/api/orquestracao/bncc/sugestoes",
+            params={
+                "disciplina": "Matemática",
+                "serie": "7º ano EF",
+                "assunto": "frações",
+            },
+        )
+        assert fora.status_code == 200
+        assert fora.json()["sugestoes"] == []
+        assert "Nenhuma habilidade casou" in fora.json()["aviso"]
+
+        # Disciplina sem catálogo explica que o plano segue e a habilidade fica em dúvida
+        sem_catalogo = client.get(
+            "/api/orquestracao/bncc/sugestoes",
+            params={
+                "disciplina": "História",
+                "serie": "7º ano EF",
+                "assunto": "Brasil colônia",
+            },
+        )
+        assert sem_catalogo.status_code == 200
+        assert sem_catalogo.json()["sugestoes"] == []
+        assert "não há catálogo" in sem_catalogo.json()["aviso"]
+
+
+def test_habilidades_confirmadas_pelo_professor_dispensam_busca_na_bncc(tmp_path):
+    app = _criar_cliente(tmp_path)
+    with TestClient(app) as client:
+        turma_id = _criar_turma_minima(client)
+
+        # Código que não existe no catálogo é recusado antes de gastar chamada
+        invalida = client.post(
+            f"/api/orquestracao/turmas/{turma_id}/aulas",
+            json={
+                "disciplina": "Matemática",
+                "assunto": "Equações do primeiro grau",
+                "habilidades_escolhidas": ["EF07MA99"],
+                "rodadas": 1,
+            },
+        )
+        assert invalida.status_code == 422
+        assert "EF07MA99" in invalida.json()["message"]
+
+        iniciada = client.post(
+            f"/api/orquestracao/turmas/{turma_id}/aulas",
+            json={
+                "disciplina": "Matemática",
+                "assunto": "Equações do primeiro grau",
+                "habilidades_escolhidas": ["EF07MA18"],
+                "rodadas": 1,
+            },
+        )
+        assert iniciada.status_code == 202
+        aula_id = iniciada.json()["aula_id"]
+
+        with client.stream(
+            "GET", f"/api/orquestracao/aulas/{aula_id}/eventos"
+        ) as resp_sse:
+            assert resp_sse.status_code == 200
+            eventos = _consumir_sse("".join(resp_sse.iter_text()))
+        assert eventos[-1]["tipo"] == "CONCLUIDA"
+
+        aula = client.get(f"/api/orquestracao/aulas/{aula_id}").json()
+        assert aula["habilidades_escolhidas"] == ["EF07MA18"]
+        assert aula["habilidades_bncc"] == ["EF07MA18"]
+        # Sem a confirmação do professor, o modelo seria chamado para escolher a habilidade
+        assert all(p != "bncc_aula" for p, _, _ in FakeDeepSeek.enviadas)

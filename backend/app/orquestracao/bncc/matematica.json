@@ -1,25 +1,272 @@
 {
   "fonte": "BNCC (MEC, 2018), Matemática, unidade temática Álgebra, 6º ao 9º ano. Catálogo parcial: ampliar por unidade temática conforme novos assuntos.",
+  "unidade_tematica": "Álgebra",
   "habilidades": {
-    "EF06MA14": "Reconhecer que a relação de igualdade matemática não se altera ao adicionar, subtrair, multiplicar ou dividir os seus dois membros por um mesmo número e utilizar essa noção para determinar valores desconhecidos na resolução de problemas.",
-    "EF06MA15": "Resolver e elaborar problemas que envolvam a partilha de uma quantidade em duas partes desiguais, envolvendo relações aditivas e multiplicativas, bem como a razão entre as partes e entre uma das partes e o todo.",
-    "EF07MA13": "Compreender a ideia de variável, representada por letra ou símbolo, para expressar relação entre duas grandezas, diferenciando-a da ideia de incógnita.",
-    "EF07MA14": "Classificar sequências em recursivas e não recursivas, reconhecendo que o conceito de recursão está presente não apenas na matemática, mas também nas artes e na literatura.",
-    "EF07MA15": "Utilizar a simbologia algébrica para expressar regularidades encontradas em sequências numéricas.",
-    "EF07MA16": "Reconhecer se duas expressões algébricas obtidas para descrever a regularidade de uma mesma sequência numérica são ou não equivalentes.",
-    "EF07MA17": "Resolver e elaborar problemas que envolvam variação de proporcionalidade direta e de proporcionalidade inversa entre duas grandezas, utilizando sentença algébrica para expressar a relação entre elas.",
-    "EF07MA18": "Resolver e elaborar problemas que possam ser representados por equações polinomiais de 1º grau, redutíveis à forma ax + b = c, fazendo uso das propriedades da igualdade.",
-    "EF08MA06": "Resolver e elaborar problemas que envolvam cálculo do valor numérico de expressões algébricas, utilizando as propriedades das operações.",
-    "EF08MA07": "Associar uma equação linear de 1º grau com duas incógnitas a uma reta no plano cartesiano.",
-    "EF08MA08": "Resolver e elaborar problemas relacionados ao seu contexto próximo, que possam ser representados por sistemas de equações de 1º grau com duas incógnitas e interpretá-los, utilizando, inclusive, o plano cartesiano como recurso.",
-    "EF08MA09": "Resolver e elaborar, com e sem uso de tecnologias, problemas que possam ser representados por equações polinomiais de 2º grau do tipo ax² = b.",
-    "EF08MA10": "Identificar a regularidade de uma sequência numérica ou figural não recursiva e construir um algoritmo por meio de um fluxograma que permita indicar os números ou as figuras seguintes.",
-    "EF08MA11": "Identificar a regularidade de uma sequência numérica recursiva e construir um algoritmo por meio de um fluxograma que permita indicar os números seguintes.",
-    "EF08MA12": "Identificar a natureza da variação de duas grandezas, diretamente, inversamente proporcionais ou não proporcionais, expressando a relação existente por meio de sentença algébrica e representá-la no plano cartesiano.",
-    "EF08MA13": "Resolver e elaborar problemas que envolvam grandezas diretamente ou inversamente proporcionais, por meio de estratégias variadas.",
-    "EF09MA06": "Compreender as funções como relações de dependência unívoca entre duas variáveis e suas representações numérica, algébrica e gráfica e utilizar esse conceito para analisar situações que envolvam relações funcionais entre duas variáveis.",
-    "EF09MA07": "Resolver problemas que envolvam a razão entre duas grandezas de espécies diferentes, como velocidade e densidade demográfica.",
-    "EF09MA08": "Resolver e elaborar problemas que envolvam relações de proporcionalidade direta e inversa entre duas ou mais grandezas, inclusive escalas, divisão em partes proporcionais e taxa de variação, em contextos socioculturais, ambientais e de outras áreas.",
-    "EF09MA09": "Compreender os processos de fatoração de expressões algébricas, com base em suas relações com os produtos notáveis, para resolver e elaborar problemas que possam ser representados por equações polinomiais do 2º grau."
+    "EF06MA14": {
+      "ano": 6,
+      "objeto": "Propriedades da igualdade",
+      "descricao": "Reconhecer que a relação de igualdade matemática não se altera ao adicionar, subtrair, multiplicar ou dividir os seus dois membros por um mesmo número e utilizar essa noção para determinar valores desconhecidos na resolução de problemas.",
+      "para_o_professor": "Entender que a balança continua equilibrada quando se faz a mesma operação dos dois lados e usar isso para descobrir o valor desconhecido.",
+      "palavras_chave": [
+        "igualdade",
+        "balança",
+        "equilíbrio",
+        "operação inversa",
+        "valor desconhecido",
+        "propriedade"
+      ]
+    },
+    "EF06MA15": {
+      "ano": 6,
+      "objeto": "Partilha de uma quantidade em duas partes desiguais",
+      "descricao": "Resolver e elaborar problemas que envolvam a partilha de uma quantidade em duas partes desiguais, envolvendo relações aditivas e multiplicativas, bem como a razão entre as partes e entre uma das partes e o todo.",
+      "para_o_professor": "Dividir uma quantidade em duas partes diferentes (uma maior que a outra) e explicar a relação entre elas e o total.",
+      "palavras_chave": [
+        "partilha",
+        "dividir",
+        "partes desiguais",
+        "razão",
+        "problema aditivo",
+        "problema multiplicativo"
+      ]
+    },
+    "EF07MA13": {
+      "ano": 7,
+      "objeto": "A ideia de variável e de incógnita",
+      "descricao": "Compreender a ideia de variável, representada por letra ou símbolo, para expressar relação entre duas grandezas, diferenciando-a da ideia de incógnita.",
+      "para_o_professor": "Diferenciar a letra que representa um valor fixo a descobrir (incógnita) da letra que varia conforme a situação (variável).",
+      "palavras_chave": [
+        "variável",
+        "incógnita",
+        "letra",
+        "símbolo",
+        "grandezas",
+        "expressão algébrica"
+      ]
+    },
+    "EF07MA14": {
+      "ano": 7,
+      "objeto": "Sequências recursivas e não recursivas",
+      "descricao": "Classificar sequências em recursivas e não recursivas, reconhecendo que o conceito de recursão está presente não apenas na matemática, mas também nas artes e na literatura.",
+      "para_o_professor": "Reconhecer padrões que se repetem a partir do termo anterior e padrões que dependem só da posição do termo.",
+      "palavras_chave": [
+        "sequência",
+        "padrão",
+        "recursiva",
+        "regularidade",
+        "termo"
+      ]
+    },
+    "EF07MA15": {
+      "ano": 7,
+      "objeto": "Simbologia algébrica para expressar regularidades",
+      "descricao": "Utilizar a simbologia algébrica para expressar regularidades encontradas em sequências numéricas.",
+      "para_o_professor": "Escrever com letras e números a regra que descreve uma sequência.",
+      "palavras_chave": [
+        "simbologia",
+        "regularidade",
+        "sequência numérica",
+        "expressão",
+        "fórmula"
+      ]
+    },
+    "EF07MA16": {
+      "ano": 7,
+      "objeto": "Equivalência de expressões algébricas",
+      "descricao": "Reconhecer se duas expressões algébricas obtidas para descrever a regularidade de uma mesma sequência numérica são ou não equivalentes.",
+      "para_o_professor": "Comparar duas expressões e dizer se descrevem a mesma regra, mesmo escritas de formas diferentes.",
+      "palavras_chave": [
+        "equivalência",
+        "expressões algébricas",
+        "regularidade",
+        "comparar"
+      ]
+    },
+    "EF07MA17": {
+      "ano": 7,
+      "objeto": "Proporcionalidade direta e inversa",
+      "descricao": "Resolver e elaborar problemas que envolvam variação de proporcionalidade direta e de proporcionalidade inversa entre duas grandezas, utilizando sentença algébrica para expressar a relação entre elas.",
+      "para_o_professor": "Resolver problemas em que uma grandeza cresce junto com a outra ou ao contrário dela, escrevendo a relação em forma de sentença.",
+      "palavras_chave": [
+        "proporcionalidade",
+        "direta",
+        "inversa",
+        "grandezas",
+        "regra de três",
+        "sentença algébrica"
+      ]
+    },
+    "EF07MA18": {
+      "ano": 7,
+      "objeto": "Equações polinomiais de 1º grau",
+      "descricao": "Resolver e elaborar problemas que possam ser representados por equações polinomiais de 1º grau, redutíveis à forma ax + b = c, fazendo uso das propriedades da igualdade.",
+      "para_o_professor": "Montar e resolver equações do 1º grau a partir de problemas, usando a ideia de balança e operações inversas para isolar o x.",
+      "palavras_chave": [
+        "equação",
+        "1º grau",
+        "primeiro grau",
+        "incógnita",
+        "isolar",
+        "ax+b=c",
+        "igualdade",
+        "balança",
+        "resolver equação"
+      ]
+    },
+    "EF08MA06": {
+      "ano": 8,
+      "objeto": "Valor numérico de expressões algébricas",
+      "descricao": "Resolver e elaborar problemas que envolvam cálculo do valor numérico de expressões algébricas, utilizando as propriedades das operações.",
+      "para_o_professor": "Substituir as letras por números em uma expressão e calcular o resultado.",
+      "palavras_chave": [
+        "valor numérico",
+        "expressão algébrica",
+        "substituir",
+        "calcular"
+      ]
+    },
+    "EF08MA07": {
+      "ano": 8,
+      "objeto": "Equação linear de 1º grau com duas incógnitas e o plano cartesiano",
+      "descricao": "Associar uma equação linear de 1º grau com duas incógnitas a uma reta no plano cartesiano.",
+      "para_o_professor": "Ligar uma equação com x e y a uma reta desenhada no plano cartesiano.",
+      "palavras_chave": [
+        "equação linear",
+        "duas incógnitas",
+        "reta",
+        "plano cartesiano",
+        "gráfico"
+      ]
+    },
+    "EF08MA08": {
+      "ano": 8,
+      "objeto": "Sistemas de equações de 1º grau com duas incógnitas",
+      "descricao": "Resolver e elaborar problemas relacionados ao seu contexto próximo, que possam ser representados por sistemas de equações de 1º grau com duas incógnitas e interpretá-los, utilizando, inclusive, o plano cartesiano como recurso.",
+      "para_o_professor": "Resolver dois problemas ao mesmo tempo, com duas incógnitas, inclusive apoiando-se no gráfico.",
+      "palavras_chave": [
+        "sistema de equações",
+        "duas incógnitas",
+        "sistema",
+        "plano cartesiano",
+        "contexto"
+      ]
+    },
+    "EF08MA09": {
+      "ano": 8,
+      "objeto": "Equações polinomiais de 2º grau do tipo ax² = b",
+      "descricao": "Resolver e elaborar, com e sem uso de tecnologias, problemas que possam ser representados por equações polinomiais de 2º grau do tipo ax² = b.",
+      "para_o_professor": "Resolver equações simples do 2º grau, no formato ax² = b.",
+      "palavras_chave": [
+        "2º grau",
+        "segundo grau",
+        "equação quadrática",
+        "ax²",
+        "raiz"
+      ]
+    },
+    "EF08MA10": {
+      "ano": 8,
+      "objeto": "Sequências não recursivas e algoritmo em fluxograma",
+      "descricao": "Identificar a regularidade de uma sequência numérica ou figural não recursiva e construir um algoritmo por meio de um fluxograma que permita indicar os números ou as figuras seguintes.",
+      "para_o_professor": "Descobrir o padrão de uma sequência e descrevê-lo como um passo a passo que gera os próximos termos.",
+      "palavras_chave": [
+        "sequência",
+        "regularidade",
+        "algoritmo",
+        "fluxograma",
+        "padrão"
+      ]
+    },
+    "EF08MA11": {
+      "ano": 8,
+      "objeto": "Sequências recursivas e algoritmo em fluxograma",
+      "descricao": "Identificar a regularidade de uma sequência numérica recursiva e construir um algoritmo por meio de um fluxograma que permita indicar os números seguintes.",
+      "para_o_professor": "Descrever em passos uma sequência em que cada termo depende do anterior.",
+      "palavras_chave": [
+        "sequência recursiva",
+        "regularidade",
+        "algoritmo",
+        "termo anterior"
+      ]
+    },
+    "EF08MA12": {
+      "ano": 8,
+      "objeto": "Variação de grandezas e representação no plano cartesiano",
+      "descricao": "Identificar a natureza da variação de duas grandezas, diretamente, inversamente proporcionais ou não proporcionais, expressando a relação existente por meio de sentença algébrica e representá-la no plano cartesiano.",
+      "para_o_professor": "Classificar como duas grandezas variam juntas e mostrar isso numa sentença e num gráfico.",
+      "palavras_chave": [
+        "variação",
+        "grandezas",
+        "proporcional",
+        "gráfico",
+        "plano cartesiano"
+      ]
+    },
+    "EF08MA13": {
+      "ano": 8,
+      "objeto": "Grandezas diretamente ou inversamente proporcionais",
+      "descricao": "Resolver e elaborar problemas que envolvam grandezas diretamente ou inversamente proporcionais, por meio de estratégias variadas.",
+      "para_o_professor": "Resolver problemas de proporção escolhendo a estratégia que o aluno entende melhor.",
+      "palavras_chave": [
+        "proporção",
+        "diretamente proporcional",
+        "inversamente proporcional",
+        "regra de três",
+        "estratégia"
+      ]
+    },
+    "EF09MA06": {
+      "ano": 9,
+      "objeto": "Funções: representações numérica, algébrica e gráfica",
+      "descricao": "Compreender as funções como relações de dependência unívoca entre duas variáveis e suas representações numérica, algébrica e gráfica e utilizar esse conceito para analisar situações que envolvam relações funcionais entre duas variáveis.",
+      "para_o_professor": "Entender função como relação em que cada entrada tem uma única saída, lendo isso em tabela, fórmula e gráfico.",
+      "palavras_chave": [
+        "função",
+        "variável",
+        "gráfico",
+        "tabela",
+        "dependência",
+        "relação funcional"
+      ]
+    },
+    "EF09MA07": {
+      "ano": 9,
+      "objeto": "Razão entre grandezas de espécies diferentes",
+      "descricao": "Resolver problemas que envolvam a razão entre duas grandezas de espécies diferentes, como velocidade e densidade demográfica.",
+      "para_o_professor": "Trabalhar razões entre coisas diferentes, como km/h ou habitantes por km².",
+      "palavras_chave": [
+        "razão",
+        "velocidade",
+        "densidade",
+        "grandezas diferentes",
+        "taxa"
+      ]
+    },
+    "EF09MA08": {
+      "ano": 9,
+      "objeto": "Proporcionalidade direta e inversa entre duas ou mais grandezas",
+      "descricao": "Resolver e elaborar problemas que envolvam relações de proporcionalidade direta e inversa entre duas ou mais grandezas, inclusive escalas, divisão em partes proporcionais e taxa de variação, em contextos socioculturais, ambientais e de outras áreas.",
+      "para_o_professor": "Resolver problemas de proporção com escalas, divisão em partes e taxa de variação em contextos reais.",
+      "palavras_chave": [
+        "escala",
+        "proporcionalidade",
+        "partes proporcionais",
+        "taxa de variação",
+        "contexto"
+      ]
+    },
+    "EF09MA09": {
+      "ano": 9,
+      "objeto": "Fatoração de expressões algébricas e equações do 2º grau",
+      "descricao": "Compreender os processos de fatoração de expressões algébricas, com base em suas relações com os produtos notáveis, para resolver e elaborar problemas que possam ser representados por equações polinomiais do 2º grau.",
+      "para_o_professor": "Fatorar expressões e usar isso para resolver equações do 2º grau.",
+      "palavras_chave": [
+        "fatoração",
+        "produtos notáveis",
+        "2º grau",
+        "equação quadrática",
+        "trinômio"
+      ]
+    }
   }
 }

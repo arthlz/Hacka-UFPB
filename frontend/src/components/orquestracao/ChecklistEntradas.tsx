@@ -87,8 +87,8 @@ export function ChecklistEntradas({
             />
             <Item
               pronto={aulaIniciada}
-              titulo="Disciplina e assunto da aula"
-              detalhe="Ex.: Matemática e equações do primeiro grau."
+              titulo="Disciplina, assunto e habilidade da BNCC"
+              detalhe="Você digita o assunto e o sistema sugere a habilidade; basta confirmar, sem consultar a BNCC."
             />
           </ul>
         </div>

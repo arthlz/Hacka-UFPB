@@ -48,6 +48,8 @@ O professor fornece, nesta ordem: turma (série, total de alunos, duração, med
 - Texto do professor passa pelo `privacy_gate` antes do provedor; alunos viram `ALUNO_NN` e `llm.py` recusa enviar se um nome protegido escapar. Diagnóstico e nome real não saem em SSE, export nem resposta.
 - Falha de um agente-aluno não derruba a aula: ele entra em `nao_avaliados`, fica fora das réplicas e das micro-adaptações, e o Juiz é informado.
 - Export Markdown usa rótulo legível (`exportador.ROTULOS_RECURSO`), não o enum: `livro_didatico` vira "Livro didático por aluno".
+- BNCC sem consulta: `GET /bncc/sugestoes?disciplina=&serie=&assunto=` ranqueia o catálogo local (`orquestracao/bncc.py`, determinístico, sem modelo) e devolve `para_o_professor` em português, o objeto de conhecimento e o motivo. O professor confirma até 3; `NovaAulaInput.habilidades_escolhidas` faz `resolver_bncc_aula` pular a chamada ao modelo e o plano fechar exatamente nesses códigos. Código fora do catálogo é 422. A tela e o Markdown mostram `habilidades_detalhe`, nunca só o código.
+- Rótulo de interface fala em conversa, não em mecanismo: a profundidade do diálogo aparece como "Quanto os agentes conversam entre si" (completa/curta). Termos como "rodadas", "pareceres paralelos" e "réplica no mural" ficam no backend.
 
 
 ## Motor agêntico (`pei-sandbox/`)

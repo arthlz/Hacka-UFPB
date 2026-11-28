@@ -115,6 +115,15 @@ export function PainelOrquestracaoAoVivo({
                   <Badge tone="info">BNCC: {aula.habilidades_bncc.join(", ")}</Badge>
                 ) : null}
               </div>
+              {aula.habilidades_detalhe.length ? (
+                <ul className="space-y-1 rounded-card border border-pen-line bg-pen-tint p-3">
+                  {aula.habilidades_detalhe.map((h) => (
+                    <li key={h.codigo} className="text-xs text-pen">
+                      <strong>{h.codigo}</strong> · {h.objeto}: {h.para_o_professor}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
               <p className="text-sm text-ink-soft">{aula.rascunho.objetivo}</p>
               <div className="grid gap-3 md:grid-cols-2">
                 {aula.rascunho.etapas.map((et) => (

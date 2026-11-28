@@ -445,6 +445,13 @@ export interface AulaOrquestrada {
   possui_conteudo_base: boolean;
   conteudo_base_resumo: string;
   habilidades_bncc: string[];
+  habilidades_detalhe: {
+    codigo: string;
+    unidade: string;
+    objeto: string;
+    para_o_professor: string;
+  }[];
+  habilidades_escolhidas: string[];
   suposicoes_bncc: string[];
   rodadas: number;
   modelos: Record<string, string>;
@@ -613,6 +620,7 @@ export function iniciarAulaOrquestrada(
     conteudo_base: string;
     titulo_conteudo_base: string;
     rodadas: 1 | 2;
+    habilidades_escolhidas: string[];
   },
 ): Promise<{ aula_id: string; status: StatusAulaOrq }> {
   return req<{ aula_id: string; status: StatusAulaOrq }>(
@@ -623,6 +631,42 @@ export function iniciarAulaOrquestrada(
       body: JSON.stringify(payload),
     },
   );
+}
+
+export interface SugestaoHabilidade {
+  codigo: string;
+  ano: number;
+  unidade: string;
+  objeto: string;
+  descricao: string;
+  para_o_professor: string;
+  motivo: string;
+  aderencia: number;
+}
+
+export interface SugestoesBNCC {
+  disciplina: string;
+  serie: string;
+  unidade_tematica: string;
+  sugestoes: SugestaoHabilidade[];
+  aviso: string;
+}
+
+export function sugerirHabilidadesBNCC(params: {
+  disciplina: string;
+  serie: string;
+  assunto: string;
+  tituloConteudoBase?: string;
+}): Promise<SugestoesBNCC> {
+  const q = new URLSearchParams({
+    disciplina: params.disciplina,
+    serie: params.serie,
+    assunto: params.assunto,
+  });
+  if (params.tituloConteudoBase) {
+    q.set("titulo_conteudo_base", params.tituloConteudoBase);
+  }
+  return req<SugestoesBNCC>(`/api/orquestracao/bncc/sugestoes?${q.toString()}`);
 }
 
 export function listarAulasOrquestradas(

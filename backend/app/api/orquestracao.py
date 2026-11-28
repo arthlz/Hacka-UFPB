@@ -10,6 +10,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app.api.storage import require
 from app.common import ApiProblem, new_id, now
+from app.orquestracao import bncc as bncc_mod
 from app.orquestracao import classroom as sala_mod
 from app.orquestracao.classroom import reconciliar_cadeiras_grade
 from app.orquestracao.etapas import (
@@ -34,6 +35,7 @@ from app.orquestracao.schemas import (
     PaginaConteudoBase,
     Restricoes,
     SalaConfirmada,
+    SugestoesBNCC,
     TurmaFormularioInput,
     TurmaOrquestrada,
 )
@@ -111,6 +113,48 @@ async def status_orquestracao(request: Request):
         "modelo_fallback": cfg.fallback_model,
         "disciplinas_catalogo_bncc": disciplinas_com_catalogo(),
     }
+
+
+@router.get("/bncc/sugestoes", response_model=SugestoesBNCC)
+async def sugerir_habilidades_bncc(
+    disciplina: Annotated[str, Query(min_length=2, max_length=120)],
+    serie: Annotated[str, Query(max_length=120)] = "",
+    assunto: Annotated[str, Query(max_length=240)] = "",
+    titulo_conteudo_base: Annotated[str, Query(max_length=200)] = "",
+):
+    """Sugere habilidades da BNCC em linguagem de professor, sem exigir consulta ao documento."""
+    disciplina_limpa, _ = _limpar_texto_aula(disciplina)
+    assunto_limpo, _ = _limpar_texto_aula(assunto)
+    titulo_limpo, _ = _limpar_texto_aula(titulo_conteudo_base)
+    unidade, habilidades = bncc_mod.carregar(disciplina_limpa or disciplina)
+    if not habilidades:
+        return SugestoesBNCC(
+            disciplina=disciplina_limpa,
+            serie=serie,
+            aviso=(
+                "Ainda não há catálogo da BNCC para esta disciplina. "
+                "O plano será gerado e as habilidades ficarão marcadas como dúvida para você conferir."
+            ),
+        )
+    sugestoes = bncc_mod.sugerir(
+        disciplina_limpa or disciplina,
+        serie,
+        assunto_limpo or assunto,
+        titulo_limpo or titulo_conteudo_base,
+    )
+    aviso = ""
+    if not sugestoes:
+        aviso = (
+            "Nenhuma habilidade casou com o assunto digitado. "
+            "Escreva o assunto como aparece no livro ou confira as habilidades do ano."
+        )
+    return SugestoesBNCC(
+        disciplina=disciplina_limpa,
+        serie=serie,
+        unidade_tematica=unidade,
+        sugestoes=sugestoes,
+        aviso=aviso,
+    )
 
 
 @router.post("/salas/analisar-imagens")
@@ -468,6 +512,19 @@ async def iniciar_aula(request: Request, turma_id: str, form: NovaAulaInput):
     titulo_base_limpo, _ = _limpar_texto_aula(form.titulo_conteudo_base)
     conteudo_base_limpo, _ = _limpar_texto_aula(form.conteudo_base)
 
+    escolhidas = list(
+        dict.fromkeys(c.strip().upper() for c in form.habilidades_escolhidas)
+    )
+    invalidas = bncc_mod.desconhecidos(disciplina_limpa or form.disciplina, escolhidas)
+    if invalidas:
+        raise ApiProblem(
+            422,
+            "VALIDATION_ERROR",
+            "Habilidade da BNCC não encontrada para esta disciplina: "
+            + ", ".join(invalidas)
+            + ". Use as sugestões do formulário.",
+        )
+
     restricoes = Restricoes(
         total_alunos=turma.turma.total_alunos,
         alunos_sem_especificidade=max(0, turma.turma.total_alunos - len(turma.alunos)),
@@ -487,6 +544,7 @@ async def iniciar_aula(request: Request, turma_id: str, form: NovaAulaInput):
         disciplina=disciplina_limpa or form.disciplina,
         assunto=assunto_limpo or form.assunto,
         titulo_conteudo_base=titulo_base_limpo,
+        habilidades_escolhidas=escolhidas,
         possui_conteudo_base=bool(conteudo_base_limpo.strip()),
         conteudo_base_resumo=conteudo_base_limpo[:420],
         rodadas=form.rodadas,
