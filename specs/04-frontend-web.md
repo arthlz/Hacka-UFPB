@@ -179,7 +179,7 @@ Regras:
 | Alunos | — | "Nenhum aluno cadastrado nesta turma" + cadastrar | toast + retry | cards com já faz bem, barreiras e apoios |
 | Preview privacidade | spinner no diff | — | "não foi possível analisar" + retry | diff lado a lado |
 | Upload aula | barra de progresso | "Nenhuma aula" + exemplo | erro específico (tipo/tamanho/páginas) | lista de páginas |
-| Simulação | progresso ao vivo no mapa | bloqueada, dizendo o que falta | `FAILED` amigável + "tentar de novo" + "usar exemplo" | três blocos de saída |
+| Simulação | progresso ao vivo no mapa | bloqueada, dizendo o que falta | `FAILED` amigável + "tentar de novo" + "usar exemplo" | quatro blocos de saída |
 | Resultado | — | "sem bloqueios" (raro) | banner de dados parciais | plano completo |
 
 **Regra:** nenhum estado de erro termina em tela branca. Sempre há ação primária.

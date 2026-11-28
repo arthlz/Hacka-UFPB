@@ -24,7 +24,7 @@ A sequência abaixo orienta a integração a partir da base já existente. O rec
 | 4h00–5h00 | Ligar a aprovação ao conteúdo escolhido, imprimir a cópia do estudante e recuperar a versão pela execução. |
 | 5h00–6h00 | Ensaiar com o quarteto. Abrir o resultado após reiniciar a API com o mesmo banco e confirmar que uma nova simulação preserva a anterior. |
 
-**Situação na `main`.** A persistência da ampliação, o registro pós-aula, o portal de prática do aluno e a área de trabalho por turma com o mapa da sala já estão integrados. Folhas, pós-aula e PEI aprovado funcionam pela API e ainda não têm tela. Os agentes seguem como regras fixas; o motor com modelos reais avança em uma branch própria.
+**Situação na `main`.** A persistência da ampliação, o registro pós-aula, o portal de prática do aluno e a área de trabalho por turma com o mapa da sala já estão integrados — incluindo as telas de **Materiais** (folhas, aprovação e cópia do aluno) e **Pós-aula**. Os agentes do simulador seguem como regras fixas; a orquestração com modelo real (DeepSeek via OpenRouter) também está integrada, em `/orquestrar`.
 
 ### Papéis do plano original de 12 horas
 
