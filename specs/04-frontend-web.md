@@ -44,7 +44,7 @@ O cadastro é local: fica no `localStorage` do navegador (`lib/teacher.ts`), sem
 
 ### Início (`app/page.tsx`)
 
-- Título, chamada e dois botões: `Criar cadastro` e `Testar a aula de exemplo`.
+- Título, chamada e dois botões: `Orquestrar turma e aula (DeepSeek ao vivo)`, que leva a `/orquestrar`, e `Testar a aula de exemplo`. `Criar cadastro` fica no cabeçalho.
 - **Aula de exemplo navegável** (`landing/HeroDemo.tsx`): a régua dos 50 minutos e a página anotada, com o resultado real do mock para `les_demo_mat` (`lib/sample.ts`).
 - Três passos, comparação da mesma aula em duas salas (com as ideias descartadas), para quem é e privacidade.
 
