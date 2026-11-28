@@ -10,8 +10,13 @@ def gaps(payload):
             r"\b(Q[1-4])\b\s*[:.)-]?\s*(.*?)(?=\bQ[1-4]\b|\Z)", text, re.S | re.I
         ):
             question, excerpt = match[1].upper(), " ".join(match[2].split())
-            if question in ("Q1", "Q2") and re.search(r"\bx\s*=\s*5\b", excerpt):
-                mastered.append(f"Equação linear direta ({question})")
+            if question in ("Q1", "Q2"):
+                expected = re.search(r"\bx\s*=\s*5\b(?![.,]\d)", excerpt, re.I)
+                correct = re.search(r"(?:\bcorret[oa]\b[.!]?\s*$|[✓✔])", excerpt, re.I)
+                incorrect = re.search(r"\b(?:incorret[oa]|errad[oa]|errou|não)\b|[✗✘]", excerpt, re.I)
+                if expected and correct and not incorrect:
+                    mastered.append(f"Equação linear direta ({question})")
+                continue
             elif question == "Q3" and re.search("em branco|não entendi", excerpt, re.I):
                 topic, barrier = "Leitura de enunciados longos", "TEXT_COMPREHENSION"
             elif question == "Q4" and re.search(r"somou\s+2\s*\+\s*3", excerpt, re.I):
