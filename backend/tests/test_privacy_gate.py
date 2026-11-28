@@ -352,3 +352,36 @@ def test_lesson_upload_hides_metadata_and_filename(client, app, caplog):
         dump = "\n".join(db.iterdump())
     for secret in ("Secretaria Escola XYZ", "aula_da_profa_marcia_souza", "Márcia Souza"):
         assert secret not in response.text + dump + caplog.text
+
+
+def test_titled_exam_header_uses_profile_alias():
+    for separator in ("—", "–", "-"):
+        registry = SessionAliasRegistry(start=3)
+        assert scrub("Estuda com o colega Lucas", registry).sanitized_text.endswith("[ALUNO_E]")
+        for prefix in (f"Prova de matemática {separator} ", f"  {separator} "):
+            exam = scrub(prefix + "Aluno: Lucas Gabriel Almeida", registry)
+            assert exam.sanitized_text == prefix + "Aluno: [ALUNO_D]"
+
+
+def test_peer_label_after_dash_in_teacher_observation(client):
+    response = client.post("/api/students/preview-privacy", data={
+        "teacher_observations": "Identificação do colega – Aluno: Lucas",
+    }, files={"exam_file": ("prova.pdf", pdf("Aluno: Lucas Gabriel Almeida"))})
+    assert response.status_code == 200
+    preview = response.json()
+    assert preview["privacy"]["sanitized_text"].endswith("[ALUNO_E]")
+    assert preview["exam_preview"]["pages"][0]["sanitized_text"] == "Aluno: [ALUNO_D]"
+
+
+def test_full_name_reuses_the_known_peer_across_pages():
+    registry = SessionAliasRegistry(start=3)
+    first_page = scrub("Aluno: Lucas Ramos\nEstuda com o colega Lucas Silva.", registry)
+    assert first_page.sanitized_text == "Aluno: [ALUNO_D]\nEstuda com o colega [ALUNO_E]."
+    second_page = scrub("Lucas Silva ajudou Lucas Ramos.", registry)
+    assert second_page.sanitized_text == "[ALUNO_E] ajudou [ALUNO_D]."
+
+
+def test_unlabelled_full_name_with_multiple_roles_is_ambiguous():
+    registry = SessionAliasRegistry()
+    scrub("Aluno: Lucas Ramos\nTrabalha com o colega Lucas Ramos.", registry)
+    assert scrub("Lucas Ramos falou.", registry).sanitized_text == "[PESSOA] falou."

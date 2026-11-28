@@ -260,6 +260,9 @@ def labelled_role(label, text, start):
         return "guardian", False
     # Um rótulo no meio de uma frase pode identificar outra pessoa.
     line = re.split(r"[\n\f;|]", text[:start])[-1]
+    # O travessão separa título e campo, mas não muda o referente da frase.
+    if re.search(r"(?i)\b(?:colega|parceir[oa]|outr[oa] alun[oa])\b", line):
+        return "peer", False
     if re.search(r"[a-zà-öø-ÿ]{2,}[ \t]*$", line):
         return "peer", False
     return "student", True

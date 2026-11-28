@@ -32,7 +32,16 @@ class SessionAliasRegistry:
         self._next_other = start + 1
 
     def assign(self, raw, kind, *, student_field=False):
-        normalized = " ".join(raw.casefold().split())
+        normalized = " ".join(raw.casefold().split()).rstrip(".!?")
+        if kind == "mention":
+            matches = {
+                self._tokens[(role, normalized)]
+                for role in ("student", "peer", "teacher")
+                if (role, normalized) in self._tokens
+            }
+            if matches:
+                return self.mention_token(matches)
+            kind = "student"
         key = (kind, normalized)
         first = normalized.partition(" ")[0]
         if student_field and key not in self._tokens:
