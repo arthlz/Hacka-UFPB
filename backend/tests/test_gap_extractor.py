@@ -29,3 +29,20 @@ def test_mastery_uses_the_mark_on_the_answer(question):
 
     text = f"{question}: Verifique se x = 5 está correto. Resposta: x = 4. Incorreto."
     assert not gaps({"exam_id": "exam_test", "exam_pages": [text]}).mastered_skills
+
+
+@pytest.mark.parametrize(
+    ("excerpt", "mastered"),
+    [
+        ("x = 5. Correto ou incorreto?", False),
+        ("Resposta: x = 5. Correto?", False),
+        ("Resposta: x = 5 (✓)", True),
+        ("Resposta: x = 5 (✗)", False),
+        ("Resposta: x = 5. Correção da resposta: Correto.", True),
+        ("Resposta: x = 5. Correção da resposta: Não está correto.", False),
+        ("Resposta: x = 5,5. Correto.", False),
+    ],
+)
+def test_grade_must_be_a_complete_annotation(excerpt, mastered):
+    gap = gaps({"exam_id": "exam_test", "exam_pages": [f"Q1: {excerpt}"]})
+    assert bool(gap.mastered_skills) == mastered

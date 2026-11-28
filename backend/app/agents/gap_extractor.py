@@ -3,13 +3,16 @@ import re
 from app.schemas.student import ErrorPattern, EvidenceRef, TechnicalGapMap
 
 
-def has_correct_linear_answer(excerpt):
-    answer = re.split(r"\bresposta\s*:", excerpt, flags=re.I)[-1]
-    value = re.search(r"\bx\s*=\s*5\b(?![.,]\d)", answer, re.I)
-    if value is None:
-        return False
-    annotation = answer[value.end():].lstrip(" .,:;!–—-")
-    return bool(re.match(r"(?:correção\s*:\s*)?(?:corret[oa]\b|[✓✔])", annotation, re.I))
+# O mock reconhece a resposta da fixture acompanhada de uma marca de correção
+# completa. Uma palavra de uma pergunta ("Correto ou incorreto?") não é nota.
+POSITIVE_MARK = r"(?:corret[oa]|[✓✔])"
+GRADED_LINEAR_ANSWER = re.compile(
+    r"\bx\s*=\s*5\b\s*[.,:;!–—-]?\s*"
+    r"(?:correção(?:\s+da\s+resposta)?\s*:\s*)?"
+    rf"(?:\(\s*{POSITIVE_MARK}\s*\)|{POSITIVE_MARK})"
+    r"(?:\s*,\s*\d+(?:[.,]\d+)?\s+pontos?)?[.!]?\s*\Z",
+    re.I,
+)
 
 
 def gaps(payload):
@@ -20,7 +23,7 @@ def gaps(payload):
         ):
             question, excerpt = match[1].upper(), " ".join(match[2].split())
             if question in ("Q1", "Q2"):
-                if has_correct_linear_answer(excerpt):
+                if GRADED_LINEAR_ANSWER.search(excerpt):
                     mastered.append(f"Equação linear direta ({question})")
                 continue
             if question == "Q3":
