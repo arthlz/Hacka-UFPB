@@ -11,3 +11,12 @@ from app.agents.gap_extractor import gaps
 def test_mastery_requires_positive_correction(correction, mastered):
     gap = gaps({"exam_id": "exam_test", "exam_pages": [f"Q1: Resposta: x = 5. {correction}"]})
     assert bool(gap.mastered_skills) == mastered
+
+
+def test_evidence_contains_correction_in_long_question():
+    text = "Q3: " + "Dados para o problema. " * 12 + "Em branco: não entendi o que pede."
+    gap = gaps({"exam_id": "exam_test", "exam_pages": [text]})
+    ref = gap.error_patterns[0].evidence[0]
+    assert ref.question_id == "Q3" and ref.page_index == 1
+    assert "Em branco: não entendi o que pede" in ref.excerpt
+    assert ref.excerpt in text and len(ref.excerpt) <= 160
