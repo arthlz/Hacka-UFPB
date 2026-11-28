@@ -10,6 +10,7 @@ from pydantic import Field
 from app.agents.practice import TRACK, support_for
 from app.api.storage import require
 from app.common import ApiProblem, digest, new_id
+from app.db.gamification import game_summary
 from app.db.practice import progress, purge_expired
 from app.schemas.base import BaseModel
 
@@ -34,6 +35,8 @@ class Assignment(BaseModel):
     student_id: str = Field(min_length=1, max_length=100)
     hours: int = Field(default=24, ge=1, le=168)
     support: Literal["steps", "read", "example"] | None = None
+    classroom_id: str | None = None  # turma de origem (Spec 11)
+    simulation_id: str | None = None  # execução do plano de aula (Spec 11)
 
 
 @router.post("", status_code=201)
@@ -42,11 +45,16 @@ async def assign(request: Request, form: Assignment):
         await conn.execute("BEGIN IMMEDIATE")
         await purge_expired(conn)
         student = await require(conn, "students", form.student_id)
+        if form.classroom_id:
+            await require(conn, "classrooms", form.classroom_id)
+        if form.simulation_id:
+            await require(conn, "simulations", form.simulation_id)
         token, link_id = secrets.token_urlsafe(32), new_id("prc")
         expires = int(time()) + form.hours * 3600
         await conn.execute(
-            "INSERT INTO practice_links(id,token_hash,student_id,track,support,expires)"
-            " VALUES(?,?,?,?,?,?)",
+            "INSERT INTO practice_links(id,token_hash,student_id,track,support,expires,"
+            "classroom_id,simulation_id)"
+            " VALUES(?,?,?,?,?,?,?,?)",
             (
                 link_id,
                 digest(token),
@@ -54,6 +62,8 @@ async def assign(request: Request, form: Assignment):
                 TRACK,
                 form.support or support_for(student),
                 expires,
+                form.classroom_id,
+                form.simulation_id,
             ),
         )
     origin = request.app.state.settings.student_portal_origin.rstrip("/")
@@ -69,12 +79,20 @@ async def report(request: Request, link_id: str):
         )
         if not rows:
             raise ApiProblem(404, "NOT_FOUND", "Atividade não encontrada.")
-        state = await progress(conn, rows[0])
+        link = rows[0]
+        state = await progress(conn, link)
         items = await conn.execute_fetchall(
             "SELECT item, sum(correct) AS correct, count(*) - sum(correct) AS errors"
             " FROM practice_attempts WHERE link_id=? GROUP BY item ORDER BY item", (link_id,)
         )
-        return {**state, "items": [dict(row) for row in items]}
+        profile = await game_summary(conn, link["student_id"])
+        return {
+            **state,
+            "profile": profile.model_dump(),
+            "classroom_id": link["classroom_id"],
+            "simulation_id": link["simulation_id"],
+            "items": [dict(row) for row in items],
+        }
 
 
 @router.delete("/{link_id}", status_code=204)

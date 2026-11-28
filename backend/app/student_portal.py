@@ -11,13 +11,23 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import Field
 
+from app.agents.gamification import (
+    BADGE_BY_ID,
+    grant_xp,
+    level_state,
+    record_completion,
+    settle,
+    today_utc,
+    touch_streak,
+)
 from app.agents.practice import ITEMS, TutorHint, tutor
 from app.agents.router import MockProvider
 from app.api.body_limit import BodyLimit
 from app.api.rate_limit import RateLimiter
-from app.common import digest
+from app.common import digest, now
 from app.config import Settings
 from app.db.database import Database
+from app.db.gamification import game_summary, get_or_create_profile, save_profile
 from app.db.practice import progress, purge_expired
 from app.schemas.base import BaseModel
 
@@ -111,7 +121,10 @@ def create_portal(settings=None):
     @app.get("/practice")
     async def state(request: Request):
         async with db.connection() as conn:
-            return await progress(conn, await active(conn, request))
+            link = await active(conn, request)
+            result = await progress(conn, link)
+            result["profile"] = (await game_summary(conn, link["student_id"])).model_dump()
+            return result
 
     @app.post("/practice/answer")
     async def answer(request: Request, form: Answer):
@@ -122,8 +135,10 @@ def create_portal(settings=None):
             if form.choice >= len(item.options):
                 raise HTTPException(422, "Escolha uma opção disponível.")
             before = await progress(conn, link)
+            current = before["question"]
+            answering_current = current is not None and form.item == current["index"]
             correct = item.key == form.choice
-            if before["question"] and form.item == before["question"]["index"]:
+            if answering_current:
                 await conn.execute(
                     "INSERT OR IGNORE INTO practice_attempts VALUES(?,?,?,?)",
                     (link["id"], form.item, form.choice, int(correct)),
@@ -135,15 +150,43 @@ def create_portal(settings=None):
                 )
                 if not replay:
                     raise HTTPException(409, "Responda à questão atual.")
-            return {"correct": correct, "progress": await progress(conn, link)}
+            after = await progress(conn, link)
+            new_badges, leveled_up = [], False
+            # Apenas a primeira solução de uma questão soma XP e conta sequência.
+            if correct and answering_current:
+                profile = await get_or_create_profile(conn, link["student_id"])
+                level_before = level_state(profile["xp"])[0]
+                profile = grant_xp(profile, 10)
+                profile = touch_streak(profile, today_utc())
+                if after["completed"] and not before["completed"]:
+                    perfect = after["errors"] == 0 and link["hints_used"] == 0
+                    profile = record_completion(profile, perfect)
+                profile, new_badges = settle(profile)
+                profile["updated_at"] = now()
+                await save_profile(conn, link["student_id"], profile)
+                leveled_up = level_state(profile["xp"])[0] > level_before
+            result = {
+                "correct": correct,
+                "progress": after,
+                "profile": (await game_summary(conn, link["student_id"])).model_dump(),
+            }
+            if correct and answering_current:
+                result["new_badges"] = [BADGE_BY_ID[b].model_dump() for b in new_badges]
+                result["leveled_up"] = leveled_up
+            return result
 
     @app.post("/practice/hint")
     async def hint(request: Request):
         async with db.connection() as conn:
+            await conn.execute("BEGIN IMMEDIATE")
             link = await active(conn, request)
             question = (await progress(conn, link))["question"]
             if not question:
                 raise HTTPException(409, "Trilha concluída.")
+            await conn.execute(
+                "UPDATE practice_links SET hints_used = hints_used + 1 WHERE id=?",
+                (link["id"],),
+            )
             payload = {
                 "item": question["index"],
                 "errors": len(question["tried"]),

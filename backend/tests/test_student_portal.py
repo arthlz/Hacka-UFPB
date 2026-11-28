@@ -77,6 +77,8 @@ def test_progress_and_tutor(practice):
         result = reopened.get("/practice", headers=auth).json()
         report = teacher.get(f"/api/practice-links/{link}").json()
         assert report.pop("items")[0] == {"item": 0, "correct": 1, "errors": 1}
+        assert report.pop("classroom_id") is None
+        assert report.pop("simulation_id") is None
         assert result == report
         assert result["xp"] == 30 and result["question"] is None
     assert teacher.delete(f"/api/practice-links/{link}").status_code == 204

@@ -27,8 +27,17 @@ class Database:
                 CREATE TABLE IF NOT EXISTS practice_links(
                     id TEXT PRIMARY KEY, token_hash TEXT UNIQUE NOT NULL,
                     student_id TEXT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
-                    track TEXT NOT NULL, support TEXT NOT NULL, expires INTEGER NOT NULL);
+                    track TEXT NOT NULL, support TEXT NOT NULL, expires INTEGER NOT NULL,
+                    classroom_id TEXT, simulation_id TEXT,
+                    hints_used INTEGER NOT NULL DEFAULT 0);
                 CREATE INDEX IF NOT EXISTS practice_expiry ON practice_links(expires);
+                CREATE TABLE IF NOT EXISTS student_gamification(
+                    student_id TEXT PRIMARY KEY REFERENCES students(id) ON DELETE CASCADE,
+                    body TEXT NOT NULL);
+                CREATE TRIGGER IF NOT EXISTS erase_student_gamification
+                    AFTER UPDATE OF deleted_at ON students
+                    WHEN NEW.deleted_at IS NOT NULL
+                    BEGIN DELETE FROM student_gamification WHERE student_id=NEW.id; END;
                 CREATE TABLE IF NOT EXISTS practice_attempts(
                     link_id TEXT NOT NULL REFERENCES practice_links(id) ON DELETE CASCADE,
                     item INTEGER NOT NULL, choice INTEGER NOT NULL, correct INTEGER NOT NULL,
@@ -89,6 +98,20 @@ class Database:
             columns = await conn.execute_fetchall("PRAGMA table_info(simulations)")
             if "deleted_at" not in {column[1] for column in columns}:
                 await conn.execute("ALTER TABLE simulations ADD COLUMN deleted_at TEXT")
+            # Ampliação da Spec 11: vínculo com turma/plano e contador de pistas.
+            link_columns = {
+                column[1] for column in await conn.execute_fetchall(
+                    "PRAGMA table_info(practice_links)"
+                )
+            }
+            if "classroom_id" not in link_columns:
+                await conn.execute("ALTER TABLE practice_links ADD COLUMN classroom_id TEXT")
+            if "simulation_id" not in link_columns:
+                await conn.execute("ALTER TABLE practice_links ADD COLUMN simulation_id TEXT")
+            if "hints_used" not in link_columns:
+                await conn.execute(
+                    "ALTER TABLE practice_links ADD COLUMN hints_used INTEGER NOT NULL DEFAULT 0"
+                )
 
 
 async def get_body(conn, table, key):

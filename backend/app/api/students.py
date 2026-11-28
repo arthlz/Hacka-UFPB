@@ -9,6 +9,7 @@ from app.agents.gap_extractor import gaps
 from app.agents.teacher_profile import merged
 from app.api.storage import fingerprint, lookup_key, require, save_key
 from app.common import ApiProblem, new_id, now
+from app.db.gamification import game_summary, get_or_create_profile
 from app.privacy_gate.alias_registry import index_of, letters
 from app.privacy_gate.anonymizer import ensure_safe, scrub
 from app.privacy_gate.service import file_bytes, review, save_audit
@@ -294,3 +295,20 @@ async def delete_student(request: Request, student_id: str):
 async def export_student(request: Request, student_id: str):
     async with request.app.state.db.connection() as conn:
         return await require(conn, "students", student_id)
+
+
+@router.get("/{student_id}/game")
+async def student_game(request: Request, student_id: str):
+    """Perfil de jogo do aluno (Spec 11), para o professor acompanhar o progresso."""
+    async with request.app.state.db.connection() as conn:
+        body = await require(conn, "students", student_id)
+        profile = await get_or_create_profile(conn, student_id)
+        summary = await game_summary(conn, student_id)
+    return {
+        "schema_version": "1.0",
+        "student_id": student_id,
+        "pseudonym": body.get("pseudonym"),
+        "classroom_id": body.get("classroom_id"),
+        "profile": profile,
+        "summary": summary.model_dump(),
+    }

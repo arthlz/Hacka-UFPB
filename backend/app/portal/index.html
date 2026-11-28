@@ -2,21 +2,51 @@
 <html lang="pt-BR">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Oficina de equações</title>
+<title>Caderno de prática</title>
 <link rel="stylesheet" href="/aluno.css">
+<body>
+<header class="topbar">
+  <div class="brand">Caderno de prática · Matemática</div>
+  <label class="nick">
+    <span>Como quer ser chamado?</span>
+    <input id="nickname" maxlength="20" autocomplete="off" placeholder="apelido">
+  </label>
+</header>
+
 <main>
-  <header>Caderno de prática · Matemática</header>
-  <h1>Oficina de equações</h1>
-  <p>Sem cronômetro. Você pode pedir uma pista e tentar de novo.</p>
-  <p id="score"></p>
-  <section hidden id="task" aria-labelledby="question">
-    <h2 id="question" tabindex="-1"></h2>
-    <p id="support"></p>
-    <div id="choices"></div>
-    <button id="hint" type="button">Pedir uma pista</button>
+  <section class="profile" aria-label="Seu progresso">
+    <div class="level">
+      <span class="level-num" id="level">1</span>
+      <span class="level-label">Nível</span>
+    </div>
+    <div class="xp">
+      <div class="xp-bar" id="xpBar" role="progressbar" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0">
+        <div class="xp-fill" id="xpFill"></div>
+      </div>
+      <div class="xp-text" id="xpText">0 XP para o próximo nível</div>
+    </div>
+    <div class="streak" id="streak" aria-label="sequência de dias">0 dias seguidos</div>
+    <button id="pause" type="button" hidden>Fazer uma pausa</button>
   </section>
-  <p role="status" id="message">Abrindo atividade…</p>
-  <footer>O docente acompanha acertos e erros desta atividade. Seu link é individual: não o compartilhe.</footer>
+
+  <section class="badges" id="badges" aria-label="Conquistas"></section>
+
+  <section class="path" id="path" aria-label="Trilha de prática"></section>
+
+  <section class="card" id="task" hidden aria-labelledby="question">
+    <p class="support" id="support"></p>
+    <h2 class="question" id="question" tabindex="-1"></h2>
+    <div class="choices" id="choices"></div>
+    <div class="actions">
+      <button id="hint" type="button">Pedir uma pista</button>
+    </div>
+  </section>
+
+  <p class="rationale" id="rationale"></p>
+  <p class="message" role="status" id="message">Abrindo atividade…</p>
 </main>
+
+<footer>O docente acompanha acertos e erros desta atividade. Seu link é individual: não o compartilhe.</footer>
 <script src="/aluno.js" defer></script>
+</body>
 </html>
