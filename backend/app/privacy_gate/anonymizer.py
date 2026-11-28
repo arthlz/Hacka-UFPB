@@ -17,6 +17,7 @@ from app.privacy_gate.lexicon import (
     SURNAMES,
     fold,
 )
+from app.privacy_gate.untrusted import neutralize
 from app.schemas.privacy import AnonymizationResult, PiiEntityMatch
 
 WORD = r"[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ]+"
@@ -272,6 +273,8 @@ def mention_pattern(first):
 def scrub(text, registry, scope=None):
     start = perf_counter()
     scope = scope or getattr(registry, "scope", "student")
+    # Mesmo comprimento da entrada: os offsets do diff continuam válidos.
+    text = neutralize(text)
     spans = []
     # Mesma largura do original para comparar offsets com a allowlist pedagógica.
     flat = "".join((fold(c) or c)[0] for c in text)

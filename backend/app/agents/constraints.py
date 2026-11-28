@@ -3,7 +3,7 @@
 import re
 import unicodedata
 
-from app.schemas.simulation import ConstraintViolation
+from app.schemas.simulation import ConstraintViolation, PageJudgeSummary
 
 # Condições de ativação por recurso ausente, com radicais flexionáveis em português.
 RESOURCE_RULES = {
@@ -58,6 +58,25 @@ def derive_rules(ctx):
     return rules
 
 
+def broken_rules(text, rules):
+    """Regras cujo padrão proibido aparece no texto."""
+    flat = fold(text)
+    return [
+        rule for rule, pattern in rules.items() if pattern and re.search(pattern, flat)
+    ]
+
+
+def adaptation_text(adaptation):
+    return " ".join(
+        (
+            adaptation.action_title,
+            adaptation.concrete_instruction,
+            adaptation.success_criterion,
+            adaptation.fallback_if_unavailable,
+        )
+    )
+
+
 def validate_output(plan, ctx, pages, pseudonyms):
     violations = []
     rules = derive_rules(ctx)
@@ -73,9 +92,8 @@ def validate_output(plan, ctx, pages, pseudonyms):
         )
 
     def check_text(text, item=None):
-        for rule, pattern in rules.items():
-            if pattern and re.search(pattern, fold(text)):
-                reject(rule, item)
+        for rule in broken_rules(text, rules):
+            reject(rule, item)
 
     allowed = set(ctx.available_resources)
     if not 0 < plan.plan_total_minutes <= ctx.duration_minutes:
@@ -103,15 +121,99 @@ def validate_output(plan, ctx, pages, pseudonyms):
                 reject("UNKNOWN_TARGET", a.id)
             if not a.uses_only_allowed_resources or set(a.required_resources) - allowed:
                 reject("UNAVAILABLE_RESOURCE", a.id)
-            check_text(
-                " ".join(
-                    (
-                        a.action_title,
-                        a.concrete_instruction,
-                        a.success_criterion,
-                        a.fallback_if_unavailable,
-                    )
-                ),
-                a.id,
-            )
+            check_text(adaptation_text(a), a.id)
     return violations
+
+
+SAFE_PAGE_PLAN = (
+    "Siga o material desta página e confira a compreensão oralmente antes de avançar."
+)
+
+
+def enforce(plan, ctx, pages, pseudonyms):
+    """Último recurso após o reparo: remove o que ainda viola e relata cada remoção."""
+    plan = plan.model_copy(deep=True)
+    rules = derive_rules(ctx)
+    allowed = set(ctx.available_resources)
+    removed = []
+
+    def drop(rule, detail, item=None):
+        removed.append(
+            ConstraintViolation(
+                rule_id=rule, adaptation_id=item, detail=detail, action="rejected"
+            )
+        )
+
+    summaries = {}
+    for page in plan.page_by_page_plan:
+        if page.page_index not in pages or page.page_index in summaries:
+            drop("PAGE_COVERAGE", f"Página {page.page_index} fora do material.")
+            continue
+        kept = []
+        for a in page.micro_adaptations:
+            broken = broken_rules(adaptation_text(a), rules)
+            if a.page_index != page.page_index:
+                broken.append("UNKNOWN_PAGE")
+            if not a.target_pseudonyms or set(a.target_pseudonyms) - pseudonyms - {
+                "TURMA"
+            }:
+                broken.append("UNKNOWN_TARGET")
+            if not a.uses_only_allowed_resources or set(a.required_resources) - allowed:
+                broken.append("UNAVAILABLE_RESOURCE")
+            if not broken:
+                kept.append(a)
+            for rule in dict.fromkeys(broken):
+                drop(rule, f"Adaptação da página {page.page_index} removida.", a.id)
+        page.micro_adaptations = kept
+        if set(page.blocked_students) - pseudonyms:
+            drop("UNKNOWN_TARGET", f"Alunos da página {page.page_index} corrigidos.")
+            page.blocked_students = [s for s in page.blocked_students if s in pseudonyms]
+        broken = broken_rules(page.adapted_plan_for_page, rules)
+        if broken:
+            page.adapted_plan_for_page = SAFE_PAGE_PLAN
+            for rule in broken:
+                drop(rule, f"Resumo da página {page.page_index} substituído.")
+        summaries[page.page_index] = page
+    for index in sorted(pages - set(summaries)):
+        drop("PAGE_COVERAGE", f"Página {index} recebeu o plano padrão.")
+        summaries[index] = PageJudgeSummary(
+            page_index=index,
+            original_excerpt="",
+            risk_level="LOW",
+            blocked_students=[],
+            adapted_plan_for_page=SAFE_PAGE_PLAN,
+            micro_adaptations=[],
+            assumptions=["Página sem avaliação do Juiz; plano padrão aplicado."],
+        )
+    plan.page_by_page_plan = [summaries[index] for index in sorted(summaries)]
+
+    updates = {}
+    for target, lines in plan.living_pei_updates.items():
+        if target not in pseudonyms:
+            drop("UNKNOWN_TARGET", "Registro de PEI sem aluno correspondente.")
+            continue
+        updates[target] = []
+        for line in lines:
+            broken = broken_rules(line, rules)
+            if not broken:
+                updates[target].append(line)
+            for rule in broken:
+                drop(rule, "Registro de PEI removido.")
+    plan.living_pei_updates = updates
+
+    broken = broken_rules(plan.consolidated_lesson_plan, rules)
+    if broken:
+        plan.consolidated_lesson_plan = "\n".join(
+            f"Página {index}: {summaries[index].adapted_plan_for_page}"
+            for index in sorted(summaries)
+        )
+        for rule in broken:
+            drop(rule, "Plano consolidado reescrito a partir das páginas válidas.")
+    if not 0 < plan.plan_total_minutes <= ctx.duration_minutes:
+        plan.plan_total_minutes = ctx.duration_minutes
+        drop("TIME_BUDGET", "Tempo total ajustado à duração da aula.")
+    plan.rejected_utopian_ideas = [
+        *plan.rejected_utopian_ideas,
+        *dict.fromkeys(f"{v.rule_id}: {v.detail}" for v in removed),
+    ]
+    return plan, removed
