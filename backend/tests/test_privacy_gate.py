@@ -116,9 +116,9 @@ def test_titled_exam_header_uses_profile_alias():
     for separator in ("—", "–", "-"):
         registry = SessionAliasRegistry(start=3)
         assert scrub("Estuda com o colega Lucas", registry).sanitized_text.endswith("[ALUNO_E]")
-        title = f"Prova de matemática {separator} "
-        exam = scrub(title + "Aluno: Lucas Gabriel Almeida", registry)
-        assert exam.sanitized_text == title + "Aluno: [ALUNO_D]"
+        for prefix in (f"Prova de matemática {separator} ", f"  {separator} "):
+            exam = scrub(prefix + "Aluno: Lucas Gabriel Almeida", registry)
+            assert exam.sanitized_text == prefix + "Aluno: [ALUNO_D]"
 
 
 def test_peer_label_after_dash_in_teacher_observation(client):

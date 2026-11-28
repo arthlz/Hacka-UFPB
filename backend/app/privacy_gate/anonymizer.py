@@ -115,8 +115,8 @@ def person_alias(match, text, raw, registry):
         # O travessão separa título e campo, mas não muda o referente da frase.
         clause = re.split(r"[\n\r\f;|.!?]", text[:match.start()])[-1].strip()
         names_peer = re.search(r"\b(?:colega|parceir[oa]|outr[oa] alun[oa])\b", clause, re.I)
-        has_title = clause.endswith(("—", "–", " -"))
-        if names_peer or (clause and not has_title):
+        ends_with_separator = clause.endswith(("—", "–", "-"))
+        if names_peer or (clause and not ends_with_separator):
             return registry.assign(raw, "peer")
         return registry.assign(raw, "student", student_field=True)
     return registry.assign(raw, "mention")
