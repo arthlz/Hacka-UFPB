@@ -20,6 +20,11 @@ SCORE_FIELD = re.compile(
     r"(?:[ \t]+pontos?)?|[^\r\n;|]*)",
     re.I,
 )
+# Formas de enunciado reconhecidas pelo mock antes de uma nota intermediária.
+QUESTION_PROMPT = re.compile(
+    r"(?:(?:resolva|calcule|determine|verifique|teste|qual|quanto)\b[^.!?;|,:\r\n]*"
+    r"|(?:\d+\s*x|x\s*[+-])[\dx +*/()-]*=\s*[+-]?\d+)[.!?:]?", re.I,
+)
 QUESTION_LABEL = re.compile(r"\b(Q[1-4])\b\s*[:.)-]?\s*", re.I)
 TRAILING_KEY_LABEL = re.compile(
     r"(?:\bgabarito[ \t]*:|^[ \t]*gabarito\b)\s*\Z", re.I | re.M
@@ -47,8 +52,7 @@ def has_correct_linear_answer(text):
     answer = ANSWER_LABEL.search(student_work)
     if answer:
         student_work = student_work[answer.end():]
-    # Uma nota pode separar o enunciado da tentativa, ou a tentativa da solução.
-    # O primeiro trecho com uma resposta determina o resultado da questão.
+    # Só atravesse a nota se o trecho anterior estiver vazio ou for um enunciado.
     for section in SCORE_FIELD.split(student_work):
         if not section.strip():
             continue
@@ -62,7 +66,7 @@ def has_correct_linear_answer(text):
                 return result["value"] == "5" and positive is not None
             if UNMARKED_ANSWER.search(field):
                 return False
-        if answer:
+        if answer or not QUESTION_PROMPT.fullmatch(section.strip()):
             return False
     return False
 

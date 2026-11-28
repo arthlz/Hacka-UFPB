@@ -81,6 +81,10 @@ def test_grade_must_be_a_complete_annotation(excerpt, mastered):
         ("Q2: Resolva 2x = 10. Nota: 0\nx = 5. Incorreto.", []),
         ("Q1: x = 4. Incorreto. Nota: 0\nx = 5. Correto.", []),
         ("Q1: x = 4. Nota: 0\nx = 5. Correto.", []),
+        ("Q1: x = 4 porque dividi por dois. Nota: 0\nx = 5. Correto.", []),
+        ("Q1: Resolva 2x = 10. Obtive x = 4. Nota: 0\nx = 5. Correto.", []),
+        ("Q2: Não consegui isolar a incógnita. Nota: 0\nx = 5. Correto.", []),
+        ("Q1: 2x + 4 = 14. Nota: 1 ponto\nx = 5. Correto.", ["Q1"]),
     ],
 )
 def test_score_between_prompt_attempt_and_solution(text, expected):
