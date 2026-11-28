@@ -83,3 +83,11 @@ def test_preview(client, app, caplog, monkeypatch):
         files={"exam_file": ("f.png", b"\x89PNG\r\n\x1a\n")},
     )
     assert image.json()["exam_preview"]["pages"][0]["text_quality"] == "POOR"
+
+
+def test_first_name_followed_by_full_name():
+    registry = SessionAliasRegistry(start=3)
+    assert scrub("Aluno: Lucas", registry).sanitized_text == "Aluno: [ALUNO_D]"
+    assert scrub("Aluno: Lucas Gabriel Almeida", registry).sanitized_text == "Aluno: [ALUNO_D]"
+    assert scrub("Lucas precisa de apoio.", registry).sanitized_text == "[ALUNO_D] precisa de apoio."
+    assert scrub("Aluno: Lucas Ramos", registry).sanitized_text == "Aluno: [ALUNO_E]"

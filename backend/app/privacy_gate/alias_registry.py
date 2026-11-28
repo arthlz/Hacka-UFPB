@@ -27,8 +27,14 @@ class SessionAliasRegistry:
         if key not in self._tokens:
             index = sum(k[0] == kind for k in self._tokens)
             first = normalized.partition(" ")[0]
-            if kind == "student" and normalized == first and first in self._first:
-                return self._first[first]
+            if kind == "student" and first in self._first:
+                if normalized == first:
+                    return self._first[first]
+                # Completa a identidade provisória. Outro sobrenome terá token próprio.
+                short_key = (kind, first)
+                if short_key in self._tokens:
+                    self._tokens[key] = self._tokens.pop(short_key)
+                    return self._tokens[key]
             token = {
                 "student": f"[ALUNO_{letters(self.start + index)}]",
                 "org": f"[INSTITUICAO_{index + 1}]",
