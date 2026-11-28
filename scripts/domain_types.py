@@ -5,7 +5,15 @@ import json
 from enum import Enum
 from pathlib import Path
 
-from app.schemas import classroom, common, lesson, privacy, simulation, student
+from app.schemas import (
+    classroom,
+    common,
+    lesson,
+    planning,
+    privacy,
+    simulation,
+    student,
+)
 from app.schemas.base import BaseModel
 
 
@@ -39,7 +47,7 @@ def render():
         "// Gerado por scripts/domain_types.py a partir dos contratos Pydantic.",
         "",
     ]
-    for module in (common, classroom, lesson, privacy, student, simulation):
+    for module in (common, classroom, lesson, privacy, student, simulation, planning):
         for name, cls in vars(module).items():
             if not inspect.isclass(cls) or cls.__module__ != module.__name__:
                 continue

@@ -33,6 +33,25 @@ class Database:
                 CREATE INDEX IF NOT EXISTS event_cursor ON simulation_events(simulation_id, seq);
                 CREATE TABLE IF NOT EXISTS idempotency(scope TEXT, key_hash TEXT, fingerprint TEXT,
                     object_id TEXT, PRIMARY KEY(scope,key_hash));
+                CREATE TABLE IF NOT EXISTS classroom_layouts(classroom_id TEXT PRIMARY KEY REFERENCES classrooms(id),
+                    body TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS activities(id TEXT PRIMARY KEY,
+                    simulation_id TEXT NOT NULL REFERENCES simulations(id),
+                    page_index INTEGER, position INTEGER NOT NULL, body TEXT NOT NULL, deleted_at TEXT);
+                CREATE UNIQUE INDEX IF NOT EXISTS activity_order
+                    ON activities(simulation_id, coalesce(page_index,0), position);
+                CREATE TABLE IF NOT EXISTS sheets(id TEXT PRIMARY KEY,
+                    simulation_id TEXT NOT NULL REFERENCES simulations(id),
+                    activity_id TEXT NOT NULL REFERENCES activities(id),
+                    base_sheet_id TEXT REFERENCES sheets(id),
+                    kind TEXT NOT NULL CHECK(kind IN ('BASE','ADAPTED')),
+                    status TEXT NOT NULL CHECK(status IN ('DRAFT','APPROVED')),
+                    body TEXT NOT NULL, deleted_at TEXT);
+                CREATE INDEX IF NOT EXISTS sheet_by_activity ON sheets(activity_id);
+                CREATE INDEX IF NOT EXISTS sheet_by_simulation ON sheets(simulation_id, status);
+                CREATE TRIGGER IF NOT EXISTS approved_sheet_frozen BEFORE UPDATE OF body, status, kind ON sheets
+                    WHEN OLD.status='APPROVED'
+                    BEGIN SELECT RAISE(ABORT, 'approved sheet is immutable'); END;
             """)
             columns = await conn.execute_fetchall("PRAGMA table_info(simulations)")
             if "deleted_at" not in {column[1] for column in columns}:
