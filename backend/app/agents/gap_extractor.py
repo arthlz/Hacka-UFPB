@@ -52,8 +52,9 @@ def student_questions(pages):
     follows_key_label = False
     for page, text in enumerate(pages, 1):
         parts = QUESTION_LABEL.split(text)
-        if parts[0].strip():
-            follows_key_label = bool(TRAILING_KEY_LABEL.search(parts[0]))
+        # Só a próxima questão consome o rótulo, mesmo após cabeçalhos de página.
+        if TRAILING_KEY_LABEL.search(parts[0]):
+            follows_key_label = True
         for index in range(1, len(parts), 2):
             question, body = parts[index].upper(), parts[index + 1]
             if follows_key_label and (not seen or question in seen):

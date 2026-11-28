@@ -94,3 +94,16 @@ def test_empty_answer_key_field_preserves_unseen_questions(page_break):
     assert gap.mastered_skills == ["Equação linear direta (Q2)"]
     ref = gap.error_patterns[0].evidence[0]
     assert ref.question_id == "Q3" and ref.page_index == len(pages)
+
+
+@pytest.mark.parametrize("number, is_new", [("Q3", False), ("Q4", True)])
+def test_pending_key_label_survives_page_headers(number, is_new):
+    pages = [
+        "Q3: Respondeu a todas as etapas.\nGabarito:",
+        "Avaliação de matemática",
+        f"Turma B – Página 3\n{number}: Em branco. Somou 2 + 3.",
+    ]
+    gap = gaps({"exam_id": "exam_test", "exam_pages": pages})
+    assert [p.evidence[0].question_id for p in gap.error_patterns] == (
+        [number] if is_new else []
+    )
