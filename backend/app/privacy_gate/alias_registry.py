@@ -12,11 +12,21 @@ def letters(index):
     return value
 
 
+PEOPLE = ("student", "peer", "person")
+FIXED = {
+    "teacher": "[DOCENTE]",
+    "guardian": "[RESPONSAVEL]",
+    "professional": "[PROFISSIONAL]",
+}
+
+
 class SessionAliasRegistry:
     """Escopo de uma importação local (observação, prova e campos do mesmo perfil)."""
 
-    def __init__(self, start=0):
+    def __init__(self, start=0, scope="student"):
         self.start = start
+        # "lesson" trata nomes como personagens do material, sem letra de aluno.
+        self.scope = scope
         self._salt = secrets.token_bytes(32)
         self._tokens = {}
         self._next_other = start + 1
@@ -44,21 +54,35 @@ class SessionAliasRegistry:
                     student_index = self._next_other
                     self._next_other += 1
                 token = f"[ALUNO_{letters(student_index)}]"
+            elif kind in FIXED:
+                token = FIXED[kind]
             else:
-                token = "[DOCENTE]" if kind == "teacher" else f"[INSTITUICAO_{index + 1}]"
+                prefix = "PESSOA" if kind == "person" else "INSTITUICAO"
+                token = f"[{prefix}_{index + 1}]"
             self._tokens[key] = token
         return self._tokens[key]
 
     def first_names(self, kind=None):
         names = {}
         for (role, name), token in self._tokens.items():
-            if role in ("student", "peer") and (kind is None or role == kind):
+            if role in PEOPLE and (kind is None or role == kind):
                 names.setdefault(name.partition(" ")[0], set()).add(token)
         return names
 
     @staticmethod
     def mention_token(tokens):
         return next(iter(tokens)) if len(tokens) == 1 else "[PESSOA]"
+
+    def resolve(self, raw):
+        """Token de quem já foi registrado quando raw repete o nome ou só o início dele."""
+        words = " ".join(raw.casefold().split())
+        hits = {
+            token
+            for (role, name), token in self._tokens.items()
+            if role in PEOPLE
+            and (name == words or name.startswith(words + " ") or words.startswith(name + " "))
+        }
+        return self.mention_token(hits) if hits else None
 
     def mentions(self):
         return ((name, self.mention_token(tokens)) for name, tokens in self.first_names().items())

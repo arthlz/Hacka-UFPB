@@ -30,7 +30,7 @@ async def upload(
             "PRIVACY_GATE_FAILED",
             "Envie um PDF com texto selecionável em cada página.",
         )
-    registry = SessionAliasRegistry()
+    registry = SessionAliasRegistry(scope="lesson")
     # O separador mantém os offsets globais do preview e os limites entre páginas.
     texts = [p.text.replace("\f", " ") for p in raw]
     audit = scrub("\f".join(texts), registry)
