@@ -1,11 +1,32 @@
 # Spec 09 — Plano de Execução do Hackathon
 
-> **Premissa:** 1 dia de hack (12 h efetivas), time pequeno (3–5 pessoas), demo de 4 minutos.
-> **Estratégia:** contratos primeiro, mock desde a primeira hora, integração contínua, demo como produto.
+> O quarteto dispõe de seis horas de construção para integrar a demonstração. O plano original de 12 horas, com preparação e ensaio, está preservado abaixo como referência de montagem do simulador. O caminho executável do repositório usa agentes mockados.
 
 ---
 
-## 1. Papéis e ownership
+## 1. Trabalho do quarteto na janela de seis horas
+
+| Frente | O que entrega à próxima frente |
+| --- | --- |
+| Ingestão e privacidade | Observações e páginas pseudonimizadas com referência à origem. O professor confere os dados antes de enviá-los à simulação. |
+| Motor de IA | Mapa de lacunas, pareceres por aluno e por turma, plano e ações compatíveis com o contexto. Na ampliação, produz o conteúdo da folha-base e da versão personalizada. |
+| Persistência | Sala, participantes, material e resultado identificados por execução. Na ampliação, vincula a atividade às versões, aos destinatários e à aprovação docente. Essa frente também auxilia no desenho da interface. |
+| Interface docente | Cadastro e revisão, condições da sala, acompanhamento e resultado. Na ampliação, mapa com ficha lateral, comparação das folhas e impressão para o estudante. |
+
+A sequência abaixo orienta a integração a partir da base já existente. O recorte proposto para as seis horas é uma atividade com uma folha-base e uma versão personalizada. O desenho do mapa pode avançar em paralelo usando a sala já cadastrada. [Critério de aceite do material](10-planejamento-inclusivo-e-materiais.md)
+
+| Janela | Ponto de integração sugerido |
+| --- | --- |
+| 0h00–0h30 | Conferir os quatro IDs atuais e combinar como a atividade relaciona a evidência anterior, o trecho da aula e a adaptação. |
+| 0h30–1h30 | Usar as salas e os três perfis fictícios do seed. Exercitar o cadastro do quarto aluno pela conferência de privacidade. |
+| 1h30–2h30 | Percorrer uma execução com documento e perfis. Escolher a atividade e a evidência pedagógica usadas como referência para as folhas. |
+| 2h30–4h00 | Integrar plano, atividade, folha-base e versão personalizada. A interface reúne as duas versões para o professor comparar. |
+| 4h00–5h00 | Ligar a aprovação ao conteúdo escolhido, imprimir a cópia do estudante e recuperar a versão pela execução. |
+| 5h00–6h00 | Ensaiar com o quarteto. Abrir o resultado após reiniciar a API com o mesmo banco e confirmar que uma nova simulação preserva a anterior. |
+
+**Situação na `main`.** A persistência da ampliação, o registro pós-aula, o portal de prática do aluno e a área de trabalho por turma com o mapa da sala já estão integrados. Folhas, pós-aula e PEI aprovado funcionam pela API e ainda não têm tela. Os agentes seguem como regras fixas; o motor com modelos reais avança em uma branch própria.
+
+### Papéis do plano original de 12 horas
 
 | Papel | Dono | Escopo | Entrega crítica |
 | :--- | :--- | :--- | :--- |
@@ -19,7 +40,7 @@
 
 ---
 
-## 2. Timeline (12 h)
+## 2. Cronograma original de montagem (12 h)
 
 ### Fase 0 — Fundação (0:00–1:00)
 
@@ -198,4 +219,4 @@ Se for cortar algo que compromete a narrativa, mude a narrativa — não finja q
 - Guardrail treinado.
 - Painel de impacto para a rede.
 - App mobile.
-- Suporte a áudio/vídeo.
+- Suporte a vídeo e a áudio de estudantes. O relato falado do professor já entra, transcrito no próprio servidor.

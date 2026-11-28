@@ -21,6 +21,20 @@
 | **Ritmo coletivo** | Velocidade média de progresso da turma, considerando cópia, transições e ruído. |
 | **Sala de recursos** | Espaço do AEE, com materiais e apoio especializado. |
 
+## Planejamento e materiais
+
+| Termo | Definição |
+| :--- | :--- |
+| **Execução** | Uma rodada de planejamento: uma aula para uma turma, com suas entradas copiadas e seu resultado. É o `simulation_id`. |
+| **Intenção pedagógica** | O que o professor quer ensinar naquela aula: objetivo, habilidade curricular e como vai observar a aprendizagem. |
+| **Encontro** | A aula daquele dia, com suas condições próprias (presentes, tempo, ruído, apoio, recursos). Os ajustes do encontro não alteram a sala habitual. |
+| **Atividade** | Parte do plano com identidade própria, ligada a uma página. Uma página pode ter mais de uma atividade. |
+| **Folha-base** | Folha de exercício da turma toda para uma atividade. |
+| **Versão personalizada** | Folha que parte da folha-base e aplica um apoio para um ou mais estudantes. |
+| **Cópia do estudante** | O que é impresso e entregue: só o conteúdo da atividade de uma versão aprovada, sem evidências nem justificativa. |
+| **Registro pós-aula** | O que o professor conta depois da aula, por texto ou fala: relato, adaptações aplicadas, participação, tempo e imprevistos. |
+| **Sugestão de PEI** | Proposta de atualização do PEI gerada a partir do registro pós-aula. Só vale depois de aprovada pelo professor. |
+
 ## Produto e IA
 
 | Termo | Definição |

@@ -98,6 +98,9 @@ Textos embutidos em PDFs para testar a Spec 07:
 | **Segurança** | injection, upload malicioso | `pytest` | zero alteração de comportamento |
 | **Acessibilidade** | teclado, contraste, ARIA | `axe-core`/manual | AA nas telas do pitch |
 | **Carga** | 10 simulações concorrentes | `locust` (opcional) | sem erro 5xx |
+| **Frontend** | lógica pura de `src/lib` (rótulos, roteiro, mapa da sala) | `vitest` | sem navegador |
+
+As telas não têm teste de componente: são cobertas por typecheck e build. Os testes de acessibilidade e de carga seguem manuais.
 
 ### 2.1 Casos obrigatórios
 
@@ -109,6 +112,14 @@ Textos embutidos em PDFs para testar a Spec 07:
 | `test_hard_constraints.py` | Spec 02, itens 1–10 |
 | `test_prompt_injection.py` | Spec 07, itens 1–6 |
 | `test_pipeline_e2e.py` | Spec 03, itens 1–12 |
+| `test_persistence.py` | folha aprovada reaberta após reiniciar; regras de folhas e atividades; intenção, encontro e materiais preservados |
+| `test_post_lesson.py` | relato por texto ou fala; sugestões de PEI; áudio validado antes da transcrição; scrub idempotente |
+| `test_synthetic_plans.py` | pares sintéticos completos, sem dado pessoal, e cada caso inicia uma execução |
+| `test_student_portal.py`, `test_workspace.py` | portal de prática; ficha do aluno e leitura de fotos da sala |
+| `test_shared_rules.py` | conta de carteiras igual no backend e no frontend (`fixtures/seat_grid.json`) |
+| `frontend/src/lib/__tests__/` | `labels`, `plan` e `room`: vocabulário, roteiro cronometrado e mapa da sala |
+
+Nenhum teste carrega modelo de voz nem usa rede: o transcritor é trocado por um falso, e o teste de decodificação de áudio só roda com o extra `audio` instalado.
 
 ### 2.2 Testes de privacidade como "portão de CI"
 
@@ -166,12 +177,13 @@ Um modelo mais forte avalia as saídas com rubrica:
 
 ### 3.4 Relatório de avaliação
 
-`outputs/eval_report.md` gerado por script, com:
+`outputs/eval_report.md` gerado por script (`make eval`), com:
 
 - tabela de métricas por cenário;
 - exemplos de falha (com PII já sanitizada);
 - custo/latência;
-- diff entre cenário restrito e completo.
+- diff entre cenário restrito e completo;
+- o ciclo depois do plano sobre uma simulação: folha-base, versão personalizada, aprovação, cópia do estudante, registro pós-aula e decisão sobre o PEI.
 
 É o anexo técnico do pitch.
 
@@ -214,26 +226,20 @@ Um modelo mais forte avalia as saídas com rubrica:
 
 ---
 
-## 5. CI mínimo
+## 5. CI
 
-```yaml
-# .github/workflows/ci.yml (esboço)
-jobs:
-  backend:
-    steps:
-      - ruff check
-      - mypy app
-      - pytest -q --cov=app
-      - pytest tests/test_privacy_gate.py tests/test_prompt_injection.py
-  frontend:
-    steps:
-      - npm ci
-      - npm run lint
-      - npm run typecheck
-      - npm run build
-```
+`.github/workflows/ci.yml` roda em push para `main` e `develop` e em cada pull request:
+
+| Job | Passos |
+| :--- | :--- |
+| `backend` | instala `backend[test]` → `ruff check backend scripts` → testes de privacidade e de injeção → todos os testes → `scripts/eval.py` |
+| `frontend` | `npm ci` → `npm run typecheck` → `npm test` → `npm run build` |
+
+As regras do ruff ficam fixadas em `ruff.toml`, para a versão instalada não mudar o resultado. `scripts/eval.py` sai com erro se houver canário ou verificação reprovada. `make test` roda localmente os mesmos testes, o lint e o typecheck.
 
 **Gate de merge:** testes de privacidade e constraints verdes. Sem exceção.
+
+Fora do CI por enquanto: `mypy`, cobertura, lint do frontend e `make demo` (que exige a API no ar).
 
 ---
 

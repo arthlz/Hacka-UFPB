@@ -6,6 +6,8 @@ Uma jornada de 2 minutos para o professor testar a aula antes da aula. O sistema
 
 **Prática do aluno:** [emitir um link individual, abrir o portal e acompanhar a atividade](docs/portal-aluno.md). O portal roda separado da API docente.
 
+**Ampliação em andamento:** um plano por aula, com materiais por atividade. A API já guarda a intenção da aula, os ajustes do encontro, as atividades e as folhas (base e versão personalizada, com aprovação do professor) e recebe o registro pós-aula por texto ou fala, que vira sugestões para o PEI. As telas de materiais e de pós-aula estão em construção; por enquanto esses fluxos são usados pela API. [Entradas, saídas e exemplos](specs/10-planejamento-inclusivo-e-materiais.md) · [Registro de decisões](DECISIONS.md)
+
 ## Stack
 
 - **Backend:** FastAPI + Pydantic v2 + SQLite (`aiosqlite`), SSE, jobs em `asyncio`.
@@ -29,6 +31,15 @@ O `make dev` limpa `frontend/.next` antes de subir o Next, para evitar CSS stale
 ```sh
 NEXT_PUBLIC_API_URL=http://127.0.0.1:8001 npm run dev --prefix frontend -- -H 127.0.0.1 -p 3001
 ```
+
+Dois comandos opcionais:
+
+```sh
+make audio      # relato pós-aula falado: instala o Whisper local e baixa o modelo (cerca de 460 MB, exige rede)
+make aluno      # portal de prática do aluno em http://127.0.0.1:8010
+```
+
+Sem `make audio`, o envio de áudio responde `503 TRANSCRIBER_UNAVAILABLE` e o relato segue por texto. A imagem Docker não inclui o Whisper.
 
 ### Docker
 
@@ -63,7 +74,7 @@ No mock, `MOCK_LATENCY_MS` define uma espera sintética por agente para o progre
 
 Tempos, custo, regras aplicadas e fingerprint ficam no painel "Bastidores do teste", no fim do plano. `/planejar?bastidores=1` abre o painel na chegada, útil no pitch.
 
-A URL do planejamento guarda `?classroom=...&lesson=...`. Recarregar mantém sala e aula; o plano não é persistido na URL.
+A URL do planejamento guarda `?classroom=...&lesson=...&aba=...`. Recarregar mantém a turma, a aula e a etapa. Ao abrir uma turma sem teste em andamento, a tela traz de volta o último teste concluído dela, lido do banco.
 
 ## API principal
 
@@ -78,7 +89,27 @@ A URL do planejamento guarda `?classroom=...&lesson=...`. Recarregar mantém sal
 | Resultado | `GET /api/simulations/{id}` |
 | Comparar | `POST /api/simulations/switch-context` (`full`/`judge_only`) |
 | Exportar | `GET /api/simulations/{id}/export.md` e `.json` |
+| Histórico | `GET /api/simulations?classroom_id=...&lesson_id=...` |
+| Editar ou remover aluno | `PUT/DELETE /api/students/{id}` |
+| Mapa da sala | `GET/PUT /api/classrooms/{id}/layout`, `POST /api/classrooms/{id}/room-reading` (só a grade de claridade e cor da foto) |
 | Operação | `GET /health`, `GET /metrics` |
+
+`POST /api/simulations/run` também aceita `intent` (objetivo, habilidade, como observar a aprendizagem), `encounter` (presentes, tempo, ruído, apoio e recursos daquele dia) e `references` (outro documento ou uma folha aprovada). A execução guarda a sala efetiva do encontro; a sala habitual não muda.
+
+Rotas ainda sem tela:
+
+| Etapa | Requisição |
+| :--- | :--- |
+| Ver materiais de uma execução | `GET /api/simulations/{id}/materials` (`?status=APPROVED`) |
+| Atividades | `GET/POST /api/simulations/{id}/activities`, `GET/DELETE /api/activities/{id}` |
+| Folhas de uma atividade | `GET/POST /api/activities/{id}/sheets` (`Idempotency-Key`) |
+| Editar, aprovar, remover folha | `GET/PUT/DELETE /api/sheets/{id}`, `POST /api/sheets/{id}/approve` |
+| Cópia do estudante | `GET /api/sheets/{id}/student-copy` (só de versão aprovada) |
+| Conferir o relato pós-aula | `POST /api/simulations/{id}/post-lesson/preview` (multipart: `account` ou `audio_file`) |
+| Registro pós-aula | `POST/GET/DELETE /api/simulations/{id}/post-lesson` |
+| Decidir sugestão de PEI | `POST /api/pei-suggestions/{id}/decision` |
+| PEI aprovado do estudante | `GET /api/students/{id}/pei-updates` |
+| Link de prática | `POST /api/practice-links`, `GET/DELETE /api/practice-links/{id}` (chave docente) |
 
 Erros seguem o envelope `ApiError` com `code`, `message` em pt-BR, `request_id` e `retryable`. Limites: 60 req/min por IP e 10 uploads/min; excedeu, recebe `429 RATE_LIMITED`.
 
@@ -91,16 +122,21 @@ Erros seguem o envelope `ApiError` com `code`, `message` em pt-BR, `request_id` 
 - A revisão humana bloqueia o envio quando há risco residual; material importado exige confirmação explícita.
 - Material do aluno e material didático têm regras diferentes: na prova e na observação, todo nome desconhecido é mascarado; na aula, títulos e conceitos permanecem e personagens viram `[PESSOA_n]`.
 - Tags que imitam instruções de sistema são neutralizadas na ingestão. Texto com formato de instrução é tratado como dado e não aparece nos campos de decisão do plano.
+- O nome do aluno fica só no navegador do professor. O servidor guarda e mostra à IA o pseudônimo.
+- No relato pós-aula, o áudio e a transcrição crua ficam só na memória da requisição. Quem é citado pelo nome vira `[PESSOA_n]` e não é ligado a nenhum perfil; o vínculo vem do pseudônimo ("aluno C") ou da lista de participação.
+- A folha aprovada não muda mais, nem fora da API. A cópia do estudante sai sem evidências, observações e justificativa, que ficam na visão do professor.
 
 ## Testes e avaliação
 
 ```sh
-make test       # pytest + typecheck TypeScript
-make eval       # relatório em outputs/eval_report.md
-make demo       # jornada de API completa em mock
+make test       # pytest, ruff, typecheck e testes do frontend (Vitest)
+make eval       # relatório em outputs/eval_report.md; sai com erro se algo reprovar
+make demo       # jornada de API completa em mock, com a API no ar
 ```
 
-O relatório de avaliação cobre schema, constraints, grounding, cobertura de páginas, gap recall, falsos bloqueios, latência, custo e canários.
+O relatório de avaliação cobre schema, constraints, grounding, cobertura de páginas, gap recall, falsos bloqueios, latência, custo e canários. Cobre também o ciclo depois do plano: folha-base, versão personalizada, aprovação, cópia do estudante, registro pós-aula e decisão sobre o PEI.
+
+Os testes do frontend cobrem a lógica de `frontend/src/lib` (rótulos, roteiro, mapa da sala). As telas são verificadas por typecheck e build. O GitHub Actions (`.github/workflows/ci.yml`) roda tudo isso a cada push em `main` e `develop` e em cada pull request.
 
 ## Observabilidade
 
@@ -130,4 +166,9 @@ O seed traz `cls_restrita`, `cls_completa`, três alunos globais e `les_demo_mat
 
 ## Limites declarados
 
-Sem autenticação, multi-tenant, OCR de manuscrito, NER `lg`, redação de imagem, editor de slides ou app mobile. O mock não mede qualidade semântica real; `helpfulness` exige revisão humana. Antes de piloto com dados reais: DPA, DPIA, base legal e retenção.
+Sem autenticação na API docente, multi-tenant, OCR de manuscrito, NER `lg`, redação de imagem, editor de slides ou app mobile. O mock não mede qualidade semântica real; `helpfulness` exige revisão humana. Antes de piloto com dados reais: DPA, DPIA, base legal e retenção.
+
+- Os agentes são regras fixas. Nada gera sozinho o conteúdo das folhas, e o plano ainda não usa a intenção da aula nem o PEI aprovado.
+- As telas de materiais e de pós-aula estão em construção.
+- Só os links de prática expiram sozinhos. Os demais registros ficam até serem removidos.
+- No Render gratuito o banco se perde a cada reinício, a imagem não tem o Whisper e o portal do aluno não é publicado.

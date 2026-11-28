@@ -134,6 +134,23 @@ MAX_LESSON_PAGES=25
 
 `.env.example` versionado; `.env` no `.gitignore`.
 
+O bloco acima é o desenho original. As variáveis que o código lê hoje (`backend/app/config.py`) são:
+
+| Variável | Padrão | Uso |
+| :--- | :--- | :--- |
+| `DATABASE_PATH` | `data/simulador.sqlite` | arquivo do SQLite |
+| `LLM_PROVIDER` | `mock` | único valor aceito por enquanto |
+| `FRONTEND_ORIGIN` | `http://localhost:3000` | origem liberada no CORS |
+| `LLM_USD_TO_BRL` | `5.60` | conversão exibida na telemetria |
+| `RATE_LIMIT_PER_MIN`, `UPLOAD_RATE_LIMIT_PER_MIN` | `60`, `10` | limites por IP |
+| `MOCK_LATENCY_MS` | `0` (`700` no `make dev` e no compose) | espera sintética por agente |
+| `MAX_CONCURRENT_AGENTS` | `8` | agentes em paralelo |
+| `TRANSCRIBER_MODEL` | `small` | modelo do Whisper local do relato pós-aula (extra `audio`) |
+| `PRACTICE_TEACHER_KEY` | ausente | chave docente dos links de prática, com 32 caracteres ou mais |
+| `STUDENT_PORTAL_ORIGIN` | `http://127.0.0.1:8010` | origem do portal do aluno; HTTPS fora do loopback |
+
+`DATA_TTL_DAYS`, `SIMULATION_TIMEOUT_S`, as variáveis de NER e os modelos de LLM ainda não existem no código.
+
 ---
 
 ## 6. Healthcheck e prontidão
