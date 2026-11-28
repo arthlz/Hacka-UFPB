@@ -24,3 +24,7 @@ fixtures:
 .PHONY: demo
 demo:
 	$(PY) scripts/demo.py
+
+.PHONY: eval
+eval:
+	$(PY) scripts/eval.py

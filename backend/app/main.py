@@ -12,15 +12,19 @@ from starlette.exceptions import HTTPException
 from app.agents.jobs import Jobs
 from app.agents.router import MockProvider
 from app.api.body_limit import BodyLimit
+from app.api.rate_limit import RateLimiter
 from app.common import ApiProblem, new_id
 from app.config import Settings
 from app.db.database import Database
 from app.db.seed import seed
+from app.observability.logging import configure_logging, log_event
+from app.observability.metrics import metrics
 from app.schemas.common import ApiError
 
 
 def create_app(settings=None):
     settings = settings or Settings()
+    configure_logging()
     db = Database(settings.database_path)
 
     @asynccontextmanager
@@ -37,6 +41,7 @@ def create_app(settings=None):
     app = FastAPI(title="Simulador Agêntico de Sala de Aula", lifespan=lifespan)
     app.state.db, app.state.provider, app.state.settings = db, MockProvider(), settings
     app.state.jobs = Jobs(db)
+    app.state.rate_limiter = RateLimiter()
     app.add_middleware(BodyLimit)
     origins = {settings.frontend_origin}
     parsed = urlparse(settings.frontend_origin)
@@ -56,8 +61,47 @@ def create_app(settings=None):
     @app.middleware("http")
     async def request_id(request: Request, call_next):
         request.state.request_id = new_id("req")
-        response = await call_next(request)
+        begin = monotonic()
+        client = request.client.host if request.client else "local"
+        upload = request.headers.get("content-type", "").startswith(
+            "multipart/form-data"
+        )
+        allowed = request.app.state.rate_limiter.allow(
+            f"{client}:all", settings.rate_limit_per_min
+        )
+        if allowed and upload:
+            allowed = request.app.state.rate_limiter.allow(
+                f"{client}:upload", settings.upload_rate_limit_per_min
+            )
+        if not allowed:
+            response = error(
+                request,
+                429,
+                "RATE_LIMITED",
+                "Muitas requisições. Aguarde um minuto e tente novamente.",
+            )
+        else:
+            response = await call_next(request)
         response.headers["X-Request-ID"] = request.state.request_id
+        parts = request.url.path.split("/")
+        simulation_id = (
+            parts[3]
+            if len(parts) > 3
+            and parts[1] == "api"
+            and parts[2] == "simulations"
+            and parts[3].startswith("sim_")
+            else None
+        )
+        log_event(
+            "http.request",
+            request_id=request.state.request_id,
+            simulation_id=simulation_id,
+            method=request.method,
+            path=request.url.path,
+            status=response.status_code,
+            duration_ms=round((monotonic() - begin) * 1000, 3),
+            upload=upload,
+        )
         return response
 
     def error(request, status, code, message):
@@ -66,6 +110,15 @@ def create_app(settings=None):
 
     @app.exception_handler(ApiProblem)
     async def problem(request, exc):
+        if request.headers.get("content-type", "").startswith(
+            "multipart/form-data"
+        ) and exc.code in {
+            "PAYLOAD_TOO_LARGE",
+            "UNSUPPORTED_MEDIA_TYPE",
+            "LESSON_TOO_MANY_PAGES",
+            "PRIVACY_GATE_FAILED",
+        }:
+            metrics.inc("upload_rejected_total", {"reason": exc.code})
         return error(request, exc.status, exc.code, exc.message)
 
     @app.exception_handler(RequestValidationError)
@@ -106,6 +159,10 @@ def create_app(settings=None):
             },
             status_code=200 if ok else 503,
         )
+
+    @app.get("/metrics")
+    async def get_metrics():
+        return JSONResponse(metrics.snapshot())
 
     def list_endpoint(table):
         from fastapi import Query

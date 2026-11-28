@@ -5,6 +5,7 @@ from time import perf_counter
 from app.agents import mock_agents
 from app.agents.constraints import validate_output
 from app.common import ApiProblem
+from app.observability.metrics import metrics
 from app.privacy_gate.anonymizer import ensure_safe
 from app.schemas.classroom import ClassroomContext
 from app.schemas.simulation import (
@@ -53,6 +54,7 @@ async def roleplay(state, body):
             name, result = await task
             if result is None:
                 failed.append(name)
+                metrics.inc("llm_fallback_total", {"agent": name.split(":")[0]})
                 continue
             if name == "class":
                 feedback["class"] = result
@@ -123,6 +125,10 @@ async def pipeline(state, body):
     pages = {p["page_index"] for p in body["lesson"]["pages"]}
     targets = {s["pseudonym"] for s in body["students"]}
     violations = validate_output(output, ctx, pages, targets)
+    for violation in violations:
+        metrics.inc(
+            "constraint_violations_total", {"rule_id": violation.rule_id}
+        )
     if violations:
         # Uma rodada de reparo por reconstrução determinística e revalidação integral.
         output = mock_agents.judge(payload)

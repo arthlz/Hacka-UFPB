@@ -13,3 +13,5 @@ class Settings(BaseSettings):
     llm_provider: Literal["mock"] = "mock"
     frontend_origin: str = "http://localhost:3000"
     llm_usd_to_brl: float = 5.60
+    rate_limit_per_min: int = 60
+    upload_rate_limit_per_min: int = 10

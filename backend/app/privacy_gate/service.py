@@ -2,6 +2,7 @@ from time import perf_counter
 
 from starlette.concurrency import run_in_threadpool
 
+from app.observability.metrics import metrics
 from app.privacy_gate.alias_registry import SessionAliasRegistry
 from app.privacy_gate.anonymizer import scrub
 from app.privacy_gate.pdf_extractor import MAX_BYTES, extract
@@ -32,6 +33,17 @@ async def review(observation, data, start=0):
     audit.latency_breakdown["extract"] = extract_ms
     audit.latency_ms = (perf_counter() - begin) * 1000
     audit.token_map_hash = registry.hash_map()
+    results = [audit, *pages]
+    for result in results:
+        metrics.observe(
+            "privacy_gate_latency_ms", result.latency_ms, {"mode": result.mode}
+        )
+        for kind, count in result.entity_counts.items():
+            metrics.inc(
+                "privacy_entities_removed_total", {"type": kind}, count
+            )
+        if result.requires_human_review:
+            metrics.inc("privacy_human_review_total")
     return registry, audit, pages
 
 

@@ -1,10 +1,21 @@
 import asyncio
 import json
+from datetime import datetime
 
 from app.common import new_id, now
+from app.observability.logging import log_event
+from app.observability.metrics import metrics
 from app.schemas.common import SimulationEvent
 
 TERMINAL = {"COMPLETED", "FAILED", "CANCELLED"}
+
+
+def elapsed_ms(created_at):
+    try:
+        created = datetime.fromisoformat(created_at.replace("Z", "+00:00"))
+        return (datetime.now(created.tzinfo) - created).total_seconds() * 1000
+    except Exception:
+        return None
 
 
 async def append_event(conn, body, kind, progress, message, agent=None, payload=None):
@@ -62,6 +73,19 @@ class Jobs:
                 )
                 await append_event(conn, body, kind, progress, message, agent, payload)
             self.changed.notify_all()
+        if status in TERMINAL:
+            metrics.inc("simulation_status_total", {"status": status})
+            duration = elapsed_ms(body.get("created_at", ""))
+            if duration is not None:
+                metrics.observe("simulation_duration_ms", duration)
+        log_event(
+            "simulation.status_changed",
+            simulation_id=sid,
+            status=status,
+            progress_pct=progress,
+            agent=agent,
+            error_code=(body.get("error") or {}).get("code"),
+        )
         return True
 
     def start(self, sid, coroutine):
@@ -91,29 +115,33 @@ class Jobs:
             )
 
     async def stream(self, sid, cursor):
-        while True:
-            async with self.changed:
-                async with self.db.connection() as conn:
-                    rows = await conn.execute_fetchall(
-                        "SELECT seq,body FROM simulation_events WHERE simulation_id=? AND seq>? ORDER BY seq",
-                        (sid, cursor),
-                    )
-                    state = await conn.execute_fetchall(
-                        "SELECT status FROM simulations WHERE id=?", (sid,)
-                    )
-                if not rows and state[0][0] not in TERMINAL:
-                    try:
-                        await asyncio.wait_for(self.changed.wait(), timeout=15)
-                        continue
-                    except TimeoutError:
-                        pass
-            for seq, body in rows:
-                event = json.loads(body)
-                cursor = seq
-                yield f"id: {event['event_id']}\nevent: {event['type']}\ndata: {body}\n\n"
-                if event["status"] in TERMINAL:
-                    return
-            if not rows:
-                if state[0][0] in TERMINAL:
-                    return
-                yield ": ping\n\n"
+        metrics.gauge_delta("sse_active_connections", 1)
+        try:
+            while True:
+                async with self.changed:
+                    async with self.db.connection() as conn:
+                        rows = await conn.execute_fetchall(
+                            "SELECT seq,body FROM simulation_events WHERE simulation_id=? AND seq>? ORDER BY seq",
+                            (sid, cursor),
+                        )
+                        state = await conn.execute_fetchall(
+                            "SELECT status FROM simulations WHERE id=?", (sid,)
+                        )
+                    if not rows and state[0][0] not in TERMINAL:
+                        try:
+                            await asyncio.wait_for(self.changed.wait(), timeout=15)
+                            continue
+                        except TimeoutError:
+                            pass
+                for seq, body in rows:
+                    event = json.loads(body)
+                    cursor = seq
+                    yield f"id: {event['event_id']}\nevent: {event['type']}\ndata: {body}\n\n"
+                    if event["status"] in TERMINAL:
+                        return
+                if not rows:
+                    if state[0][0] in TERMINAL:
+                        return
+                    yield ": ping\n\n"
+        finally:
+            metrics.gauge_delta("sse_active_connections", -1)
