@@ -18,7 +18,8 @@ dev:
 
 test:
 	$(PY) -m pytest -q backend/tests
-	$(PY) -m ruff check backend scripts
+	cd pei-sandbox && ../$(PY) -m pytest -q tests
+	$(PY) -m ruff check backend scripts pei-sandbox
 	npm run typecheck --prefix frontend
 	npm test --prefix frontend
 

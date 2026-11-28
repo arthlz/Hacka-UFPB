@@ -10,6 +10,8 @@ services:
       FRONTEND_ORIGIN: http://localhost:3000
       RATE_LIMIT_PER_MIN: 60
       UPLOAD_RATE_LIMIT_PER_MIN: 10
+      # Chave do OpenRouter para /orquestrar. Vazia, a orquestração fica desligada e o mock segue.
+      LLM_API_KEY: ${LLM_API_KEY:-}
     ports:
       - "8000:8000"
     volumes:

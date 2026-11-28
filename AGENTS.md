@@ -6,7 +6,8 @@ Guia curto para quem altera este repositório. Produto e contratos: `specs/` (a 
 
 ```sh
 .venv/bin/python -m pytest -q backend/tests   # ~20 s, sem rede
-.venv/bin/ruff check backend scripts          # regras fixadas em ruff.toml
+(cd pei-sandbox && ../.venv/bin/python -m pytest -q tests)   # ~2 s, sem rede
+.venv/bin/ruff check backend scripts pei-sandbox   # regras fixadas em ruff.toml
 npm run typecheck --prefix frontend
 npm test --prefix frontend                    # Vitest, só a lógica de src/lib
 make demo                                     # exige a API no ar; API_URL muda o alvo
@@ -14,7 +15,7 @@ make eval                                     # regrava outputs/eval_report.md; 
 python3 scripts/room_assets.py                # regera frontend/public/sala; exige Pillow e os originais de imagens/
 ```
 
-`make test` roda os quatro primeiros. O GitHub Actions (`.github/workflows/ci.yml`) roda os mesmos passos, o build do frontend e `scripts/eval.py` em push para `main` e `develop` e em pull request.
+`make test` roda os cinco primeiros. O GitHub Actions (`.github/workflows/ci.yml`) roda os mesmos passos, o build do frontend e `scripts/eval.py` em push para `main` e `develop` e em pull request.
 
 `make dev` sobe API (8000) e Next (3000) sem reload do backend: reinicie após mudar Python. Um segundo `next dev` na mesma pasta disputa o `.next`: para testar em paralelo, copie `frontend/src` e os arquivos de configuração para outra pasta (link simbólico de `src` dá 404) e ligue `node_modules` e `public` por link. Para testar em paralelo a outro servidor, use outra porta e outro banco: `DATABASE_PATH=/tmp/x.sqlite MOCK_LATENCY_MS=700 .venv/bin/python -m uvicorn app.main:app --app-dir backend --port 8011`.
 

@@ -25,12 +25,16 @@ jobs:
       - name: Instalar
         run: python -m pip install -e './backend[test]'
       - name: Lint
-        run: python -m ruff check backend scripts
+        run: python -m ruff check backend scripts pei-sandbox
       # Portão de merge da Spec 05: privacidade e injeção falham primeiro e sozinhos.
       - name: Privacidade e injeção
         run: python -m pytest -q backend/tests/test_privacy_gate.py backend/tests/test_prompt_injection.py
       - name: Testes
         run: python -m pytest -q backend/tests
+      # O protótipo de terminal usa as mesmas dependências do backend e um transporte falso.
+      - name: Motor agêntico (pei-sandbox)
+        working-directory: pei-sandbox
+        run: python -m pytest -q tests
       # Sai com erro se houver canário ou verificação reprovada.
       - name: Avaliação em mock
         run: python scripts/eval.py
