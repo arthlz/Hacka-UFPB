@@ -35,3 +35,4 @@ python3 scripts/room_assets.py                # regera frontend/public/sala; exi
 ## Frontend
 
 Telas: `/` (início), `/cadastro` (cadastro local, só `localStorage`), `/planejar` (área de trabalho por turma: sala, alunos, simular). Mudou `tailwind.config.ts` ou instalou pacote, reinicie o `next dev`: o servidor em execução guarda a configuração antiga e responde 500 com "class does not exist".
+- O produto se chama **Isaila** na interface. A página inicial monta a sala com `components/room/RoomScene.tsx` e os sprites de `frontend/public/sala/`; `imagens/` guarda os originais e não entra no build.

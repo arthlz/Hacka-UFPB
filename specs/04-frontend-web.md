@@ -40,9 +40,12 @@ O cadastro é local: fica no `localStorage` do navegador (`lib/teacher.ts`), sem
 
 ### Início (`app/page.tsx`)
 
-- Título, chamada e dois botões: `Criar cadastro` e `Testar a aula de exemplo`.
-- **Aula de exemplo navegável** (`landing/HeroDemo.tsx`): a régua dos 50 minutos e a página anotada, com o resultado real do mock para `les_demo_mat` (`lib/sample.ts`).
-- Três passos, comparação da mesma aula em duas salas (com as ideias descartadas), para quem é e privacidade.
+O produto se chama **Isaila** na interface.
+
+- Título `Teste a aula antes de dar a aula.` e dois botões: `Testar a aula de exemplo` (primário) e `Criar cadastro`.
+- **Aula de exemplo viva** (`landing/HeroStage.tsx`): a sala do 8º ano B desenhada com o `RoomScene` do planejamento e ligada à régua dos 50 minutos (`landing/DemoContext.tsx`). Escolher uma página muda quem trava (`landing/ClassroomSample.tsx`), a pose do professor e o texto do quadro. Ao lado, `landing/PageBrief.tsx` mostra trecho, fala do aluno e ação da página escolhida, com o resultado real do mock (`lib/sample.ts`).
+- **Duas salas** (`landing/TwoRooms.tsx`): a mesma página nas duas salas do seed, com a ação que cabe em cada uma e as ideias descartadas.
+- Três passos com as poses do professor, para quem é e privacidade.
 
 ### Cadastro (`app/cadastro/`, `components/cadastro/CadastroForm.tsx`)
 

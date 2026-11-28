@@ -24,7 +24,7 @@ export function RoomPicker({
     return (
       <p className="notice notice-warn">
         Nenhuma sala cadastrada ainda. Recarregue a página; se continuar assim, o
-        Simulador está sem os dados iniciais.
+        Isaila está sem os dados iniciais.
       </p>
     );
   }

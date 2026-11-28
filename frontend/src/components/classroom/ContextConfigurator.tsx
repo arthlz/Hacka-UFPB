@@ -37,7 +37,7 @@ function editable(room: ClassroomContext) {
 
 function messageOf(error: unknown): string {
   if (error instanceof ApiRequestError) return error.message;
-  return "O Simulador não respondeu. Tente de novo em instantes.";
+  return "O Isaila não respondeu. Tente de novo em instantes.";
 }
 
 export function ContextConfigurator({

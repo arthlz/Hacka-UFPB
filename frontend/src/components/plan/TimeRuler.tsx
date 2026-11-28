@@ -110,15 +110,19 @@ export function TimeRuler({
       </ol>
       <div aria-hidden="true" className="relative mt-1 h-5 text-xs text-ink-soft">
         {slots.map((slot, index) => {
-          // Em tela estreita, rótulos de faixas curtas se sobrepõem: ficam só os espaçados.
-          const tight =
-            index > 0 &&
-            ((slot.start - slots[index - 1].start) / total < 0.14 ||
-              (slots[slots.length - 1].end - slot.start) / total < 0.16);
+          // Rótulos de faixas curtas se sobrepõem. O rótulo final ("50 min") é
+          // mais largo: a última faixa curta cede o lugar em qualquer largura.
+          const lastShort =
+            index === slots.length - 1 && (slot.end - slot.start) / total < 0.2;
+          const crowded =
+            index > 0 && (slot.start - slots[index - 1].start) / total < 0.14;
           return (
             <span
               key={slot.page}
-              className={cn("absolute top-0 tabular-nums", tight && "hidden sm:inline")}
+              className={cn(
+                "absolute top-0 tabular-nums",
+                lastShort ? "hidden" : crowded && "hidden sm:inline",
+              )}
               style={{ left: `${((slot.start - first) / total) * 100}%` }}
             >
               {slot.start}

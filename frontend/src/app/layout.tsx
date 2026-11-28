@@ -7,11 +7,11 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "Simulador de Sala de Aula",
-    template: "%s | Simulador de Sala de Aula",
+    default: "Isaila",
+    template: "%s | Isaila",
   },
   description:
-    "Descubra onde a aula trava antes de entrar na sala: um plano por página, feito só com o que a sua sala tem.",
+    "Isaila: teste a aula antes de dar a aula. Alunos simulados leem o material página por página e o plano volta com o que fazer em cada momento, só com o que a sua sala tem.",
 };
 
 export default function Layout({ children }: { children: ReactNode }) {

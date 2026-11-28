@@ -1,6 +1,6 @@
-# Simulador Agêntico de Sala de Aula
+# Isaila
 
-Uma jornada de 2 minutos para o professor testar a aula antes da aula. O sistema pseudonimiza a prova e as observações localmente, extrai lacunas com evidência, executa um roleplay multi-agente da turma e devolve um plano slide a slide validado contra os recursos reais da sala.
+Isaila: teste a aula antes de dar a aula. Uma jornada de 2 minutos para o professor, com a sala desenhada em pixel art e o plano anotado página a página. O sistema pseudonimiza a prova e as observações localmente, extrai lacunas com evidência, executa um roleplay multi-agente da turma e devolve um plano slide a slide validado contra os recursos reais da sala.
 
 **Modo demonstração:** `LLM_PROVIDER=mock` roda a jornada inteira offline, sem chave e sem chamada externa.
 
@@ -50,7 +50,7 @@ No mock, `MOCK_LATENCY_MS` define uma espera sintética por agente para o progre
 
 ## Telas
 
-- **`/` Início** — o que o Simulador faz, com a aula de exemplo navegável pela régua dos 50 minutos, e os atalhos `Criar cadastro` e `Testar a aula de exemplo`.
+- **`/` Início** — o que o Isaila faz, com a sala da aula de exemplo reagindo à régua dos 50 minutos (quem trava, onde o professor fica, o que vai no quadro), a mesma página comparada nas duas salas e os atalhos `Criar cadastro` e `Testar a aula de exemplo`.
 - **`/cadastro` Cadastro** — professores e profissionais da educação informam nome, e-mail e função. O cadastro fica só no navegador (`localStorage`), sem conta nem senha, e não é exigido para planejar.
 - **`/planejar` Área de trabalho por turma** — barra lateral com as turmas e, na turma aberta, três etapas em ordem:
   1. **Contexto da sala** — fotos da sala vazia propõem o preenchimento (janelas, quadro, piso, luz e reflexo); o professor revisa mobiliário, recursos e ambiente e salva. O mapa 2D da sala acompanha cada campo.

@@ -19,7 +19,8 @@ export function Wordmark() {
         <span className="h-5 w-[3px] bg-ink" />
         <span className="h-3 w-[3px] bg-ink" />
       </span>
-      Simulador de Sala de Aula
+      Isaila
+      <span className="sr-only">, simulador de sala de aula</span>
     </Link>
   );
 }
@@ -39,7 +40,7 @@ export function SiteHeader({ variant = "site" }: { variant?: "site" | "app" | "f
                 Como funciona
               </a>
               <a href="#duas-salas" className="hidden text-sm font-bold text-ink no-underline hover:underline md:inline">
-                A mesma aula em duas salas
+                Duas salas
               </a>
               <a href="#privacidade" className="hidden text-sm font-bold text-ink no-underline hover:underline md:inline">
                 Privacidade

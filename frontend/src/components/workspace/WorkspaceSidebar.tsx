@@ -177,7 +177,7 @@ export function WorkspaceSidebar({
             <span className="h-5 w-[3px] bg-white" />
             <span className="h-3 w-[3px] bg-white" />
           </span>
-          Simulador de Sala de Aula
+          Isaila
         </Link>
 
         <nav aria-label="Turmas" className="space-y-5">

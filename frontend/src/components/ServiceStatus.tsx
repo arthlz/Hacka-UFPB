@@ -37,7 +37,7 @@ export function ServiceStatus() {
   if (loading) {
     return (
       <p className="text-sm text-ink-soft" aria-live="polite">
-        Conectando ao Simulador…
+        Conectando ao Isaila…
       </p>
     );
   }
@@ -49,7 +49,7 @@ export function ServiceStatus() {
         className="flex flex-wrap items-center gap-3 text-sm text-mark-deep"
       >
         <span className="font-bold">
-          O Simulador não respondeu. Nada foi perdido.
+          O Isaila não respondeu. Nada foi perdido.
         </span>
         <Button
           size="sm"
