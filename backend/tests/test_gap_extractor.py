@@ -49,8 +49,31 @@ def test_mastery_uses_the_mark_on_the_answer(question):
         ("Resposta: x = 5. Correto.\nPágina 1 de 2", True),
         ("Resposta: x = 5 (✓)\nPágina 1 de 2", True),
         ("Exemplo: x = 5. Correto.\nResposta: x = 4. Incorreto.", False),
+        ("Resposta: x = 4. Incorreto. Gabarito: x = 5. Correto.", False),
+        ("Em branco.\nGabarito: Resposta: x = 5 ✓", False),
+        ("Resposta: x = 5 ✓\nNota: 1 ponto", True),
+        ("Nota: 1 ponto\nResposta: x = 5 (✓)", True),
+        ("Resposta: x = 5\nNota: 1 ponto", False),
     ],
 )
 def test_grade_must_be_a_complete_annotation(excerpt, mastered):
     gap = gaps({"exam_id": "exam_test", "exam_pages": [f"Q1: {excerpt}"]})
     assert bool(gap.mastered_skills) == mastered
+
+
+def test_numbered_answer_key_does_not_generate_student_evidence():
+    pages = [
+        "Q1: Resposta: x = 4. Incorreto. Gabarito: x = 5. Correto.\n"
+        "Q2: Resposta: x = 5 ✓\nNota: 1 ponto",
+        "GABARITO:\nQ1: Resposta: x = 5. Correto.",
+        "Q3: Em branco.\nQ4: Somou 2 + 3.",
+    ]
+    gap = gaps({"exam_id": "exam_test", "exam_pages": pages})
+    assert gap.mastered_skills == ["Equação linear direta (Q2)"]
+    assert not gap.error_patterns
+
+
+def test_inline_answer_key_on_separate_lines_preserves_next_question():
+    text = "Q1: x = 4. Incorreto.\nGabarito:\nx = 5. Correto.\nQ2: x = 5. Correto."
+    gap = gaps({"exam_id": "exam_test", "exam_pages": [text]})
+    assert gap.mastered_skills == ["Equação linear direta (Q2)"]

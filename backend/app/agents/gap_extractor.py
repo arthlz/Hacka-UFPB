@@ -8,6 +8,11 @@ from app.schemas.student import ErrorPattern, EvidenceRef, TechnicalGapMap
 POSITIVE_MARK = r"(?:corret[oa]|[✓✔])"
 GRADE_LABEL = re.compile(r"\bcorreção(?:\s+da\s+resposta)?\s*:", re.I)
 ANSWER_LABEL = re.compile(r"\bresposta\s*:\s*", re.I)
+ANSWER_KEY_FIELD = re.compile(r"\b(?:gabarito|resposta esperada)\s*:", re.I)
+SCORE_FIELD = re.compile(r"\b(?:nota|pontuação)\s*:", re.I)
+ANSWER_KEY_SECTION = re.compile(
+    r"(?:\bgabarito[ \t]*:|^[ \t]*gabarito\b)\s*(?=Q[1-4]\b|\Z)", re.I | re.M
+)
 PAGE_FOOTER = re.compile(
     r"(?:^|\n)[ \t]*(?:(?:página|pág\.)\s*\d+(?:\s*(?:de|/)\s*\d+)?|\d+\s*/\s*\d+)[ \t]*\Z",
     re.I,
@@ -22,26 +27,35 @@ GRADED_LINEAR_ANSWER = re.compile(
 
 
 def has_correct_linear_answer(text):
+    student_work = GRADE_LABEL.sub("correção:", text)
+    answer = ANSWER_LABEL.search(student_work)
+    if answer:
+        student_work = student_work[answer.end():]
+    # A nota é um campo separado. Preserve o visto que encerra a resposta.
+    student_work = SCORE_FIELD.split(student_work, maxsplit=1)[0]
     # Uma quebra de linha do PDF pode estar no meio do enunciado.
-    text = " ".join(PAGE_FOOTER.sub("", text.rstrip()).split())
-    text = GRADE_LABEL.sub("correção:", text)
-    answer = ANSWER_LABEL.search(text)
-    start = answer.end() if answer else 0
-    return GRADED_LINEAR_ANSWER.search(text, start) is not None
+    normalized = " ".join(PAGE_FOOTER.sub("", student_work.rstrip()).split())
+    return GRADED_LINEAR_ANSWER.search(normalized) is not None
 
 
 def gaps(payload):
     mastered, patterns = [], []
     for page, text in enumerate(payload["exam_pages"], 1):
+        # Um gabarito em seção própria pode repetir todos os números de questão.
+        key_section = ANSWER_KEY_SECTION.search(text)
+        if key_section:
+            text = text[:key_section.start()]
         for match in re.finditer(
             r"\b(Q[1-4])\b\s*[:.)-]?\s*(.*?)(?=\bQ[1-4]\b|\Z)", text, re.S | re.I
         ):
             question = match[1].upper()
+            # O gabarito é uma fonte do professor, mesmo que contenha "Resposta:".
+            student_work = ANSWER_KEY_FIELD.split(match[2], maxsplit=1)[0]
             if question in ("Q1", "Q2"):
-                if has_correct_linear_answer(match[2]):
+                if has_correct_linear_answer(student_work):
                     mastered.append(f"Equação linear direta ({question})")
                 continue
-            excerpt = " ".join(match[2].split())
+            excerpt = " ".join(student_work.split())
             if question == "Q3":
                 indicator = re.search("em branco|não entendi", excerpt, re.I)
                 topic, barrier = "Leitura de enunciados longos", "TEXT_COMPREHENSION"
@@ -61,6 +75,8 @@ def gaps(payload):
                 ErrorPattern(topic=topic, barrier_type=barrier, severity="HIGH",
                              confidence=0.8, evidence=[evidence])
             )
+        if key_section:
+            break
     return TechnicalGapMap(
         mastered_skills=mastered,
         error_patterns=patterns,
