@@ -207,6 +207,13 @@ O seed traz as turmas `cls_restrita` e `cls_completa`, três alunos globais e a 
 
 ---
 
+## Time
+
+- **arthlz** — integração, backend e frontend.
+- Demais integrantes: preencher nome/contato antes da submissão.
+
+---
+
 ## Limites declarados
 
 - Sem autenticação na API docente, multi-tenant, OCR de manuscrito, editor de slides ou app mobile.

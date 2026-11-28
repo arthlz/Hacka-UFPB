@@ -36,6 +36,8 @@ Não é um chatbot que escreve PEI genérico. É um **gêmeo digital multi-agent
 3. **Grounding físico** — tempo, lotação, recursos e ruído vetam sugestões impraticáveis.
 4. **Roleplay paralelo + Juiz** — alunos e agente-turma avaliam cada página; o Juiz concilia e produz plano + PEI vivo.
 
+A demonstração roda no **mock determinístico** (offline). A orquestração (`/orquestrar`) usa **DeepSeek V4.1 Flash via OpenRouter** em todos os papéis: visão da sala, estruturação, planejador, agentes-aluno, agente-turma e Juiz.
+
 ### 1.4 Impacto
 
 Medido **no problema**, não na causa:
@@ -171,7 +173,7 @@ Premissas:
 | :--- | :--- |
 | Problema relevante | Seção 1 + dados do docx + cena de sala |
 | Originalidade | Gêmeo digital + túnel de vento + constraints |
-| Uso de IA | Multi-agente, multimodal, structured outputs, eval harness |
+| Uso de IA | Multi-agente, multimodal, structured outputs, eval harness + DeepSeek V4.1 Flash (OpenRouter) na orquestração real |
 | Viabilidade técnica | Specs 00–05 + demo funcionando + modo mock |
 | Impacto | Seção 1.4 + plano de medição |
 | Viabilidade econômica | Seção 6 |

@@ -74,6 +74,10 @@ simulador-pei/
 │   ├── aula_matematica_6slides.pdf
 │   ├── prova_corrigida_com_pii.pdf
 │   └── pii_canaries.json
+├── pei-sandbox/                   # motor agêntico da Fase 1 (terminal, independente)
+│   ├── motor/
+│   ├── data/
+│   └── tests/
 ├── backend/
 │   ├── pyproject.toml
 │   ├── .env.example
@@ -108,6 +112,14 @@ simulador-pei/
 │   │   │   ├── judge_agent.py
 │   │   │   ├── constraints.py      # motor puro de Hard Constraints
 │   │   │   └── orchestrator.py
+│   │   ├── orquestracao/          # motor agêntico real (DeepSeek/OpenRouter)
+│   │   │   ├── servico.py         # jobs em background + SSE
+│   │   │   ├── llm.py             # cliente DeepSeek/OpenRouter
+│   │   │   ├── etapas.py          # estruturação, rodadas e Juiz
+│   │   │   ├── classroom.py       # geometria e atrito por código
+│   │   │   ├── bncc.py            # catálogo BNCC local
+│   │   │   ├── schemas.py         # contratos próprios
+│   │   │   └── prompts/
 │   │   ├── api/
 │   │   │   ├── deps.py
 │   │   │   ├── health.py

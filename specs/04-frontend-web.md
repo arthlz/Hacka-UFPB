@@ -4,13 +4,13 @@
 > **Stack:** Next.js (App Router) + React + TypeScript + Tailwind CSS + Lucide. Fontes via Fontsource (pacote npm), porque a demo roda sem rede.
 > **Público:** professores e profissionais da educação (regência, AEE e apoio, coordenação, gestão). A tela fala a língua de quem dá a aula; as provas técnicas do pitch ficam um clique abaixo.
 > **Objetivo de UX:** o professor descobre onde a aula trava e sai com o que fazer em cada página, só com o que a sala tem. Continuam visíveis: (1) a proteção de dados, (2) as lacunas extraídas da prova, (3) o teste em paralelo e (4) o contraste entre salas.
-> **Revisão:** três telas (início, cadastro, planejamento). O planejamento é uma área de trabalho por turma, com o mapa da sala no centro; a frase de preparação da versão anterior saiu. Ver `DECISIONS.md`.
+> **Revisão:** três telas na primeira jornada (início, cadastro, planejamento) e uma segunda jornada de orquestração (`/orquestrar`), com o guia `/ajuda`. O planejamento é uma área de trabalho por turma, com o mapa da sala no centro; a frase de preparação da versão anterior saiu. Ver `DECISIONS.md`.
 
 ---
 
 ## 1. Princípios de interface
 
-1. **Três telas, uma tarefa cada.** Início explica, cadastro identifica, planejamento testa a aula.
+1. **Uma tarefa por tela.** Início explica, cadastro identifica, planejamento testa a aula no mock e orquestração testa a aula com modelo real.
 2. **O plano é o herói.** O resultado é o material da aula anotado página a página, não um painel nem um chat.
 3. **Vocabulário de sala de aula.** Nenhum enum, código de regra, id ou termo de engenharia aparece na superfície. Todo rótulo passa por `lib/labels.ts`.
 4. **Prova, não promessa, um clique abaixo.** Tempo, custo, regras aplicadas e assinatura da sala ficam no painel "Bastidores do teste"; `?bastidores=1` abre o painel na chegada (uso no pitch).
