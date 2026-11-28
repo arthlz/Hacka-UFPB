@@ -40,6 +40,10 @@ async def preview(
                     "sanitized_text": p.sanitized_text,
                     "text_quality": "GOOD" if len(p.sanitized_text) >= 30 else "POOR",
                     "has_pii_header": bool(p.entities_removed),
+                    "entities_removed": [
+                        entity.model_dump() for entity in p.entities_removed
+                    ],
+                    "entity_counts": p.entity_counts,
                 }
                 for i, p in enumerate(pages, 1)
             ]

@@ -36,7 +36,9 @@ async def review(observation, data, start=0):
 
 
 async def save_audit(conn, audit, scope):
-    body = audit.model_dump(exclude={"sanitized_text", "entities_removed"})
+    body = audit.model_dump(
+        exclude={"sanitized_text", "masked_text", "entities_removed"}
+    )
     import json
 
     await conn.execute(

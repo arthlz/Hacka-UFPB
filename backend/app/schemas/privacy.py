@@ -32,6 +32,7 @@ class AnonymizationResult(BaseModel):
     audit_id: str  # aud_...
     mode: Literal["fast_regex", "full_ner"]
     sanitized_text: str
+    masked_text: str | None = None  # entrada com spans trocados pela máscara exibível
     entities_removed: list[PiiEntityMatch]
     entity_counts: dict[str, int]  # {"PERSON": 2, "CPF": 1}
     token_map_hash: str  # SHA-256 do mapa de aliases (não reversível no retorno)

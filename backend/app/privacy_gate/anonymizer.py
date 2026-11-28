@@ -103,6 +103,16 @@ def ensure_safe(value):
         )
 
 
+def masked_preview(kind, raw):
+    """Máscara exibível: nomes preservam no máximo duas letras por palavra."""
+    if kind != "PERSON":
+        return "***"
+    words = []
+    for word in raw.split():
+        words.append(word[:2] + "***" if len(word) > 2 else "***")
+    return " ".join(words)
+
+
 def person_alias(match, text, raw, registry):
     label = match.groupdict().get("label", "").casefold()
     if label.startswith("prof"):
@@ -154,11 +164,15 @@ def scrub(text, registry):
         for match in re.finditer(r"(?i)\b" + re.escape(first) + r"\b", text):
             add(*match.span(), "PERSON", token, "context_rule", 0.8)
 
-    parts, matches, previous, pos = [], [], 0, 0
+    parts, masked_parts, matches, previous, pos = [], [], [], 0, 0
     for a, b, kind, token, detector, confidence in sorted(spans):
+        raw = text[a:b]
+        preview = masked_preview(kind, raw)
         parts.append(text[previous:a])
+        masked_parts.append(text[previous:a])
         pos += a - previous
         parts.append(token)
+        masked_parts.append(preview)
         matches.append(
             PiiEntityMatch(
                 entity_type=kind,
@@ -166,19 +180,22 @@ def scrub(text, registry):
                 confidence=confidence,
                 original_span=(a, b),
                 sanitized_span=(pos, pos + len(token)),
-                masked_preview="***",
+                masked_preview=preview,
                 replacement_token=token,
             )
         )
         pos += len(token)
         previous = b
     sanitized = "".join(parts) + text[previous:]
+    masked_text = "".join(masked_parts) + text[previous:]
     ensure_safe(sanitized)
+    ensure_safe(masked_text)
     elapsed = (perf_counter() - start) * 1000
     return AnonymizationResult(
         audit_id=new_id("aud"),
         mode="fast_regex",
         sanitized_text=sanitized,
+        masked_text=masked_text,
         entities_removed=matches,
         entity_counts=dict(Counter(e.entity_type for e in matches)),
         token_map_hash=registry.hash_map(),

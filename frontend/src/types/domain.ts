@@ -83,6 +83,7 @@ export interface AnonymizationResult {
   audit_id: string;
   mode: "fast_regex" | "full_ner";
   sanitized_text: string;
+  masked_text: string | null;
   entities_removed: Array<PiiEntityMatch>;
   entity_counts: Record<string, number>;
   token_map_hash: string;

@@ -43,6 +43,28 @@ def test_aliases_and_allowlist():
     assert "[CPF_REMOVIDO]" in scrub("CPF: 111.111.111-11", reg).sanitized_text
 
 
+def test_masked_preview_and_masked_text():
+    groups = load_fixture("pii_canaries.json")
+    source = (
+        "Aluno: Mariana Costa Lima, CPF 442.118.900-02, "
+        "Matrícula 2026-048291, E.E. Dom Bosco"
+    )
+    result = scrub(source, SessionAliasRegistry())
+    person = next(e for e in result.entities_removed if e.entity_type == "PERSON")
+    assert person.masked_preview == "Ma*** Co*** Li***"
+    assert "Mariana" not in person.masked_preview
+    for entity in result.entities_removed:
+        if entity.entity_type != "PERSON":
+            assert entity.masked_preview == "***"
+    assert result.masked_text is not None
+    assert "Mariana" not in result.masked_text
+    assert "Ma*** Co*** Li***" in result.masked_text
+    assert "***" in result.masked_text
+    for values in groups.values():
+        if isinstance(values, list):
+            assert all(v not in result.masked_text for v in values)
+
+
 @given(st.integers(min_value=100000, max_value=999999))
 @settings(max_examples=50)
 def test_variants(n):
@@ -68,16 +90,26 @@ def test_preview(client, app, caplog, monkeypatch):
         },
     )
     assert response.status_code == 200
-    exam_text = response.json()["exam_preview"]["pages"][0]["sanitized_text"]
+    page = response.json()["exam_preview"]["pages"][0]
+    exam_text = page["sanitized_text"]
     assert "[ALUNO_D]" in exam_text and "Q3 em branco" in exam_text
+    assert page["entity_counts"].get("PERSON", 0) >= 1
+    assert page["entities_removed"]
+    assert all(
+        "***" in entity["masked_preview"] for entity in page["entities_removed"]
+    )
     audit = response.json()["privacy"]
     assert "[ALUNO_D]" in audit["sanitized_text"] and audit["requires_human_review"]
+    assert audit["masked_text"] is not None
     for value in (
         "Mariana Costa Lima",
         "Secretaria Escola XYZ",
         "prova_joao_silva.pdf",
     ):
         assert value not in response.text + caplog.text
+    for values in load_fixture("pii_canaries.json").values():
+        if isinstance(values, list):
+            assert all(v not in response.text for v in values)
     image = client.post(
         "/api/students/preview-privacy",
         files={"exam_file": ("f.png", b"\x89PNG\r\n\x1a\n")},
