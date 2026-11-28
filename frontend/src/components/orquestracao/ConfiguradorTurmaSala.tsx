@@ -6,6 +6,7 @@ import { useState } from "react";
 import { ApiRequestError } from "../../lib/api";
 import { posIgual, reconciliarCadeirasCliente } from "../../lib/atritoEspacial";
 import { salvarNomesTurma } from "../../lib/cofreNomes";
+import { countFaces } from "../../lib/photo";
 import { EXEMPLO_TURMA_FORM } from "../../lib/exemploOrquestracao";
 import {
   analisarImagensSala,
@@ -76,6 +77,8 @@ export function ConfiguradorTurmaSala({
   const [dinamicaSala, setDinamicaSala] = useState("");
 
   const [imagensSala, setImagensSala] = useState<File[]>([]);
+  const [semPessoas, setSemPessoas] = useState(false);
+  const [rostos, setRostos] = useState({ checked: true, found: 0 });
   const [obsSala, setObsSala] = useState("");
   const [analisandoSala, setAnalisandoSala] = useState(false);
   const [analiseVisual, setAnaliseVisual] = useState<AnaliseVisualSala | null>(null);
@@ -115,6 +118,16 @@ export function ConfiguradorTurmaSala({
     setErro(null);
   };
 
+  const escolherImagens = async (arquivos: File[]) => {
+    setImagensSala(arquivos);
+    setSemPessoas(false);
+    const leituras = await Promise.all(arquivos.map(countFaces));
+    setRostos({
+      checked: leituras.every((l) => l.checked),
+      found: leituras.reduce((total, l) => total + l.found, 0),
+    });
+  };
+
   const rodarAnaliseVisual = async () => {
     if (!imagensSala.length) {
       setErro("Selecione de 1 a 4 imagens da sala para rodar a análise visual.");
@@ -123,7 +136,7 @@ export function ConfiguradorTurmaSala({
     setAnalisandoSala(true);
     setErro(null);
     try {
-      const { analise } = await analisarImagensSala(imagensSala, obsSala);
+      const { analise } = await analisarImagensSala(imagensSala, obsSala, semPessoas);
       setAnaliseVisual(analise);
       setCadeirasConfirmadasCheck(false);
       // Aplica o rascunho lido pelo DeepSeek para o professor revisar e confirmar
@@ -358,10 +371,37 @@ export function ConfiguradorTurmaSala({
                 type="file"
                 multiple
                 accept="image/png,image/jpeg,image/webp"
-                onChange={(e) => setImagensSala(Array.from(e.target.files ?? []).slice(0, 4))}
+                onChange={(e) => void escolherImagens(Array.from(e.target.files ?? []).slice(0, 4))}
                 className="mt-1 block w-full text-sm"
               />
             </label>
+            {rostos.found > 0 ? (
+              <p role="alert" className="notice notice-error">
+                <strong>
+                  Há {rostos.found === 1 ? "um rosto" : `${rostos.found} rostos`} nas imagens.
+                </strong>{" "}
+                Escolha fotos da sala vazia ou o mapa da sala. Imagens com pessoas não são
+                enviadas.
+              </p>
+            ) : imagensSala.length ? (
+              <>
+                {!rostos.checked ? (
+                  <p className="notice notice-warn">
+                    Este navegador não procura rostos sozinho. Olhe cada imagem antes de
+                    confirmar.
+                  </p>
+                ) : null}
+                <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-bold text-ink">
+                  <input
+                    type="checkbox"
+                    className="h-5 w-5 shrink-0"
+                    checked={semPessoas}
+                    onChange={(e) => setSemPessoas(e.target.checked)}
+                  />
+                  <span>Conferi: as imagens mostram a sala vazia ou o mapa da sala, sem pessoas.</span>
+                </label>
+              </>
+            ) : null}
             <label className="field-label">
               Observação complementar sobre o ambiente (opcional)
               <input
@@ -377,7 +417,7 @@ export function ConfiguradorTurmaSala({
               variant="secondary"
               onClick={() => void rodarAnaliseVisual()}
               isLoading={analisandoSala}
-              disabled={!imagensSala.length}
+              disabled={!imagensSala.length || !semPessoas || rostos.found > 0}
               icon={<Camera aria-hidden="true" className="h-4 w-4" />}
             >
               Analisar imagens com DeepSeek

@@ -545,12 +545,14 @@ export function obterStatusOrquestracao(): Promise<StatusOrquestracao> {
 export function analisarImagensSala(
   arquivos: File[],
   observacaoProfessor: string,
+  salaSemPessoas: boolean,
 ): Promise<{ analise: AnaliseVisualSala; custo_usd: number }> {
   const form = new FormData();
   for (const arq of arquivos) {
     form.append("imagens", arq);
   }
   form.set("observacao_professor", observacaoProfessor);
+  form.set("sala_sem_pessoas", String(salaSemPessoas));
   return req<{ analise: AnaliseVisualSala; custo_usd: number }>(
     "/api/orquestracao/salas/analisar-imagens",
     { method: "POST", body: form },

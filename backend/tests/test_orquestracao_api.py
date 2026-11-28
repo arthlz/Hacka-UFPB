@@ -488,9 +488,19 @@ def test_analise_visual_da_sala_e_contagem_de_cadeiras(tmp_path):
     app = _criar_cliente(tmp_path)
     canario_escola = load_fixture("pii_canaries.json")["orgs"][0]
     with TestClient(app) as client:
+        # Sem a conferência de sala vazia, a imagem não chega ao provedor
+        sem_conferencia = client.post(
+            "/api/orquestracao/salas/analisar-imagens",
+            files=[("imagens", ("sala_frente.png", PNG_1X1, "image/png"))],
+        )
+        assert sem_conferencia.status_code == 409
+        assert sem_conferencia.json()["code"] == "PRIVACY_REVIEW_REQUIRED"
+        assert not FakeDeepSeek.enviadas
+
         # Rejeita arquivo que não é imagem
         invalido = client.post(
             "/api/orquestracao/salas/analisar-imagens",
+            data={"sala_sem_pessoas": "true"},
             files=[("imagens", ("nota.txt", b"nao e imagem", "text/plain"))],
         )
         assert invalido.status_code == 415
@@ -498,7 +508,8 @@ def test_analise_visual_da_sala_e_contagem_de_cadeiras(tmp_path):
         ok = client.post(
             "/api/orquestracao/salas/analisar-imagens",
             data={
-                "observacao_professor": f"Sala da {canario_escola}, janela para o pátio."
+                "observacao_professor": f"Sala da {canario_escola}, janela para o pátio.",
+                "sala_sem_pessoas": "true",
             },
             files=[("imagens", ("sala_frente.png", PNG_1X1, "image/png"))],
         )

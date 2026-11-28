@@ -162,7 +162,15 @@ async def analisar_sala(
     request: Request,
     imagens: Annotated[list[UploadFile], File(...)],
     observacao_professor: Annotated[str, Form(max_length=2000)] = "",
+    sala_sem_pessoas: Annotated[bool, Form()] = False,
 ):
+    # A imagem segue para o provedor: vale a mesma conferência da leitura de fotos de /planejar.
+    if not sala_sem_pessoas:
+        raise ApiProblem(
+            409,
+            "PRIVACY_REVIEW_REQUIRED",
+            "Confirme que as imagens mostram a sala vazia ou o mapa da sala, sem pessoas.",
+        )
     if not imagens or len(imagens) > 4:
         raise ApiProblem(
             422, "VALIDATION_ERROR", "Envie de 1 a 4 imagens da sala de aula."

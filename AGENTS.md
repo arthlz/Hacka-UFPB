@@ -33,7 +33,7 @@ python3 scripts/room_assets.py                # regera frontend/public/sala; exi
 - `frontend/src/lib/sample.ts` é um recorte do resultado do mock para `les_demo_mat`. Mudou `CATALOG` em `agents/mock_agents.py`, regere o recorte para a página inicial não divergir do produto.
 - O nome do aluno nunca chega ao banco: `student_name` só registra o pseudônimo no scrub. Na tela, o nome vem de `lib/studentNames.ts` (`localStorage`).
 - O mapa da sala vive em `RoomMap.canvas` (formato em `frontend/src/lib/room.ts`). `seat_grid` em `agents/room_reader.py` e `seatGrid` em `room.ts` fazem a mesma conta: mude os dois e regere `fixtures/seat_grid.json` (comando em `fixtures/README.md`), que os testes dos dois lados conferem.
-- A foto da sala não é enviada: só a grade de `PhotoSignals`. Não crie endpoint que receba a imagem.
+- Em `/planejar` a foto da sala não é enviada: só a grade de `PhotoSignals`. A única rota que recebe imagem é `POST /api/orquestracao/salas/analisar-imagens`, que exige `sala_sem_pessoas=true` (sem isso responde `409 PRIVACY_REVIEW_REQUIRED`), mantém a imagem só na memória da requisição e a repassa ao modelo de visão. Não crie outra.
 
 ## Frontend
 
