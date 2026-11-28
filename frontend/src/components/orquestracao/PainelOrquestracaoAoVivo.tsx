@@ -31,8 +31,8 @@ import { ComparadorSalaViva } from "./MapaSalaViva";
 
 const ETAPAS_BARRA: Array<{ id: StatusAulaOrq; rotulo: string }> = [
   { id: "PLANEJANDO_RASCUNHO", rotulo: "1. Planejador (rascunho)" },
-  { id: "RODADA_1_PARECERES", rotulo: "2. Agentes em paralelo (R1)" },
-  { id: "RODADA_2_MURAL", rotulo: "3. Mural entre agentes (R2)" },
+  { id: "RODADA_1_PARECERES", rotulo: "2. Cada agente lê a aula" },
+  { id: "RODADA_2_MURAL", rotulo: "3. Agentes conversam entre si" },
   { id: "ORQUESTRADOR_JUIZ", rotulo: "4. Orquestrador-Juiz + Sala" },
   { id: "GERANDO_SLIDES_BASE", rotulo: "5. Documento base de slides" },
 ];
@@ -147,7 +147,7 @@ export function PainelOrquestracaoAoVivo({
           {aula.pareceres.length ? (
             <section className="space-y-4">
               <h3 className="text-lg">
-                Rodada 1 — Pareceres em paralelo (agentes dos alunos + Agente Turma)
+                Primeira leitura: o que cada agente achou da aula
               </h3>
               <div className="grid gap-4 lg:grid-cols-2">
                 {parecerTurma ? (
@@ -234,7 +234,7 @@ export function PainelOrquestracaoAoVivo({
             <section className="surface space-y-4">
               <div>
                 <h3 className="text-lg">
-                  Rodada 2 — Mural de comunicação direta entre os agentes
+                  Conversa entre os agentes: apoio, complemento ou conflito
                 </h3>
                 <p className="muted mt-1">
                   Cada agente leu no mural o pedido dos demais colegas e da turma e declarou se apoia, complementa ou entra em conflito.
@@ -731,7 +731,7 @@ export function PainelOrquestracaoAoVivo({
               {aula.mensagens.map((m) => (
                 <li key={m.seq} className="flex flex-wrap gap-x-2 border-b border-line/60 py-1">
                   <span className="tabular-nums text-ink-faint">
-                    [{(m.t_ms / 1000).toFixed(1)}s · R{m.rodada}]
+                    [{(m.t_ms / 1000).toFixed(1)}s · fase {m.rodada}]
                   </span>
                   <strong className="text-board">
                     {nomeExibicaoAgente(m.de, nomesLocais)} →{" "}

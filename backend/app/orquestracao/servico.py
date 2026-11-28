@@ -212,7 +212,7 @@ class OrquestracaoJobs:
             await self._gravar_evento(
                 aula,
                 tipo="STATUS",
-                resumo="Planejador elaborando o rascunho inicial da aula com DeepSeek.",
+                resumo="Planejador escrevendo a primeira versão da aula.",
             )
             await notificar(
                 0,
@@ -260,7 +260,7 @@ class OrquestracaoJobs:
             await self._gravar_evento(
                 aula,
                 tipo="RASCUNHO_PRONTO",
-                resumo=f"Rascunho pronto com {len(aula.rascunho.etapas)} etapas.",
+                resumo=f"Primeira versão pronta, com {len(aula.rascunho.etapas)} etapas.",
             )
 
             # Etapa 2: Rodada 1 — Agentes-Aluno + Agente Turma em paralelo
@@ -270,7 +270,7 @@ class OrquestracaoJobs:
             await self._gravar_evento(
                 aula,
                 tipo="STATUS",
-                resumo="Agentes dos alunos e Agente Turma avaliando o rascunho em paralelo.",
+                resumo="Cada agente está lendo a primeira versão da aula ao mesmo tempo.",
             )
 
             async def ao_parecer(p: Parecer, concluidos: int, total: int) -> None:
@@ -326,7 +326,7 @@ class OrquestracaoJobs:
                     await self._gravar_evento(
                         aula,
                         tipo="AGENTE_REPLICA",
-                        resumo=f"{rep.agente_id} publicou réplica no mural.",
+                        resumo=f"{rep.agente_id} respondeu aos colegas no mural.",
                         agente=rep.agente_id,
                     )
 
