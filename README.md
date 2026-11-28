@@ -112,7 +112,7 @@ LLM_PROVIDER=mock make dev
 3. Em **Contexto da sala**, revise e clique em **Salvar sala**.
 4. Em **Alunos**, veja os perfis de demonstração (ou cadastre um aluno fictício com a prova `frontend/public/prova-exemplo.pdf`).
 5. Em **Simular aula**, escolha **Usar a aula de exemplo** e clique em **Testar aula**.
-6. Acompanhe o mapa reagindo e veja os três blocos de saída: **Plano de aula**, **Parecer da turma** e **Materiais** (com o PEI de cada aluno).
+6. Acompanhe o mapa reagindo e veja os quatro blocos de saída: **Plano de aula**, **Parecer da turma**, **Materiais** (folhas por atividade, com aprovação e cópia do aluno) e **Pós-aula** (relato do professor e sugestões para o PEI).
 
 Um roteiro ensaiado de 4 minutos está em [`docs/roteiro-demo.md`](docs/roteiro-demo.md).
 
@@ -210,7 +210,7 @@ O seed traz as turmas `cls_restrita` e `cls_completa`, três alunos globais e a 
 
 - Sem autenticação na API docente, multi-tenant, OCR de manuscrito, editor de slides ou app mobile.
 - O mock não mede qualidade semântica real; `helpfulness` exige revisão humana.
-- As telas de materiais e de pós-aula estão em construção (os fluxos já funcionam pela API).
+- A intenção da aula, os ajustes do encontro e a emissão do link de prática ainda não têm tela: entram pela API.
 - Antes de piloto com dados reais: DPA, DPIA, base legal e política de retenção.
 
 Sugestões geradas por IA: a decisão final é sempre do professor.

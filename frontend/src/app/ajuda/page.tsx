@@ -111,19 +111,24 @@ export default function AjudaPage() {
         </Step>
 
         <Step n={6} title="Ler o resultado">
-          <p>O plano aparece em três blocos:</p>
+          <p>O resultado aparece em quatro blocos:</p>
           <ul className="list-disc space-y-1 pl-6">
             <li>
-              <strong className="text-ink">Onde trava</strong> — a régua da aula com o risco por página e
-              cada página anotada com <em>Para, Usa, Deu certo se</em> e <em>Se não der</em>.
-            </li>
-            <li>
-              <strong className="text-ink">Roteiro da aula</strong> — cronograma e nota de BNCC, com
+              <strong className="text-ink">Plano de aula</strong> — cronograma e nota de BNCC, com
               <em> Copiar roteiro</em> e <em>Baixar roteiro</em>.
             </li>
             <li>
-              <strong className="text-ink">PEI de cada aluno</strong> — lacunas vistas na prova e o que
-              registrar no PEI, com <em>Baixar PEI</em>.
+              <strong className="text-ink">Parecer da turma</strong> — o ritmo previsto, onde cada aluno
+              acompanhado encontra atrito e cada página anotada com <em>Para, Usa, Deu certo se</em> e{" "}
+              <em>Se não der</em>.
+            </li>
+            <li>
+              <strong className="text-ink">Materiais</strong> — as atividades e suas folhas: compare a
+              folha-base com a versão personalizada, aprove e imprima a cópia do aluno.
+            </li>
+            <li>
+              <strong className="text-ink">Pós-aula</strong> — conte como foi a aula, por texto ou fala,
+              e decida as sugestões para o PEI.
             </li>
           </ul>
         </Step>

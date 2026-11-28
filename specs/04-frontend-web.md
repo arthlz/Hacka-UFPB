@@ -28,8 +28,8 @@
   ├─ Barra lateral: suas turmas, turmas de exemplo, cadastrar nova turma
   ├─ 1. Contexto da sala: fotos da sala vazia, mobiliário, recursos e ambiente, mapa 2D
   ├─ 2. Alunos: ficha de quem é acompanhado de perto, com conferência de privacidade
-  └─ 3. Simular aula: material, teste ao vivo no mapa e saída em três blocos
-        (Plano de aula | Parecer da turma | Materiais) + Bastidores
+  └─ 3. Simular aula: material, teste ao vivo no mapa e saída em quatro blocos
+        (Plano de aula | Parecer da turma | Materiais | Pós-aula) + Bastidores
 ```
 
 A URL guarda a turma, a aula e a etapa (`/planejar?classroom=cls_restrita&lesson=les_demo_mat&aba=simular`); a última turma aberta fica no `localStorage`. "Testar a aula de exemplo", no início, usa esse link. Ao abrir uma turma sem teste em andamento, a tela traz de volta o último teste concluído dela.
@@ -71,15 +71,16 @@ O cadastro é local: fica no `localStorage` do navegador (`lib/teacher.ts`), sem
 
 **Andamento.** O mapa da sala reage aos eventos SSE reais (`lib/sceneState.ts`): durante o teste aparecem só os apelidos, como a IA os vê. `SimulationProgressBar` mostra as quatro etapas: nomes e documentos retirados; alunos e turma leem a aula; plano conferido com a sala; plano pronto. Com o plano pronto, a régua (`plan/TimeRuler.tsx`) deixa passar a aula página a página no mapa.
 
-**Saída (`workspace/OutputPanel.tsx`).** Três blocos, com `Imprimir este bloco`:
+**Saída (`workspace/OutputPanel.tsx`).** Quatro blocos, com `Imprimir este bloco`:
 
-- **Plano de aula** (`SlideComparisonView.tsx`, `ConsolidatedPlanTab.tsx`): a régua da aula, cada página anotada com o que fazer (Para, Usa, Deu certo se, Se não der) e as ideias descartadas para esta sala. Roteiro cronometrado com `Copiar roteiro` e `Baixar roteiro`.
-- **Parecer da turma**: ritmo previsto e, por aluno acompanhado, onde trava em cada página.
-- **Materiais** (`workspace/MaterialsPanel.tsx`): o que separar antes da aula, por recurso da sala, e o PEI de cada aluno (`LivePeiDrawer.tsx`).
+- **Plano de aula** (`ConsolidatedPlanTab.tsx`): roteiro cronometrado e nota de BNCC, com `Copiar roteiro` e `Baixar roteiro`.
+- **Parecer da turma** (`SlideComparisonView.tsx`): ritmo previsto, onde cada aluno acompanhado encontra atrito, a régua da aula, cada página anotada com o que fazer (Para, Usa, Deu certo se, Se não der) e as ideias descartadas para esta sala.
+- **Materiais** (`workspace/MaterialsPanel.tsx`): o que a execução usou e as atividades com suas folhas. O professor cria a atividade e a folha, compara a folha-base com a versão personalizada, confere o apoio e a evidência, aprova e imprime a cópia do aluno.
+- **Pós-aula** (`workspace/PostLessonPanel.tsx`): relato por texto ou fala com a conferência de privacidade antes de salvar, o que foi aplicado, a participação de cada estudante e as sugestões para o PEI, que o professor aprova ou rejeita.
 - **Sala alterada** (`RevalidationBanner.tsx`): `Ajustar o plano à nova sala` (`judge_only`) ou `Testar do zero na nova sala` (`full`).
 - **Bastidores** (`Bastidores.tsx`): tempos por etapa, custo, modo, regras aplicadas e assinatura da sala.
 
-**Em construção.** A API já atende três fluxos que ainda não têm tela: as folhas por atividade (comparar a folha-base com a versão personalizada, aprovar e imprimir a cópia do estudante), o registro pós-aula por texto ou fala com as sugestões para o PEI, e a emissão do link de prática. A intenção da aula e os ajustes do encontro também não têm campo: a tela envia sala, aula e alunos. [Rotas](03-backend-api-e-persistencia.md) · [Decisões de produto](10-planejamento-inclusivo-e-materiais.md)
+**Ainda sem tela.** A emissão do link de prática e a consulta do PEI aprovado por estudante seguem só pela API. A intenção da aula e os ajustes do encontro também não têm campo: a tela envia sala, aula e alunos. O PEI de cada aluno (`LivePeiDrawer.tsx`) saiu da área de trabalho junto com a jornada anterior; ele continua no arquivo de `Baixar roteiro`. [Rotas](03-backend-api-e-persistencia.md) · [Decisões de produto](10-planejamento-inclusivo-e-materiais.md)
 
 ---
 
@@ -105,7 +106,8 @@ app/planejar/page.tsx             Área de trabalho por turma
         ├── simulation/RevalidationBanner
         ├── simulation/SlideComparisonView ── plan/TimeRuler, plan/AnnotatedPage, RejectedIdeasBox
         ├── simulation/ConsolidatedPlanTab
-        ├── workspace/MaterialsPanel ── simulation/LivePeiDrawer
+        ├── workspace/MaterialsPanel
+        ├── workspace/PostLessonPanel
         └── simulation/Bastidores
 ```
 

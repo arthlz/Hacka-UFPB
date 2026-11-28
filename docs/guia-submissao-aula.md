@@ -71,11 +71,12 @@ Dá para **Cancelar teste** a qualquer momento.
 
 ## 6. Ler o resultado
 
-O plano aparece em três blocos:
+O resultado aparece em quatro blocos:
 
-- **Onde trava** (padrão) — a régua da aula com o tempo de cada página e os riscos por página; cada página anotada traz **Para, Usa, Deu certo se** e **Se não der**, e fecha com **Ideias descartadas para esta sala**.
-- **Roteiro da aula** — cronograma e nota de BNCC, com **Copiar roteiro** e **Baixar roteiro**.
-- **PEI de cada aluno** — lacunas vistas na prova, onde travou nesta aula e o que registrar no PEI, com **Baixar PEI**.
+- **Plano de aula** (padrão) — cronograma e nota de BNCC, com **Copiar roteiro** e **Baixar roteiro**.
+- **Parecer da turma** — o ritmo previsto, onde cada aluno acompanhado encontra atrito e a régua da aula com o tempo de cada página; cada página anotada traz **Para, Usa, Deu certo se** e **Se não der**, e o bloco fecha com **Ideias descartadas para esta sala**.
+- **Materiais** — o que a aula usou e as atividades com suas folhas: compare a folha-base com a versão personalizada, aprove e imprima a cópia do aluno.
+- **Pós-aula** — depois da aula, conte como foi (por texto ou fala), marque o que aplicou e decida as sugestões para o PEI.
 
 O painel **Bastidores do teste** mostra tempos, custo e regras aplicadas.
 
