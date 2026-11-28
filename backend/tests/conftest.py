@@ -1,5 +1,11 @@
+import os
+
 import pytest
-from app.config import Settings
+
+# Os testes medem lógica, não a espera sintética do provider mock.
+os.environ["MOCK_LATENCY_MS"] = "0"
+
+from app.config import Settings  # noqa: E402
 from app.main import create_app
 from fastapi.testclient import TestClient
 

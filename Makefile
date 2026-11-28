@@ -8,6 +8,8 @@ install:
 	$(PY) -m pip install -e './backend[test]'
 	npm ci --prefix frontend
 
+# No mock, uma espera sintética por agente deixa o progresso SSE visível na demo.
+dev: export MOCK_LATENCY_MS ?= 700
 dev:
 	@rm -rf frontend/.next
 	@set -e; $(PY) -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --no-access-log & api=$$!; \

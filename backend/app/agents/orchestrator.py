@@ -3,7 +3,7 @@ import json
 from time import perf_counter
 
 from app.agents import mock_agents
-from app.agents.constraints import validate_output
+from app.agents.constraints import enforce, validate_output
 from app.common import ApiProblem
 from app.observability.metrics import metrics
 from app.privacy_gate.anonymizer import ensure_safe
@@ -40,12 +40,22 @@ async def roleplay(state, body):
         for s in body["students"]
     )
 
+    gate = asyncio.Semaphore(state.settings.max_concurrent_agents)
+
     async def run(name, schema, payload, factory):
         try:
-            result = await state.provider.generate(schema, payload, factory)
+            async with gate:
+                result = await state.provider.generate(schema, payload, factory)
             return name, result.model_dump(mode="json")
         except Exception:
             return name, None
+
+    def summary(name, result):
+        if name != "class":
+            return result["overall_risk"], f"Gêmeo digital {result['pseudonym']} leu a aula."
+        late = result["estimated_pace_minutes"] > body["classroom"]["duration_minutes"]
+        risk = "HIGH" if late else "MEDIUM" if result["pages_at_risk"] else "LOW"
+        return risk, "Agente Turma estimou o ritmo da aula."
 
     feedback, failed = {"class": None, "students": []}, []
     tasks = [asyncio.create_task(run(*agent)) for agent in agents]
@@ -60,14 +70,15 @@ async def roleplay(state, body):
                 feedback["class"] = result
             else:
                 feedback["students"].append(result)
+            risk, message = summary(name, result)
             await state.jobs.update(
                 body["id"],
                 "SIMULATING_PARALLEL",
                 30 + 35 * i // len(tasks),
-                "Agente concluiu a análise.",
+                message,
                 kind="AGENT_COMPLETED",
                 agent=name,
-                payload={"latency_ms": result["latency_ms"]},
+                payload={"latency_ms": result["latency_ms"], "risk": risk},
             )
     finally:
         for task in tasks:
@@ -136,8 +147,15 @@ async def pipeline(state, body):
             v.model_copy(update={"action": "repaired"}) for v in violations
         ]
         output.rejected_utopian_ideas.extend(
-            f"{v.rule_id}: sugestão substituída." for v in violations
+            dict.fromkeys(
+                f"{v.rule_id}: sugestão do Juiz reescrita antes da publicação."
+                for v in violations
+            )
         )
+        if validate_output(output, ctx, pages, targets):
+            # O que o reparo não resolveu sai do plano. Nada é publicado com violação aberta.
+            output, removed = enforce(output, ctx, pages, targets)
+            output.constraint_violations.extend(removed)
         if validate_output(output, ctx, pages, targets):
             raise ApiProblem(
                 422, "CONSTRAINT_REPAIR_FAILED", "Não foi possível validar o plano."

@@ -39,7 +39,8 @@ def create_app(settings=None):
             await app.state.jobs.stop()
 
     app = FastAPI(title="Simulador Agêntico de Sala de Aula", lifespan=lifespan)
-    app.state.db, app.state.provider, app.state.settings = db, MockProvider(), settings
+    app.state.db, app.state.settings = db, settings
+    app.state.provider = MockProvider(settings.mock_latency_ms)
     app.state.jobs = Jobs(db)
     app.state.rate_limiter = RateLimiter()
     app.add_middleware(BodyLimit)

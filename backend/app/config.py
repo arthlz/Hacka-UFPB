@@ -15,3 +15,6 @@ class Settings(BaseSettings):
     llm_usd_to_brl: float = 5.60
     rate_limit_per_min: int = 60
     upload_rate_limit_per_min: int = 10
+    # Latência sintética por chamada do provider mock; 0 responde na hora.
+    mock_latency_ms: int = 0
+    max_concurrent_agents: int = 8
