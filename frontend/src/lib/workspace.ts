@@ -45,6 +45,8 @@ function reducer(state: WorkspaceState, action: WorkspaceAction): WorkspaceState
         ...state,
         classroomId: action.id,
         classroomFingerprint: action.fingerprint ?? null,
+        studentIds:
+          action.id === state.classroomId ? state.studentIds : [],
       };
     case "lesson":
       return {

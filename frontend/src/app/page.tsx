@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { AppHeader } from "../components/AppHeader";
 import { ContextConfigurator } from "../components/classroom/ContextConfigurator";
+import { StudentRoster } from "../components/students/StudentRoster";
 import { ToastProvider } from "../components/ui/Toast";
 import { useWorkspace } from "../lib/workspace";
 
@@ -102,10 +103,13 @@ export default function Home() {
           title="Gêmeo digital e Privacy Gate"
           description="A prova do aluno vira um diff de privacidade e um mapa de lacunas antes de qualquer chamada externa."
         >
-          <div className="surface muted">
-            Bloco B em preparação: roster, wizard em 4 passos e diff lado a
-            lado entram na fase seguinte.
-          </div>
+          <StudentRoster
+            classroomId={state.classroomId}
+            selectedIds={state.studentIds}
+            onToggle={actions.toggleStudent}
+            onSelectMany={actions.setStudents}
+            onSaved={() => undefined}
+          />
         </Block>
 
         <Block
