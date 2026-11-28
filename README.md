@@ -36,6 +36,16 @@ docker compose up --build
 
 Backend em `:8000`, frontend em `:3000`, dados em `./data`. O compose usa `LLM_PROVIDER=mock` e o healthcheck do backend.
 
+### Publicar na internet
+
+```sh
+bash scripts/deploy.sh
+```
+
+O script conduz a publicação passo a passo: envia o branch, cria a API no Render pelo `render.yaml` (Docker, plano gratuito), publica o site na Vercel com a CLI e libera o endereço do site no CORS da API. Os logins nas duas contas são feitos por você no navegador. Os endereços ficam em `.deploy.env`; rode o script de novo para republicar o site.
+
+No plano gratuito do Render a API dorme após 15 min sem visitas, leva cerca de 1 min para acordar e perde o SQLite a cada reinício. O site publicado é aberto e a API não tem login: use só dados fictícios.
+
 No mock, `MOCK_LATENCY_MS` define uma espera sintética por agente para o progresso SSE ficar visível. `make dev` e o compose usam 700 ms; com 0 a simulação responde na hora.
 
 ## Telas
