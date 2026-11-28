@@ -6,7 +6,6 @@ import { HeroStage } from "../components/landing/HeroStage";
 import { PageBrief } from "../components/landing/PageBrief";
 import { TwoRooms } from "../components/landing/TwoRooms";
 import { buttonClass } from "../components/ui/Button";
-import { SAMPLE_REJECTED } from "../lib/sample";
 
 const EXAMPLE_HREF = "/planejar?classroom=cls_restrita&lesson=les_demo_mat";
 
@@ -132,24 +131,6 @@ export default function Landing() {
               </p>
 
               <TwoRooms />
-
-              <h3 className="mt-14 text-lg text-white">
-                Ideias que ficaram de fora na sala sem recursos
-              </h3>
-              <ul className="mt-5 grid gap-x-10 gap-y-6 md:grid-cols-2">
-                {SAMPLE_REJECTED.slice(0, 4).map((item) => (
-                  <li key={item.idea} className="border-l-[3px] border-hi pl-4">
-                    <p className="font-bold">{item.idea}</p>
-                    <p className="mt-1 text-white/85">
-                      Descartada porque {item.reason}. No lugar:{" "}
-                      <strong className="text-white">
-                        {item.instead.toLowerCase()}
-                      </strong>
-                      .
-                    </p>
-                  </li>
-                ))}
-              </ul>
             </div>
           </section>
 
