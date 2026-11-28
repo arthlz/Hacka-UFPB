@@ -4,14 +4,19 @@ from fastapi import APIRouter, Query, Request
 from pydantic import Field
 
 from app.agents.constraints import derive_rules
+from app.agents.room_reader import read_room, seat_grid
+from app.api.planning import sanitized
 from app.api.storage import require
-from app.common import new_id
+from app.common import ApiProblem, new_id
+from app.db import repositories
+from app.privacy_gate.service import save_audit
 from app.schemas.base import BaseModel
 from app.schemas.classroom import (
     ClassroomContext,
     ClassroomResource,
     NoiseLevel,
 )
+from app.schemas.room import PhotoSignals, RoomFeatures, RoomReading
 
 router = APIRouter(prefix="/api/classrooms")
 
@@ -40,6 +45,24 @@ class ClassroomUpdate(BaseModel):
     available_resources: list[ClassroomResource] | None = None
     teaching_assistant_present: bool | None = None
     notes: str | None = None
+
+
+class RoomReadingInput(BaseModel):
+    photos: list[PhotoSignals] = Field(min_length=1, max_length=6)
+    # O professor conferiu que as fotos mostram a sala vazia.
+    attested_no_people: bool = False
+
+
+TEXT_FIELDS = {"name", "grade_level", "subject", "notes"}
+
+
+async def scrubbed(conn, fields):
+    """Nome, série, disciplina e observações da turma são texto livre do professor."""
+    text = {key: value for key, value in fields.items() if key in TEXT_FIELDS}
+    clean, audit = sanitized(text)
+    if audit:
+        await save_audit(conn, audit, "classroom")
+    return fields | clean
 
 
 def described(ctx: ClassroomContext):
@@ -81,8 +104,9 @@ async def get_classroom(request: Request, classroom_id: str):
 
 @router.post("", status_code=201)
 async def create_classroom(request: Request, form: ClassroomInput):
-    ctx = ClassroomContext(id=new_id("cls"), **form.model_dump())
     async with request.app.state.db.connection() as conn:
+        fields = await scrubbed(conn, form.model_dump())
+        ctx = ClassroomContext(id=new_id("cls"), **fields)
         await conn.execute(
             "INSERT INTO classrooms(id,body) VALUES(?,?)",
             (ctx.id, ctx.model_dump_json()),
@@ -94,10 +118,54 @@ async def create_classroom(request: Request, form: ClassroomInput):
 async def update_classroom(request: Request, classroom_id: str, form: ClassroomUpdate):
     async with request.app.state.db.connection() as conn:
         body = await require(conn, "classrooms", classroom_id)
-        changes = form.model_dump(exclude_none=True, mode="json")
+        changes = await scrubbed(conn, form.model_dump(exclude_none=True, mode="json"))
         ctx = ClassroomContext.model_validate(body | changes)
         await conn.execute(
             "UPDATE classrooms SET body=? WHERE id=?",
             (ctx.model_dump_json(), classroom_id),
         )
     return described(ctx)
+
+
+@router.post("/{classroom_id}/room-reading")
+async def room_reading(request: Request, classroom_id: str, form: RoomReadingInput):
+    """Lê as medidas das fotos da sala vazia e propõe o preenchimento. Não grava."""
+    if any(photo.faces_found for photo in form.photos):
+        raise ApiProblem(
+            422,
+            "ROOM_PHOTO_HAS_PEOPLE",
+            "Uma das fotos mostra pessoas. Envie fotos da sala vazia.",
+        )
+    if not form.attested_no_people:
+        raise ApiProblem(
+            409,
+            "PRIVACY_REVIEW_REQUIRED",
+            "Confirme que as fotos mostram a sala vazia, sem pessoas.",
+        )
+    async with request.app.state.db.connection() as conn:
+        room = ClassroomContext.model_validate(
+            await require(conn, "classrooms", classroom_id)
+        )
+        layout = await repositories.get_layout(conn, classroom_id)
+    rows, cols = seat_grid(room.student_count)
+    try:
+        current = RoomFeatures.model_validate(layout.room_map.canvas.get("features"))
+    except ValueError:
+        current = RoomFeatures(
+            rows=rows,
+            cols=cols,
+            board=ClassroomResource.WHITEBOARD in room.available_resources,
+        )
+    payload = {
+        # Só os campos que limitam o plano: o texto livre da turma não entra.
+        "classroom": room.model_dump(
+            mode="json",
+            include={"id", "student_count", "noise_level", "available_resources"},
+        ),
+        "current": current.model_dump(),
+        "photos": [
+            photo.model_dump(include={"luma", "saturation", "hue"})
+            for photo in form.photos
+        ],
+    }
+    return await request.app.state.provider.generate(RoomReading, payload, read_room)

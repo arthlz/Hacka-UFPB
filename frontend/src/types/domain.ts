@@ -451,3 +451,48 @@ export interface PostLessonSynthesis {
   latency_ms: number;
   is_fallback: boolean;
 }
+
+export interface PhotoSignals {
+  width: number;
+  height: number;
+  luma: Array<number>;
+  saturation: Array<number>;
+  hue: Array<number>;
+  faces_checked: boolean;
+  faces_found: number;
+}
+
+export interface RoomFeatures {
+  rows: number;
+  cols: number;
+  board: boolean;
+  teacher_desk: boolean;
+  door: "left" | "right" | "none";
+  windows: "left" | "right" | "none";
+  window_count: number;
+  floor: "wood" | "tile";
+  lighting: "dim" | "even" | "bright";
+  glare: "none" | "board" | "windows";
+  outlets: boolean;
+}
+
+export interface RoomFinding {
+  field: string;
+  basis: "PHOTO" | "DECLARED";
+  confidence: number;
+  note: string;
+}
+
+export interface RoomReading {
+  schema_version: string;
+  classroom_id: string;
+  photo_count: number;
+  features: RoomFeatures;
+  noise_level: NoiseLevel;
+  student_count: number;
+  available_resources: Array<ClassroomResource>;
+  findings: Array<RoomFinding>;
+  requires_human_review: boolean;
+  latency_ms: number;
+  is_fallback: boolean;
+}
