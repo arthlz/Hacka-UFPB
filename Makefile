@@ -23,6 +23,12 @@ test:
 fixtures:
 	$(PY) scripts/make_fixtures.py
 
+# Relato pós-aula falado: instala o Whisper local e baixa o modelo uma vez (exige rede).
+.PHONY: audio
+audio:
+	$(PY) -m pip install -e './backend[audio]'
+	PYTHONPATH=backend $(PY) -c "from app.config import Settings; from app.privacy_gate.audio import WhisperTranscriber; WhisperTranscriber(Settings().transcriber_model).load()"
+
 .PHONY: demo
 demo:
 	$(PY) scripts/demo.py

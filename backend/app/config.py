@@ -18,3 +18,5 @@ class Settings(BaseSettings):
     # Latência sintética por chamada do provider mock; 0 responde na hora.
     mock_latency_ms: int = 0
     max_concurrent_agents: int = 8
+    # Modelo do Whisper local para o relato falado (extra `audio`).
+    transcriber_model: str = "small"

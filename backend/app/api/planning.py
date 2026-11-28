@@ -28,7 +28,7 @@ from app.schemas.planning import (
 router = APIRouter(prefix="/api")
 
 # Ids opacos passam intactos: o scrub leria sequências de dígitos como telefone.
-OPAQUE_ID = re.compile(r"(?:cls|stu|les|sim|act|sht|aud|exam)_\w+")
+OPAQUE_ID = re.compile(r"(?:cls|stu|les|sim|act|sht|aud|exam|plr|pei|ma)_\w+")
 
 
 class ReferenceInput(BaseModel):
@@ -65,7 +65,7 @@ class SheetUpdate(BaseModel):
     teacher_view: SheetTeacherView | None = None
 
 
-def sanitized(tree):
+def sanitized(tree, registry=None):
     """Passa todo texto livre pelo Privacy Gate. Devolve a cópia e a auditoria."""
     tree = json.loads(json.dumps(tree))
     slots, pending = [], [tree]
@@ -80,7 +80,8 @@ def sanitized(tree):
     if slots:
         # Um só scrub mantém os tokens coerentes entre os campos, como no upload da aula.
         texts = [node[key].replace("\f", " ") for node, key in slots]
-        audit = scrub("\f".join(texts), SessionAliasRegistry(scope="lesson"))
+        registry = registry or SessionAliasRegistry(scope="lesson")
+        audit = scrub("\f".join(texts), registry)
         clean = audit.sanitized_text.split("\f")
         for (node, key), text in zip(slots, clean, strict=True):
             node[key] = text

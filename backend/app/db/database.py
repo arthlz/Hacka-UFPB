@@ -52,6 +52,21 @@ class Database:
                 CREATE TRIGGER IF NOT EXISTS approved_sheet_frozen BEFORE UPDATE OF body, status, kind ON sheets
                     WHEN OLD.status='APPROVED'
                     BEGIN SELECT RAISE(ABORT, 'approved sheet is immutable'); END;
+                CREATE TABLE IF NOT EXISTS post_lesson_records(id TEXT PRIMARY KEY,
+                    simulation_id TEXT NOT NULL REFERENCES simulations(id),
+                    body TEXT NOT NULL, deleted_at TEXT);
+                CREATE UNIQUE INDEX IF NOT EXISTS post_lesson_by_simulation
+                    ON post_lesson_records(simulation_id) WHERE deleted_at IS NULL;
+                CREATE TABLE IF NOT EXISTS pei_suggestions(id TEXT PRIMARY KEY,
+                    record_id TEXT NOT NULL REFERENCES post_lesson_records(id),
+                    student_id TEXT NOT NULL REFERENCES students(id),
+                    status TEXT NOT NULL CHECK(status IN ('PENDING','APPROVED','REJECTED')),
+                    body TEXT NOT NULL);
+                CREATE INDEX IF NOT EXISTS pei_by_record ON pei_suggestions(record_id);
+                CREATE INDEX IF NOT EXISTS pei_by_student ON pei_suggestions(student_id, status);
+                CREATE TRIGGER IF NOT EXISTS decided_suggestion_frozen BEFORE UPDATE ON pei_suggestions
+                    WHEN OLD.status<>'PENDING'
+                    BEGIN SELECT RAISE(ABORT, 'decided suggestion is immutable'); END;
             """)
             columns = await conn.execute_fetchall("PRAGMA table_info(simulations)")
             if "deleted_at" not in {column[1] for column in columns}:
