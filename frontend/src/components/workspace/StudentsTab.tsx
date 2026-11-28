@@ -49,6 +49,7 @@ export function StudentsTab({
   onRemember,
   onLayout,
   onStudents,
+  onGoPlan,
   onGoSimulate,
   canSimulate,
 }: {
@@ -62,6 +63,7 @@ export function StudentsTab({
   onRemember: (id: string, name: string) => void;
   onLayout: (layout: ClassroomLayout) => void;
   onStudents: (students: StudentProfile[]) => void;
+  onGoPlan: () => void;
   onGoSimulate: () => void;
   canSimulate: boolean;
 }) {
@@ -318,8 +320,16 @@ export function StudentsTab({
 
         {students.length > 0 ? (
           <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-4">
-            <Button size="lg" onClick={onGoSimulate} disabled={!canSimulate}>
-              Ir para a simulação
+            <Button size="lg" onClick={onGoPlan} disabled={!canSimulate}>
+              Criar plano de aula
+            </Button>
+            <Button
+              size="lg"
+              variant="secondary"
+              onClick={onGoSimulate}
+              disabled={!canSimulate}
+            >
+              Ir para a avaliação
             </Button>
             {canSimulate ? null : (
               <p className="text-sm text-ink-soft">

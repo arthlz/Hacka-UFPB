@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { API_BASE, ApiRequestError, type ListResponse } from "./api";
+import type { LessonDocument } from "../types/domain";
 
 export type Nivel = "baixo" | "medio" | "alto";
 export type Confianca = "baixa" | "media" | "alta";
@@ -481,6 +482,10 @@ export interface AulaOrquestrada {
   custo_total_brl: number;
   avisos: string[];
   erro: string | null;
+  aula_base_id: string | null;
+  ajustes_professor: string;
+  validada_em: string | null;
+  conteudo_base_texto: string;
 }
 
 export interface EventoAulaSSE {
@@ -689,6 +694,83 @@ export function baixarPlanoMarkdown(aulaId: string): Promise<string> {
 export function baixarSlidesMarkdown(aulaId: string): Promise<string> {
   return req<string>(
     `/api/orquestracao/aulas/${encodeURIComponent(aulaId)}/roteiro-slides.md`,
+  );
+}
+
+export interface MaterialAvaliacao {
+  schema_version: string;
+  aula_id: string;
+  lesson: LessonDocument;
+}
+
+/** Material da aula gerada, pronto para a Avaliação da aula (sem exportar PDF). */
+export function criarMaterialAvaliacao(
+  aulaId: string,
+): Promise<MaterialAvaliacao> {
+  return req<MaterialAvaliacao>(
+    `/api/orquestracao/aulas/${encodeURIComponent(aulaId)}/material-avaliacao`,
+    { method: "POST" },
+  );
+}
+
+/** PDF do plano inclusivo (o mesmo documento de "Planejamento de Aula Para Neurodivergentes"). */
+export async function baixarPlanoPdf(aulaId: string): Promise<Blob> {
+  const response = await fetch(
+    `${API_BASE}/api/orquestracao/aulas/${encodeURIComponent(aulaId)}/plano.pdf`,
+    { cache: "no-store" },
+  );
+  if (!response.ok) {
+    let payload: Record<string, unknown> = {};
+    try {
+      payload = (await response.json()) as Record<string, unknown>;
+    } catch {
+      payload = {};
+    }
+    throw new ApiRequestError(
+      {
+        code: typeof payload.code === "string" ? payload.code : "INTERNAL_ERROR",
+        message:
+          typeof payload.message === "string"
+            ? payload.message
+            : "Não foi possível baixar o plano.",
+      },
+      response.status,
+      response.headers.get("X-Request-ID") ?? "",
+    );
+  }
+  return response.blob();
+}
+
+export function validarPlano(
+  aulaId: string,
+): Promise<{ schema_version: string; aula: AulaOrquestrada }> {
+  return req<{ schema_version: string; aula: AulaOrquestrada }>(
+    `/api/orquestracao/aulas/${encodeURIComponent(aulaId)}/validar`,
+    { method: "POST" },
+  );
+}
+
+export interface RevisaoAceita {
+  schema_version: string;
+  aula_id: string;
+  aula_base_id: string;
+  status: StatusAulaOrq;
+  events_url: string;
+  result_url: string;
+}
+
+export function pedirAjustes(
+  aulaId: string,
+  ajustes: string,
+  rodadas: 1 | 2 = 2,
+): Promise<RevisaoAceita> {
+  return req<RevisaoAceita>(
+    `/api/orquestracao/aulas/${encodeURIComponent(aulaId)}/revisoes`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ajustes, rodadas }),
+    },
   );
 }
 

@@ -1,8 +1,8 @@
 # Guia de submissão de aula
 
-Como testar uma aula antes de entrar em sala: descrever a sala, cadastrar os alunos acompanhados, enviar o material e rodar o teste. Tudo acontece em **/planejar** (área de trabalho por turma).
+Como testar uma aula antes de entrar em sala: descrever a sala, cadastrar os alunos acompanhados, gerar o plano com os agentes (opcional) ou enviar um PDF, e rodar o teste. Tudo acontece em **/planejar** (área de trabalho por turma).
 
-> Resumo em 2 minutos: escolha a sala → confira os alunos → envie o PDF da aula → **Testar aula** → leia o plano página a página.
+> Resumo em 2 minutos: escolha a sala → confira os alunos → **Criar plano de aula** (ou envie o PDF) → **Usar este plano na avaliação** → **Testar aula** → leia o plano página a página.
 
 ## O que é preciso antes de começar
 
@@ -10,7 +10,7 @@ O botão **Testar aula** só libera quando a turma tem os três itens da frase d
 
 1. **Sala** descrita e salva.
 2. Ao menos **um aluno** acompanhado.
-3. **Material** da aula (PDF ou a aula de exemplo).
+3. **Material** da aula: o gerado em **Criar plano de aula**, um PDF seu ou a aula de exemplo.
 
 Se faltar algo, o botão fica desabilitado e o texto ao lado diz o que falta.
 
@@ -49,7 +49,20 @@ No painel **Alunos**, clique em **Adicionar aluno**. O assistente tem quatro pas
 
 Para só ver como funciona, use **Usar exemplo fictício** no perfil e **Usar prova de exemplo (dados fictícios)** na prova. O nome real nunca é enviado à IA nem gravado no banco.
 
-## 4. Material da aula
+Com a sala e ao menos um aluno, os botões **Criar plano de aula** e **Ir para a avaliação** aparecem no fim da lista. As duas etapas são independentes: dá para ir direto à avaliação com um PDF seu.
+
+## 4. Criar plano de aula (opcional)
+
+A etapa **Criar plano de aula** usa os agentes para montar o plano, o mapa de assentos e o documento base de slides. Não é preciso cadastrar a turma de novo: série, duração, recursos, barulho, mapa da sala e as fichas dos alunos já vêm de **Contexto da sala** e **Alunos**.
+
+1. Informe a **disciplina** (já vem da sala), o **assunto** e a **habilidade da BNCC** sugerida. Se quiser, cole ou importe o capítulo/texto base. Para experimentar, clique em **Preencher exemplo (Equações + Capítulo)**.
+2. Clique em **Executar orquestração multiagente (DeepSeek)** e acompanhe as etapas e a conversa dos agentes.
+3. Quando o plano ficar pronto, use **Usar este plano na avaliação**: o material é criado a partir do documento de slides, o mapa de assentos do plano é aplicado à sala e a tela muda para a **Avaliação da aula**. Não é preciso exportar e subir PDF.
+4. Dá para **Baixar PDF do plano**, **Validar plano** e **Pedir ajustes** (gera uma nova versão a partir do plano entregue).
+
+A geração usa o DeepSeek pelo OpenRouter e precisa de `LLM_API_KEY` no backend. Sem a chave, a etapa avisa e você pode seguir com um PDF na **Avaliação da aula**.
+
+## 5. Material da aula
 
 No painel **Material**:
 
@@ -58,7 +71,7 @@ No painel **Material**:
 
 Material enviado ao vivo pede a conferência do texto que a IA vai ler antes do primeiro teste.
 
-## 5. Testar aula
+## 6. Testar aula
 
 Clique em **Testar aula**. O teste roda quatro etapas, mostradas no progresso:
 
@@ -69,7 +82,7 @@ Clique em **Testar aula**. O teste roda quatro etapas, mostradas no progresso:
 
 Dá para **Cancelar teste** a qualquer momento.
 
-## 6. Ler o resultado
+## 7. Ler o resultado
 
 O resultado aparece em quatro blocos:
 
@@ -80,7 +93,7 @@ O resultado aparece em quatro blocos:
 
 O painel **Bastidores do teste** mostra tempos, custo e regras aplicadas.
 
-## 7. Mudou a sala? (opcional)
+## 8. Mudou a sala? (opcional)
 
 Se você alterar a sala depois de um teste, o app oferece duas saídas:
 

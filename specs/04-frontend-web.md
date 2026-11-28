@@ -73,7 +73,7 @@ O produto se chama **Isaila** na interface.
 
 > **Guia de uso do professor:** passo a passo de submissão de aula em `docs/guia-submissao-aula.md` (e, no app, em `/ajuda`).
 
-**Barra lateral (`workspace/WorkspaceSidebar.tsx`).** Lista "Suas turmas" e "Turmas de exemplo" e, na turma aberta, as três etapas com o que falta em cada uma. A conta não separa as turmas: as do professor são as salas não-preset do banco. Sem turma cadastrada, a tela mostra só o cadastro da primeira turma (`workspace/NewClassForm.tsx`).
+**Barra lateral (`workspace/WorkspaceSidebar.tsx`).** Lista "Suas turmas" e "Turmas de exemplo" e, na turma aberta, as quatro etapas com o que falta em cada uma. A conta não separa as turmas: as do professor são as salas não-preset do banco. Sem turma cadastrada, a tela mostra só o cadastro da primeira turma (`workspace/NewClassForm.tsx`).
 
 **1. Contexto da sala (`workspace/RoomTab.tsx`).** O professor pode começar por fotos da sala vazia: o navegador mede claridade e cor (`lib/photo.ts`), envia só esses números e recebe uma proposta de preenchimento. A foto não sai do navegador, e foto com pessoas é recusada. Depois ele revisa iluminação, janelas, quadro, reflexos, piso, barulho, porta, mesa, tomadas, recursos, lotação e carteiras. O mapa 2D (`room/RoomScene.tsx`) acompanha cada campo. `Salvar sala` grava o contexto e o mapa habitual.
 
@@ -81,9 +81,15 @@ O produto se chama **Isaila** na interface.
 
 **Regra de UX:** salvar aluno fica bloqueado até o professor marcar que leu a coluna da direita e não há nome nem documento nela.
 
-**3. Simular aula (`workspace/SimulateTab.tsx`).** Fica bloqueada até a sala estar salva e haver ao menos um aluno; a tela diz o que falta. O material é um PDF de até 15 MB e 25 páginas, ou a aula de exemplo (`simulation/LessonUploader.tsx`). Material enviado exige a conferência do texto que a IA vai ler.
+**3. Criar plano de aula (`workspace/PlanTab.tsx`).** A orquestração multiagente dentro da área de trabalho. O `PlanTab` monta o `TurmaFormularioInput` a partir do contexto da sala, do mapa, das carteiras e das fichas dos alunos (`lib/orquestracaoDeTurma.ts`): série, duração, recursos, barulho, grade, estruturas e a descrição pedagógica de cada aluno. A professora só informa o que muda na aula (disciplina, assunto, habilidade da BNCC e, se quiser, capítulo/texto base). O formulário é o mesmo `orquestracao/FormularioNovaAula.tsx` da jornada isolada, com a disciplina já preenchida pela sala.
 
-**Botão principal:** `Testar aula` (depois: `Testar de novo`), com `Cancelar teste` durante a execução.
+A turma orquestrada é criada uma vez por turma+fingerprint e guardada em `simulador.orquestracao.v1`; mudar de carteira não invalida o plano, mas mudar sala, alunos ou recursos invalida. Acompanhamento e entrega usam `orquestracao/PainelOrquestracaoAoVivo.tsx`. Com o plano concluído, a tela mostra `Usar este plano na avaliação`: cria o material de avaliação (`POST /api/orquestracao/aulas/{id}/material-avaliacao`), aplica o mapa de assentos ao mapa habitual da sala e leva o material e o mapa para a etapa 4, sem exportar PDF. Também oferece `Baixar PDF do plano`, `Validar plano` e `Pedir ajustes` (nova versão).
+
+Sem `LLM_API_KEY`, a etapa explica que a geração está indisponível e aponta para a Avaliação da aula com um PDF.
+
+**4. Avaliação da aula (`workspace/SimulateTab.tsx`).** Fica bloqueada até a sala estar salva e haver ao menos um aluno; a tela diz o que falta. O material é um PDF de até 15 MB e 25 páginas, ou a aula de exemplo (`simulation/LessonUploader.tsx`). Material enviado exige a conferência do texto que a IA vai ler.
+
+**Botão principal:** `Testar aula` (depois: `Testar de novo`), com `Cancelar teste` durante a execução. A avaliação é independente do plano: aceita um PDF próprio ou a aula de exemplo, além do material gerado na etapa 3.
 
 **Andamento.** O mapa da sala reage aos eventos SSE reais (`lib/sceneState.ts`): durante o teste aparecem só os apelidos, como a IA os vê. `SimulationProgressBar` mostra as quatro etapas: nomes e documentos retirados; alunos e turma leem a aula; plano conferido com a sala; plano pronto. Com o plano pronto, a régua (`plan/TimeRuler.tsx`) deixa passar a aula página a página no mapa.
 
@@ -100,7 +106,7 @@ O produto se chama **Isaila** na interface.
 
 ### Orquestração (`app/orquestrar/page.tsx`)
 
-Segunda jornada do produto, com modelo real (exige `LLM_API_KEY` no backend). Chega-se a ela pelo cabeçalho do site, pela página inicial e pela barra superior de `/planejar`. Usa as rotas de `/api/orquestracao` (Spec 03, §3.10) por `lib/orquestracaoApi.ts` e não compartilha turmas nem alunos com `/planejar`.
+Jornada isolada de orquestração, com modelo real (exige `LLM_API_KEY` no backend). Chega-se a ela pelo cabeçalho do site, pela página inicial e pela barra superior de `/planejar`. Usa as rotas de `/api/orquestracao` (Spec 03, §3.10) por `lib/orquestracaoApi.ts`. A tela isolada não compartilha turmas nem alunos com `/planejar`; a etapa **Criar plano de aula** da área de trabalho reaproveita sala e alunos e usa o mesmo motor.
 
 - **O que o professor fornece** (`orquestracao/ChecklistEntradas.tsx`): a lista do que a tela pede, na ordem.
 - **Turma e sala** (`orquestracao/ConfiguradorTurmaSala.tsx`): série, total de alunos, duração, mediador, recursos e ruído; descrição e dinâmica da turma; cada aluno com especificidade (descrição livre e posição atual); imagens da sala. Antes de enviar as imagens, a tela procura rostos quando o navegador permite, bloqueia o envio se achar algum e pede a confirmação de que a sala está vazia. O que o modelo leu é proposta: o professor confirma ou corrige cadeiras, grade e estruturas (`orquestracao/MapaSalaViva.tsx`). O nome do aluno fica só no navegador (`lib/cofreNomes.ts`).
@@ -130,6 +136,7 @@ app/planejar/page.tsx             Área de trabalho por turma
 ├── workspace/NewClassForm
 ├── workspace/RoomTab ── room/RoomScene
 ├── workspace/StudentsTab ── room/RoomScene, workspace/StudentForm
+├── workspace/PlanTab ── orquestracao/FormularioNovaAula, orquestracao/PainelOrquestracaoAoVivo
 └── workspace/SimulateTab
     ├── room/RoomScene · plan/TimeRuler
     ├── simulation/LessonUploader · LessonPageList · RunSimulationCTA · SimulationProgressBar
@@ -149,7 +156,7 @@ app/orquestrar/page.tsx           Orquestração agêntica
 └── orquestracao/PainelOrquestracaoAoVivo ── orquestracao/MapaSalaViva
 ```
 
-Lógica: `lib/workspace.ts` (estado e URL), `lib/useTurma.ts` (turma aberta: sala, mapa e alunos), `lib/useLessonRun.ts` (material e disparo do teste), `lib/useSimulationStream.ts` (SSE), `lib/room.ts` (mapa da sala), `lib/sceneState.ts` (o que a cena mostra em cada momento), `lib/photo.ts` (medidas da foto), `lib/plan.ts` (cronograma e ideias descartadas), `lib/labels.ts` (vocabulário), `lib/studentNames.ts` (nomes dos alunos, só no navegador) e `lib/teacher.ts` (sessão, conta e atalho de demonstração).
+Lógica: `lib/workspace.ts` (estado e URL), `lib/useTurma.ts` (turma aberta: sala, mapa e alunos), `lib/useLessonRun.ts` (material e disparo do teste), `lib/useSimulationStream.ts` (SSE), `lib/room.ts` (mapa da sala), `lib/sceneState.ts` (o que a cena mostra em cada momento), `lib/photo.ts` (medidas da foto), `lib/plan.ts` (cronograma e ideias descartadas), `lib/labels.ts` (vocabulário), `lib/studentNames.ts` (nomes dos alunos, só no navegador), `lib/teacher.ts` (sessão, conta e atalho de demonstração) e `lib/orquestracaoDeTurma.ts` (liga a turma da área de trabalho ao formulário da orquestração e aplica o remanejamento).
 
 Os componentes da jornada anterior (`plan/PrepSentence`, `classroom/ContextConfigurator`, `classroom/RoomPicker`, `students/StudentRoster`, `students/StudentWizardModal`, `simulation/ResultSection`) continuam no repositório, mas nenhuma tela os usa.
 
@@ -162,7 +169,7 @@ Os componentes da jornada anterior (`plan/PrepSentence`, `classroom/ContextConfi
 | Estado do servidor | classrooms e layouts, students, lessons, simulations | Requisições tipadas com `fetch` em `lib/api.ts` |
 | Stream SSE | progresso e eventos | `useSimulationStream` (EventSource + cleanup) |
 | Estado da jornada | turma aberta, aula, etapa | `useReducer` + query params; última turma no `localStorage` |
-| Só no navegador | token da sessão e cópia do perfil, atalho da demonstração, nomes dos alunos, letra maior | `localStorage` |
+| Só no navegador | token da sessão e cópia do perfil, atalho da demonstração, nomes dos alunos, letra maior e o vínculo turma↔orquestração (`simulador.orquestracao.v1`) | `localStorage` |
 | Estado efêmero | modal, hover, toasts | local |
 
 **`useSimulationStream(simulationId)`**
@@ -289,6 +296,8 @@ Cada cor vem de um material da sala e tem um significado só. Os tokens estão e
 | Prioridade | `Essencial`, `Recomendado`, `Se der tempo` |
 | Aluno | `Aluno A` (o token `[ALUNO_A]` segue nos dados e na conferência de privacidade) |
 | Demonstração | `Modo demonstração: respostas de exemplo, sem IA externa.` |
+| Plano | `Criar plano de aula` / `Usar este plano na avaliação` / `Pedir ajustes ao plano` |
+| Avaliação | `Avaliação da aula` (o antigo `Simular aula` some da interface) |
 | Disclaimer | `Sugestões pedagógicas geradas por IA. A decisão final é do professor.` |
 
 Tom: direto, respeitoso, sem jargão de IA nem de engenharia. Uma ação mantém o mesmo nome do botão ao aviso (`Baixar roteiro` → `Roteiro baixado.`). Erro diz o que houve e o que fazer, sem pedir desculpas.
@@ -307,6 +316,7 @@ Tom: direto, respeitoso, sem jargão de IA nem de engenharia. Uma ação mantém
 8. **Resiliência:** com `LLM_PROVIDER=mock`, a jornada completa funciona offline.
 9. **Erros:** todo erro tem mensagem em pt-BR e ação de recuperação.
 10. **Performance:** LCP < 2,5 s; sem layout shift visível no painel de resultados.
+11. **Plano → avaliação:** a turma já cadastrada preenche o plano sem retrabalho; o plano concluído leva material e mapa de assentos para a avaliação sem exportar PDF; sem chave do modelo, a etapa explica e oferece a avaliação com PDF.
 
 ---
 

@@ -342,12 +342,17 @@ Rotas de `/orquestrar`, com prefixo `/api/orquestracao` ([api/orquestracao.py](.
 | `DELETE` | `/aulas/{id}` | Remove a aula e os eventos e cancela a execução em andamento. |
 | `GET` | `/aulas/{id}/eventos` | SSE com replay e `Last-Event-ID`. |
 | `GET` | `/aulas/{id}/plano.md`, `/aulas/{id}/roteiro-slides.md` | Exportações em Markdown, com rótulos legíveis no lugar dos enums. |
+| `GET` | `/aulas/{id}/plano.pdf` | Plano inclusivo em PDF (barreiras, três camadas, rubrica e monitoramento). |
+| `POST` | `/aulas/{id}/validar` | Registra que o professor aceitou aquela versão do plano. |
+| `POST` | `/aulas/{id}/revisoes` | `{ajustes, rodadas}`. Gera uma nova versão a partir do plano entregue (`202`). |
+| `POST` | `/aulas/{id}/material-avaliacao` | Cria (ou reaproveita) o `LessonDocument` a partir do documento de slides e o devolve para a Avaliação da aula. Sem exportar e subir PDF. |
 
 - A aula passa por `CRIADA`, `PLANEJANDO_RASCUNHO`, `RODADA_1_PARECERES`, `RODADA_2_MURAL`, `ORQUESTRADOR_JUIZ` e `GERANDO_SLIDES_BASE` até `CONCLUIDA` ou `FALHOU`. Ao iniciar, a API marca como `FALHOU` a aula que ficou no meio do caminho.
 - Sem `sala_sem_pessoas=true`, a análise de imagens responde `409 PRIVACY_REVIEW_REQUIRED` antes de ler os arquivos. Sem `LLM_API_KEY` ou com o provedor fora do ar, responde `503 LLM_UNAVAILABLE`.
 - Todo texto do professor passa pelo `scrub` antes do provedor; os alunos seguem como `ALUNO_NN`, e nome real ou diagnóstico não aparecem em SSE, exportação nem resposta.
 - A falha de um agente-aluno não derruba a aula: ele entra em `nao_avaliados` e fica fora das réplicas e das microadaptações.
 - Remoção: excluir uma aula cancela a execução em andamento e apaga a aula com os eventos; excluir uma turma apaga também as aulas e os eventos dela.
+- O `material-avaliacao` usa uma página por lâmina de `documento_slides` (ou, sem slides, as etapas do plano) e grava um `LessonDocument` em `lessons`, com `filename=plano-{aula}.md` e sem auditoria de privacidade: o conteúdo nasceu do texto já pseudonimizado. Repetir o pedido devolve o mesmo material. A Avaliação da aula roda esse material no mock como se fosse um PDF enviado.
 
 ### 3.11 Contas
 

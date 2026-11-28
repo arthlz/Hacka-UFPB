@@ -10,6 +10,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app.api.storage import require
 from app.common import ApiProblem, new_id, now
+from app.db.seed import lesson_page
 from app.orquestracao import bncc as bncc_mod
 from app.orquestracao import classroom as sala_mod
 from app.orquestracao.classroom import reconciliar_cadeiras_grade
@@ -43,6 +44,7 @@ from app.orquestracao.schemas import (
 )
 from app.privacy_gate.alias_registry import SessionAliasRegistry, letters
 from app.privacy_gate.anonymizer import ensure_safe, scrub
+from app.schemas.lesson import LessonDocument
 from app.privacy_gate.pdf_extractor import extract
 from app.privacy_gate.service import file_bytes, save_audit
 
@@ -722,6 +724,70 @@ async def baixar_slides_markdown(request: Request, aula_id: str):
             "Content-Disposition": f'attachment; filename="documento-slides-{aula.id}.md"'
         },
     )
+
+
+def _textos_do_material(aula: AulaOrquestrada) -> list[str]:
+    """Conteúdo que os alunos leem: uma página por lâmina do documento de slides."""
+    if aula.documento_slides:
+        textos = []
+        for lamina in aula.documento_slides.laminas:
+            linhas = [lamina.titulo, *(f"- {topico}" for topico in lamina.topicos_slide)]
+            if lamina.exemplo_ou_exercicio.strip():
+                linhas += ["", lamina.exemplo_ou_exercicio.strip()]
+            if lamina.modo_quadro_sem_projetor.strip():
+                linhas += ["", f"Sem projetor: {lamina.modo_quadro_sem_projetor.strip()}"]
+            textos.append("\n".join(linhas))
+        return textos
+    if aula.juiz:
+        return [
+            "\n".join(
+                [etapa.titulo, etapa.descricao, "Recursos: " + ", ".join(etapa.recursos)]
+            )
+            for etapa in aula.juiz.plano.etapas
+        ]
+    return []
+
+
+@router.post("/aulas/{aula_id}/material-avaliacao")
+async def material_avaliacao(request: Request, aula_id: str):
+    """Leva o plano gerado para a Avaliação da aula, sem exportar e subir PDF."""
+    async with request.app.state.db.connection() as conn:
+        raw = await require(conn, "aulas_orquestradas", aula_id)
+        aula = AulaOrquestrada.model_validate(raw)
+        if aula.status != "CONCLUIDA" or not aula.juiz:
+            raise ApiProblem(
+                409, "CONFLICT", "A orquestração ainda não gerou o plano final."
+            )
+        nome = f"plano-{aula.id}.md"
+        existentes = await conn.execute_fetchall(
+            "SELECT body FROM lessons"
+            " WHERE json_extract(body,'$.filename')=? AND deleted_at IS NULL",
+            (nome,),
+        )
+        if existentes:
+            return {
+                "schema_version": "1.0",
+                "aula_id": aula.id,
+                "lesson": LessonDocument.model_validate_json(existentes[0][0]),
+            }
+        textos = _textos_do_material(aula)
+        if not textos:
+            raise ApiProblem(409, "CONFLICT", "A aula não tem conteúdo para avaliar.")
+        pages = [lesson_page(i, texto, "manual") for i, texto in enumerate(textos, 1)]
+        lesson = LessonDocument(
+            id=new_id("les"),
+            filename=nome,
+            total_pages=len(pages),
+            pages=pages,
+            anonymization_audit_id=None,
+            created_at=now(),
+        )
+        dump = lesson.model_dump_json()
+        ensure_safe(dump)
+        await conn.execute(
+            "INSERT INTO lessons(id,body) VALUES(?,?)", (lesson.id, dump)
+        )
+    return {"schema_version": "1.0", "aula_id": aula.id, "lesson": lesson}
 
 
 @router.get("/aulas/{aula_id}/plano.pdf")

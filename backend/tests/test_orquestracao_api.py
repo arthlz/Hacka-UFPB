@@ -1114,3 +1114,57 @@ def test_roteiro_pdf_validacao_e_pedido_de_ajustes(tmp_path):
         assert nova["aula_base_id"] == aula_id
         assert nova["ajustes_professor"].startswith("Quero mais tempo")
         assert nova["juiz"]["plano"]["camada_1_dua"]["representacao_opcoes"]
+
+
+def test_material_de_avaliacao_reaproveita_o_documento_de_slides(tmp_path):
+    app = _criar_cliente(tmp_path)
+    with TestClient(app) as client:
+        turma_id = _criar_turma_minima(client)
+        iniciada = client.post(
+            f"/api/orquestracao/turmas/{turma_id}/aulas",
+            json={
+                "disciplina": "Matemática",
+                "assunto": "Equações do primeiro grau",
+                "habilidades_escolhidas": ["EF07MA18"],
+                "rodadas": 1,
+            },
+        )
+        assert iniciada.status_code == 202
+        aula_id = iniciada.json()["aula_id"]
+        with client.stream(
+            "GET", f"/api/orquestracao/aulas/{aula_id}/eventos"
+        ) as resp_sse:
+            eventos = _consumir_sse("".join(resp_sse.iter_text()))
+        assert eventos[-1]["tipo"] == "CONCLUIDA"
+
+        antes = client.get("/api/lessons").json()["total"]
+        material = client.post(
+            f"/api/orquestracao/aulas/{aula_id}/material-avaliacao"
+        )
+        assert material.status_code == 200, material.text
+        lesson = material.json()["lesson"]
+        assert lesson["filename"] == f"plano-{aula_id}.md"
+        assert lesson["total_pages"] >= 4
+        assert all(pagina["sanitized_text"].strip() for pagina in lesson["pages"])
+        assert lesson["anonymization_audit_id"] is None
+        _sem_canarios(json.dumps(lesson, ensure_ascii=False))
+
+        # Repetir o pedido reaproveita o mesmo material, sem duplicar a aula.
+        repetido = client.post(
+            f"/api/orquestracao/aulas/{aula_id}/material-avaliacao"
+        )
+        assert repetido.status_code == 200
+        assert repetido.json()["lesson"]["id"] == lesson["id"]
+        depois = client.get("/api/lessons").json()["total"]
+        assert depois == antes + 1
+
+        # A aula ainda não concluída não gera material.
+        outra = client.post(
+            f"/api/orquestracao/turmas/{turma_id}/aulas",
+            json={"disciplina": "Matemática", "assunto": "Frações", "rodadas": 1},
+        )
+        assert outra.status_code == 202
+        cedo = client.post(
+            f"/api/orquestracao/aulas/{outra.json()['aula_id']}/material-avaliacao"
+        )
+        assert cedo.status_code == 409

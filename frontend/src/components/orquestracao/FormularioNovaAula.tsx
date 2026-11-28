@@ -23,13 +23,16 @@ export function FormularioNovaAula({
   nomesLocais,
   emExecucao,
   onIniciada,
+  disciplinaInicial = "Matemática",
 }: {
   turma: TurmaOrquestrada;
   nomesLocais: Record<string, string>;
   emExecucao: boolean;
   onIniciada: (aulaId: string) => void;
+  /** A disciplina já vem do contexto da sala; o professor só ajusta se precisar. */
+  disciplinaInicial?: string;
 }) {
-  const [disciplina, setDisciplina] = useState("Matemática");
+  const [disciplina, setDisciplina] = useState(disciplinaInicial);
   const [assunto, setAssunto] = useState("");
   const [tituloBase, setTituloBase] = useState("");
   const [conteudoBase, setConteudoBase] = useState("");
