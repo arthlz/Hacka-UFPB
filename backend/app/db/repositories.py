@@ -1,4 +1,5 @@
-"""Persistência da ampliação (Spec 10): mapa da sala, materiais, atividades e folhas.
+"""Persistência da ampliação (Spec 10): mapa da sala, materiais, atividades e folhas,
+mais o registro pós-aula e as sugestões para o PEI.
 
 As funções recebem uma conexão aberta; a transação pertence a quem chama.
 As regras de integridade ficam aqui para a API e o motor de IA gravarem do mesmo jeito.
@@ -20,6 +21,7 @@ from app.schemas.planning import (
     SheetVersion,
     StudentSheetCopy,
 )
+from app.schemas.post_lesson import PeiSuggestion, PostLessonRecord
 
 MAX_CONTENT_BYTES = 64 * 1024
 EDITABLE = {
@@ -453,3 +455,137 @@ def student_copy(sheet):
         content=sheet.content,
         approved_at=sheet.approved_at,
     )
+
+
+# Registro pós-aula e sugestões para o PEI
+
+VISIBLE_SUGGESTION = (
+    "SELECT p.body FROM pei_suggestions p JOIN post_lesson_records r ON r.id=p.record_id"
+    " JOIN simulations x ON x.id=r.simulation_id"
+    " WHERE r.deleted_at IS NULL AND x.deleted_at IS NULL"
+)
+
+
+def checked_post_lesson(simulation, record):
+    """Tudo o que o registro cita precisa existir na execução a que ele pertence."""
+    if simulation["status"] != "COMPLETED":
+        raise conflict("O registro pós-aula depende de um plano concluído.")
+    known = plan_adaptations(simulation)
+    cited = [a.adaptation_id for a in record.adaptations]
+    if len(set(cited)) != len(cited) or any(a not in known for a in cited):
+        raise invalid("Informe uma vez cada adaptação do plano desta execução.")
+    pseudonyms = {s["id"]: s["pseudonym"] for s in simulation["students"]}
+    present = [p.student_id for p in record.participation]
+    if len(set(present)) != len(present) or any(p not in pseudonyms for p in present):
+        raise invalid("Informe uma vez cada perfil desta execução.")
+    pages = {page["page_index"] for page in simulation["lesson"]["pages"]}
+    if not set(record.not_covered_pages) <= pages:
+        raise invalid("A página não existe no documento desta execução.")
+    if not (
+        record.account
+        or record.unforeseen
+        or record.adaptations
+        or record.participation
+        or record.not_covered_pages
+        or record.actual_duration_minutes
+    ):
+        raise invalid("Conte como foi a aula ou registre ao menos um item.")
+    for entry in record.participation:
+        entry.pseudonym = pseudonyms[entry.student_id]
+    record.not_covered_pages = sorted(set(record.not_covered_pages))
+    record.applied_any_adaptation = any(a.applied for a in record.adaptations)
+    return record
+
+
+async def find_post_lesson(conn, simulation_id):
+    rows = await conn.execute_fetchall(
+        "SELECT body FROM post_lesson_records WHERE simulation_id=? AND deleted_at IS NULL",
+        (simulation_id,),
+    )
+    if not rows:
+        return None
+    record = PostLessonRecord.model_validate_json(rows[0][0])
+    rows = await conn.execute_fetchall(
+        "SELECT body FROM pei_suggestions WHERE record_id=? ORDER BY rowid",
+        (record.id,),
+    )
+    record.pei_suggestions = [PeiSuggestion.model_validate_json(r[0]) for r in rows]
+    return record
+
+
+async def get_post_lesson(conn, simulation_id):
+    record = await find_post_lesson(conn, simulation_id)
+    if record is None:
+        raise missing()
+    return record
+
+
+async def create_post_lesson(conn, simulation, record, drafts=()):
+    """Grava o registro e as sugestões pendentes. Uma execução tem um registro ativo."""
+    record = checked_post_lesson(simulation, record)
+    if await find_post_lesson(conn, simulation["id"]):
+        raise conflict("Esta aula já tem um registro. Remova-o para registrar de novo.")
+    pseudonyms = {s["id"]: s["pseudonym"] for s in simulation["students"]}
+    record.pei_suggestions = [
+        PeiSuggestion(
+            id=new_id("pei"),
+            record_id=record.id,
+            simulation_id=simulation["id"],
+            student_id=draft.student_id,
+            pseudonym=pseudonyms[draft.student_id],
+            text=draft.text,
+            autonomy=draft.autonomy,
+            basis=draft.basis,
+            created_at=record.created_at,
+        )
+        for draft in drafts
+        if draft.student_id in pseudonyms
+    ]
+    body = record.model_copy(update={"pei_suggestions": []})
+    await conn.execute(
+        "INSERT INTO post_lesson_records(id,simulation_id,body) VALUES(?,?,?)",
+        (record.id, simulation["id"], stored(body)),
+    )
+    await conn.executemany(
+        "INSERT INTO pei_suggestions(id,record_id,student_id,status,body) VALUES(?,?,?,?,?)",
+        [
+            (s.id, record.id, s.student_id, s.status, stored(s))
+            for s in record.pei_suggestions
+        ],
+    )
+    return record
+
+
+async def delete_post_lesson(conn, record):
+    """Retira o registro da consulta, com as sugestões que nasceram dele."""
+    await conn.execute(
+        "UPDATE post_lesson_records SET deleted_at=? WHERE id=?", (now(), record.id)
+    )
+
+
+async def decide_suggestion(conn, suggestion_id, decision):
+    """Decisão do professor sobre uma sugestão. Depois de decidida, ela não muda."""
+    rows = await conn.execute_fetchall(
+        VISIBLE_SUGGESTION + " AND p.id=?", (suggestion_id,)
+    )
+    if not rows:
+        raise missing()
+    suggestion = PeiSuggestion.model_validate_json(rows[0][0])
+    if suggestion.status != "PENDING":
+        raise conflict("Esta sugestão já foi decidida.")
+    suggestion.status, suggestion.decided_at = decision, now()
+    await conn.execute(
+        "UPDATE pei_suggestions SET status=?, body=? WHERE id=?",
+        (decision, stored(suggestion), suggestion_id),
+    )
+    return suggestion
+
+
+async def pei_updates(conn, student_id):
+    """Atualizações do PEI que o professor aprovou, da mais antiga para a mais nova."""
+    rows = await conn.execute_fetchall(
+        VISIBLE_SUGGESTION + " AND p.student_id=? AND p.status='APPROVED'"
+        " ORDER BY json_extract(p.body,'$.decided_at'), p.rowid",
+        (student_id,),
+    )
+    return [PeiSuggestion.model_validate_json(row[0]) for row in rows]

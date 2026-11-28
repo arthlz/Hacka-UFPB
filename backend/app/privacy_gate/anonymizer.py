@@ -8,6 +8,7 @@ from time import perf_counter
 
 from app.common import ApiProblem, new_id
 from app.db.seed import load_fixture
+from app.privacy_gate.alias_registry import FIXED
 from app.privacy_gate.lexicon import (
     ALLOW,
     AMBIGUOUS,
@@ -47,6 +48,11 @@ TOKENS = {
     "DATE_OF_BIRTH": "[DATA_NASCIMENTO]",
     "OTHER": "[ID_REMOVIDO]",
 }
+# Tokens que o próprio scrub emite. Texto já pseudonimizado volta sem ser alterado.
+EMITTED = re.compile(
+    r"\[(?:ALUNO_[A-Z]+|PESSOA(?:_\d+)?|INSTITUICAO_\d+)\]|"
+    + "|".join(map(re.escape, sorted({*TOKENS.values(), *FIXED.values()})))
+)
 BOTH = ("student", "lesson")
 STUDENT = ("student",)
 # Ordem de precedência: identificadores determinísticos vencem regras de contexto.
@@ -287,8 +293,10 @@ def scrub(text, registry, scope=None):
     def pedagogical(a, b):
         return any(a < end and begin < b for begin, end in allowed)
 
+    kept = [m.span() for m in EMITTED.finditer(text)]
+
     def free(a, b):
-        return not any(a < end and begin < b for begin, end, *_ in spans)
+        return not any(a < end and begin < b for begin, end, *_ in (*spans, *kept))
 
     def add(a, b, kind, token, detector, confidence):
         if a < b and free(a, b):

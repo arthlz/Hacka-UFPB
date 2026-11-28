@@ -374,3 +374,80 @@ export interface StudentSheetCopy {
   content: Record<string, unknown>;
   approved_at: string;
 }
+
+export interface Transcript {
+  duration_s: number;
+  language: string;
+  transcriber: string;
+}
+
+export interface AdaptationOutcome {
+  adaptation_id: string;
+  applied: boolean;
+  worked: "YES" | "PARTIALLY" | "NO" | null;
+  note: string | null;
+}
+
+export interface StudentParticipation {
+  student_id: string;
+  pseudonym: string | null;
+  attended: boolean;
+  participated: "YES" | "PARTIALLY" | "NO" | null;
+  completed_activity: "YES" | "PARTIALLY" | "NO" | null;
+  needed_support: boolean | null;
+  note: string | null;
+}
+
+export interface SuggestionBasis {
+  kind: "ADAPTATION" | "PARTICIPATION" | "ACCOUNT";
+  adaptation_id: string | null;
+  excerpt: string | null;
+}
+
+export interface PeiSuggestion {
+  id: string;
+  record_id: string;
+  simulation_id: string;
+  student_id: string;
+  pseudonym: string;
+  text: string;
+  autonomy: "TO_VERIFY" | "WITH_SUPPORT" | "AUTONOMOUS" | null;
+  basis: Array<SuggestionBasis>;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  created_at: string;
+  decided_at: string | null;
+}
+
+export interface PostLessonRecord {
+  schema_version: string;
+  id: string;
+  simulation_id: string;
+  account: string | null;
+  account_source: "TEXT" | "AUDIO";
+  transcript: Transcript | null;
+  actual_duration_minutes: number | null;
+  not_covered_pages: Array<number>;
+  unforeseen: string | null;
+  adaptations: Array<AdaptationOutcome>;
+  participation: Array<StudentParticipation>;
+  applied_any_adaptation: boolean;
+  unlinked_mentions: Array<string>;
+  pei_suggestions: Array<PeiSuggestion>;
+  anonymization_audit_id: string | null;
+  created_at: string;
+  disclaimer: string;
+}
+
+export interface PeiSuggestionDraft {
+  student_id: string;
+  text: string;
+  autonomy: "TO_VERIFY" | "WITH_SUPPORT" | "AUTONOMOUS" | null;
+  basis: Array<SuggestionBasis>;
+}
+
+export interface PostLessonSynthesis {
+  schema_version: string;
+  suggestions: Array<PeiSuggestionDraft>;
+  latency_ms: number;
+  is_fallback: boolean;
+}

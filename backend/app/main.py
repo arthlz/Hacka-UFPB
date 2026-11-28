@@ -19,6 +19,7 @@ from app.db.database import Database
 from app.db.seed import seed
 from app.observability.logging import configure_logging, log_event
 from app.observability.metrics import metrics
+from app.privacy_gate.audio import WhisperTranscriber
 from app.schemas.common import ApiError
 
 
@@ -41,6 +42,7 @@ def create_app(settings=None):
     app = FastAPI(title="Simulador Agêntico de Sala de Aula", lifespan=lifespan)
     app.state.db, app.state.settings = db, settings
     app.state.provider = MockProvider(settings.mock_latency_ms)
+    app.state.transcriber = WhisperTranscriber(settings.transcriber_model)
     app.state.jobs = Jobs(db)
     app.state.rate_limiter = RateLimiter()
     app.add_middleware(BodyLimit)
@@ -154,6 +156,9 @@ def create_app(settings=None):
                     "privacy_gate_ready": True,
                     "llm_provider": settings.llm_provider,
                     "llm_key_present": False,
+                    "transcriber": app.state.transcriber.name
+                    if app.state.transcriber.available
+                    else "not_installed",
                 },
                 "version": "1.0.0",
                 "uptime_s": monotonic() - app.state.started,
@@ -214,6 +219,9 @@ def create_app(settings=None):
     from app.api.planning import router as planning
 
     app.include_router(planning)
+    from app.api.post_lesson import router as post_lesson
+
+    app.include_router(post_lesson)
     for table in ("students", "lessons"):
         app.add_api_route(
             f"/api/{table}", list_endpoint(table), methods=["GET"], name=f"list_{table}"

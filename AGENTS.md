@@ -22,6 +22,8 @@ make eval                                     # regrava outputs/eval_report.md
 - Cada sinal de `CATALOG` em `agents/mock_agents.py` termina com uma ideia que não usa recurso nem palavra vetada. `test_mock_judge_respects_every_classroom` varre as 64 combinações de recursos.
 - Nome novo de pessoa em teste precisa ser fictício. Os canários de `fixtures/pii_canaries.json` derrubam qualquer resposta, log ou linha de banco que os contenha.
 - Testes forçam `MOCK_LATENCY_MS=0` em `conftest.py`. Passe `Settings(mock_latency_ms=...)` quando o teste medir tempo.
+- Relato pós-aula falado: o áudio e a transcrição crua ficam só na memória da requisição; o texto passa por `scrub` antes de ser devolvido, gravado ou enviado a `provider.generate`. `make audio` instala o Whisper local (extra `audio`) e baixa o modelo; sem ele a API responde `503 TRANSCRIBER_UNAVAILABLE` e o texto continua funcionando. Testes trocam `app.state.transcriber` por um falso: nenhum teste carrega modelo.
+- `scrub` não altera os tokens que ele mesmo emite. Texto já pseudonimizado pode ser reenviado (prévia, correção do professor, edição de rascunho).
 - Texto visível ao professor não mostra enum, código de regra, id nem token cru: o rótulo vem de `frontend/src/lib/labels.ts` (`studentName`, `RULE_LABELS`, `PRIORITY_LABELS`). Dado técnico vai para `components/simulation/Bastidores.tsx`.
 - Componentes usam só as cores semânticas de `frontend/tailwind.config.ts` (`paper`, `sheet`, `ink`, `line`, `board`, `pen`, `mark`, `hi`). Nada de `slate-*`, `indigo-*` ou hex em `className`.
 - `frontend/src/lib/sample.ts` é um recorte do resultado do mock para `les_demo_mat`. Mudou `CATALOG` em `agents/mock_agents.py`, regere o recorte para a página inicial não divergir do produto.

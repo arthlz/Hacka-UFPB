@@ -10,6 +10,7 @@ from app.schemas import (
     common,
     lesson,
     planning,
+    post_lesson,
     privacy,
     simulation,
     student,
@@ -47,7 +48,16 @@ def render():
         "// Gerado por scripts/domain_types.py a partir dos contratos Pydantic.",
         "",
     ]
-    for module in (common, classroom, lesson, privacy, student, simulation, planning):
+    for module in (
+        common,
+        classroom,
+        lesson,
+        privacy,
+        student,
+        simulation,
+        planning,
+        post_lesson,
+    ):
         for name, cls in vars(module).items():
             if not inspect.isclass(cls) or cls.__module__ != module.__name__:
                 continue
