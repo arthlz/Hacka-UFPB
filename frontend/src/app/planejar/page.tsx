@@ -1,397 +1,307 @@
 "use client";
 
-import { X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Lock } from "lucide-react";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { ReadingToggle } from "../../components/ReadingToggle";
 import { ServiceStatus } from "../../components/ServiceStatus";
-import { SiteHeader } from "../../components/SiteHeader";
-import { ContextConfigurator } from "../../components/classroom/ContextConfigurator";
-import {
-  PrepChunk,
-  PrepSentence,
-  type PrepPanel,
-} from "../../components/plan/PrepSentence";
-import { LessonPageList } from "../../components/simulation/LessonPageList";
-import { LessonUploader } from "../../components/simulation/LessonUploader";
-import { ResultSection } from "../../components/simulation/ResultSection";
-import { RunSimulationCTA } from "../../components/simulation/RunSimulationCTA";
-import { SimulationProgressBar } from "../../components/simulation/SimulationProgressBar";
-import { StudentRoster } from "../../components/students/StudentRoster";
 import { Button } from "../../components/ui/Button";
-import { Modal } from "../../components/ui/Modal";
-import { ToastProvider, useToast } from "../../components/ui/Toast";
+import { ToastProvider } from "../../components/ui/Toast";
+import { NewClassForm } from "../../components/workspace/NewClassForm";
+import { RoomTab } from "../../components/workspace/RoomTab";
+import { SimulateTab } from "../../components/workspace/SimulateTab";
+import { StudentsTab } from "../../components/workspace/StudentsTab";
 import {
-  ApiRequestError,
-  switchContext,
-  type ClassroomConstraintsResponse,
-} from "../../lib/api";
-import { resourceList, roomShortName, studentNames } from "../../lib/labels";
+  WorkspaceSidebar,
+  type TurmaProgress,
+  type WorkspaceStep,
+} from "../../components/workspace/WorkspaceSidebar";
+import { fetchClassrooms } from "../../lib/api";
+import { joinList, roomShortName } from "../../lib/labels";
+import { shortName, useStudentNames } from "../../lib/studentNames";
 import { firstName, useTeacher } from "../../lib/teacher";
-import { useLessonRun } from "../../lib/useLessonRun";
-import { useSimulationStream } from "../../lib/useSimulationStream";
+import { useTurma } from "../../lib/useTurma";
 import { useWorkspace } from "../../lib/workspace";
-import type { StudentProfile } from "../../types/domain";
+import type { ClassroomContext, StudentProfile } from "../../types/domain";
 
-const PANEL_TITLES: Record<PrepPanel, string> = {
-  sala: "A sala",
-  alunos: "Alunos acompanhados",
-  aula: "Material da aula",
+const STEPS: WorkspaceStep[] = ["sala", "alunos", "simular"];
+const STEP_TITLES: Record<WorkspaceStep, string> = {
+  sala: "Contexto da sala",
+  alunos: "Alunos",
+  simular: "Simular aula",
 };
+const LAST_TURMA = "simulador.turma";
 
-function Planner() {
-  const { push } = useToast();
+function stepFromUrl(): WorkspaceStep | null {
+  const value = new URLSearchParams(window.location.search).get("aba");
+  return STEPS.includes(value as WorkspaceStep) ? (value as WorkspaceStep) : null;
+}
+
+function Workspace() {
   const { teacher } = useTeacher();
-  const { state, actions, hydrated } = useWorkspace();
-  const stream = useSimulationStream(state.simulationId);
-  const [panel, setPanel] = useState<PrepPanel | null>(null);
-  const [room, setRoom] = useState<ClassroomConstraintsResponse | null>(null);
-  const [students, setStudents] = useState<StudentProfile[]>([]);
-  const [switching, setSwitching] = useState<"full" | "judge_only" | null>(null);
-  const [switchError, setSwitchError] = useState<string | null>(null);
-  const [lastMode, setLastMode] = useState<"full" | "judge_only" | null>(null);
+  const workspace = useWorkspace();
+  const { state, actions, hydrated } = workspace;
+  const { names, remember } = useStudentNames();
+  const [classrooms, setClassrooms] = useState<ClassroomContext[] | null>(null);
+  const [listError, setListError] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [step, setStep] = useState<WorkspaceStep | null>(null);
   const [showBastidores, setShowBastidores] = useState(false);
-  const openedOnce = useRef(false);
-  const stage = useRef<HTMLDivElement>(null);
+  const turma = useTurma(hydrated ? state.classroomId : null);
 
-  const run = useLessonRun({
-    classroomId: state.classroomId,
-    lessonId: state.lessonId,
-    studentIds: state.studentIds,
-    simulationId: state.simulationId,
-    stream,
-    onLesson: actions.setLesson,
-    onSimulation: actions.setSimulation,
-    notify: push,
-  });
-
-  const staleResult = Boolean(
-    state.resultFingerprint &&
-      state.classroomFingerprint &&
-      state.resultFingerprint !== state.classroomFingerprint,
-  );
-
-  useEffect(() => {
-    setShowBastidores(
-      new URLSearchParams(window.location.search).get("bastidores") === "1",
-    );
+  const loadClassrooms = useCallback(() => {
+    setListError(false);
+    fetchClassrooms({ limit: 100 })
+      .then((response) => setClassrooms(response.items))
+      .catch(() => setListError(true));
   }, []);
 
-  // Sem material, o painel de envio já abre: é o primeiro passo de quem chega.
   useEffect(() => {
-    if (!hydrated || openedOnce.current) return;
-    openedOnce.current = true;
-    if (!state.lessonId) setPanel("aula");
-  }, [hydrated, state.lessonId]);
+    loadClassrooms();
+    setStep(stepFromUrl());
+    setShowBastidores(new URLSearchParams(window.location.search).get("bastidores") === "1");
+  }, [loadClassrooms]);
 
-  // Material pronto e sem conferência pendente: o painel fecha e a tela fica com o botão de testar.
-  const lessonReady = run.lesson?.id ?? null;
-  const needsReview = run.needsReview;
+  const own = useMemo(() => (classrooms ?? []).filter((item) => !item.is_preset), [classrooms]);
+  const presets = useMemo(() => (classrooms ?? []).filter((item) => item.is_preset), [classrooms]);
+
+  // Sem turma na URL, abre a última usada ou a primeira do professor.
   useEffect(() => {
-    if (lessonReady && !needsReview) {
-      setPanel((current) => (current === "aula" ? null : current));
+    if (!hydrated || !classrooms || state.classroomId || creating) return;
+    let last: string | null = null;
+    try {
+      last = window.localStorage.getItem(LAST_TURMA);
+    } catch {
+      last = null;
     }
-  }, [lessonReady, needsReview]);
+    const target = own.find((item) => item.id === last) ?? own[0];
+    if (target) actions.setClassroom(target.id);
+  }, [actions, classrooms, creating, hydrated, own, state.classroomId]);
 
   useEffect(() => {
-    setLastMode(null);
-    setSwitchError(null);
+    if (!state.classroomId) return;
+    try {
+      window.localStorage.setItem(LAST_TURMA, state.classroomId);
+    } catch {
+      // sem armazenamento, a turma volta pela URL
+    }
   }, [state.classroomId]);
 
-  useEffect(() => {
-    const simulation = stream.state.simulation;
-    if (stream.state.status === "COMPLETED" && simulation?.judge_output) {
-      actions.setResultFingerprint(simulation.judge_output.context_fingerprint);
-      actions.setTab("blockers");
-    }
-  }, [actions, stream.state.simulation, stream.state.status]);
+  const classroom = turma.classroom;
+  const progress: TurmaProgress | null = useMemo(() => {
+    if (!classroom || !turma.canvas) return null;
+    const roomReady = classroom.is_preset || turma.canvas.confirmed;
+    return {
+      roomReady,
+      studentCount: turma.students.length,
+      missing: [
+        ...(roomReady ? [] : ["salvar a sala"]),
+        ...(turma.students.length ? [] : ["cadastrar um aluno"]),
+      ],
+    };
+  }, [classroom, turma.canvas, turma.students.length]);
+  const unlocked = Boolean(progress && progress.missing.length === 0);
 
-  const togglePanel = useCallback(
-    (next: PrepPanel) => setPanel((current) => (current === next ? null : next)),
-    [],
+  // Sem etapa escolhida, a turma abre no que falta fazer e fica nela:
+  // salvar a sala não tira o professor da tela em que está.
+  useEffect(() => {
+    if (step !== null || !progress) return;
+    setStep(progress.missing.length === 0 ? "simular" : progress.roomReady ? "alunos" : "sala");
+  }, [progress, step]);
+  const current: WorkspaceStep = step ?? "sala";
+
+  const goTo = useCallback((next: WorkspaceStep) => {
+    setStep(next);
+    const params = new URLSearchParams(window.location.search);
+    params.set("aba", next);
+    window.history.replaceState(null, "", `${window.location.pathname}?${params}`);
+    document.getElementById("conteudo")?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
+  }, []);
+
+  const select = (id: string) => {
+    setCreating(false);
+    if (id === state.classroomId) return;
+    setStep(null);
+    const params = new URLSearchParams(window.location.search);
+    params.delete("aba");
+    window.history.replaceState(null, "", `${window.location.pathname}?${params}`);
+    actions.setClassroom(id);
+  };
+
+  const seatLabel = useCallback(
+    (student: StudentProfile) => shortName(student, names),
+    [names],
   );
 
-  const startRun = (forceReviewed = false) => {
-    setPanel(null);
-    void run.startRun(forceReviewed);
-    stage.current?.scrollIntoView({ block: "start" });
-  };
-
-  const handleSwitch = async (mode: "full" | "judge_only") => {
-    if (!state.simulationId || !state.classroomId) return;
-    setSwitching(mode);
-    setSwitchError(null);
-    try {
-      const accepted = await switchContext({
-        base_simulation_id: state.simulationId,
-        target_classroom_id: state.classroomId,
-        mode,
-      });
-      setLastMode(mode);
-      actions.setSimulation(accepted.simulation_id);
-    } catch (error) {
-      setSwitchError(
-        error instanceof ApiRequestError
-          ? error.message
-          : "Não foi possível refazer o plano para a nova sala. Tente de novo.",
-      );
-    } finally {
-      setSwitching(null);
-    }
-  };
-
-  const classroom = room?.classroom ?? null;
-  // O servidor troca o nome do arquivo por um id; o título da primeira página diz mais.
-  const lessonTitle = run.lesson
-    ? run.lesson.pages[0]?.title_guess
-      ? `“${run.lesson.pages[0].title_guess}”`
-      : run.lesson.filename
-    : "";
-  const selected = students.filter((student) => state.studentIds.includes(student.id));
-  const status = stream.state.status;
-  const simulation = stream.state.simulation;
-  const showProgress =
-    Boolean(state.simulationId) &&
-    (run.running || status === "FAILED" || status === "CANCELLED");
-  const showResult = !showProgress && status === "COMPLETED";
+  const empty = hydrated && classrooms !== null && own.length === 0 && !state.classroomId;
+  const showForm = creating || empty;
 
   return (
-    <>
-      <SiteHeader variant="app" />
-      <main id="conteudo" tabIndex={-1} className="mx-auto max-w-6xl px-4 pb-20 pt-8 outline-none sm:px-6">
-        <div className="print:hidden">
-          <h1 className="text-2xl">
-            {teacher ? `Olá, ${firstName(teacher)}. ` : ""}
-            Como é a aula que você vai testar?
-          </h1>
+    <div className="min-h-screen lg:grid lg:grid-cols-[18.5rem_minmax(0,1fr)]">
+      <WorkspaceSidebar
+        own={own}
+        presets={presets}
+        selectedId={state.classroomId}
+        step={current}
+        progress={showForm ? null : progress}
+        creating={showForm}
+        onSelect={select}
+        onStep={goTo}
+        onCreate={() => setCreating(true)}
+      />
 
-          <div className="mt-5">
-            <PrepSentence>
-              Uma aula de{" "}
-              <PrepChunk
-                panel="sala"
-                active={panel === "sala"}
-                missing={hydrated && !classroom && !state.classroomId}
-                onToggle={togglePanel}
-              >
-                {classroom
-                  ? `${classroom.duration_minutes} min para ${roomShortName(classroom.name)}, com ${classroom.student_count} alunos, ${resourceList(classroom.available_resources)}`
-                  : state.classroomId
-                    ? "carregando a sala…"
-                    : "escolha a sala"}
-              </PrepChunk>
-              , acompanhando de perto{" "}
-              <PrepChunk
-                panel="alunos"
-                active={panel === "alunos"}
-                missing={hydrated && Boolean(classroom) && selected.length === 0}
-                onToggle={togglePanel}
-              >
-                {selected.length
-                  ? studentNames(selected.map((student) => student.pseudonym))
-                  : "nenhum aluno ainda"}
-              </PrepChunk>
-              . O material é{" "}
-              <PrepChunk
-                panel="aula"
-                active={panel === "aula"}
-                missing={hydrated && !run.lesson}
-                onToggle={togglePanel}
-              >
-                {run.lesson
-                  ? `${lessonTitle}, com ${run.lesson.total_pages} ${run.lesson.total_pages === 1 ? "página" : "páginas"}`
-                  : "o que falta enviar"}
-              </PrepChunk>
-              .
-            </PrepSentence>
-            <p className="mt-2 text-sm text-ink-soft">
-              Toque em um trecho sublinhado para mudar.
-            </p>
+      <div className="min-w-0">
+        <div className="flex items-center justify-between gap-x-6 gap-y-2 border-b border-line px-4 py-3 max-md:flex-wrap sm:px-8 print:hidden">
+          <ServiceStatus />
+          <div className="flex shrink-0 items-center gap-4">
+            <ReadingToggle />
+            <Link href="/cadastro" className="text-sm font-bold text-ink">
+              {teacher ? firstName(teacher) : "Criar cadastro"}
+            </Link>
           </div>
+        </div>
 
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
-            <RunSimulationCTA
-              missing={run.missing}
-              running={run.running}
-              hasResult={status === "COMPLETED"}
-              onRun={() => startRun()}
-              onCancel={() => void run.cancel()}
-            />
-            <ServiceStatus />
-          </div>
-
-          {run.error && panel !== "aula" ? (
-            <p role="alert" className="notice notice-error mt-4">
-              {run.error}
+        <main id="conteudo" tabIndex={-1} className="px-4 pb-20 pt-8 outline-none sm:px-8">
+          {listError ? (
+            <div role="alert" className="notice notice-error max-w-2xl space-y-3">
+              <p className="font-bold">Não foi possível carregar as turmas.</p>
+              <p>Nada foi perdido. Confira a conexão e tente de novo.</p>
+              <Button size="sm" variant="secondary" onClick={loadClassrooms}>
+                Tentar de novo
+              </Button>
+            </div>
+          ) : showForm ? (
+            <>
+              <NewClassForm
+                first={own.length === 0}
+                onCancel={creating && state.classroomId ? () => setCreating(false) : undefined}
+                onCreated={(created) => {
+                  setClassrooms((list) => [...(list ?? []), created.classroom]);
+                  setCreating(false);
+                  setStep("sala");
+                  actions.setClassroom(created.classroom.id);
+                }}
+              />
+              {empty && presets.length ? (
+                <p className="mt-10 max-w-2xl border-t border-line pt-4 text-ink-soft">
+                  Quer ver como fica antes?{" "}
+                  <button
+                    type="button"
+                    className="font-bold text-pen underline underline-offset-4"
+                    onClick={() => select(presets[0].id)}
+                  >
+                    Abrir a turma de exemplo
+                  </button>
+                  , que já vem com sala e alunos.
+                </p>
+              ) : null}
+            </>
+          ) : turma.error ? (
+            <div role="alert" className="notice notice-error max-w-2xl space-y-3">
+              <p className="font-bold">{turma.error}</p>
+              <Button size="sm" variant="secondary" onClick={turma.reload}>
+                Tentar de novo
+              </Button>
+            </div>
+          ) : !classroom || !turma.room || !turma.canvas || !progress || step === null ? (
+            <p className="text-lg text-ink-soft" aria-live="polite">
+              {classrooms === null || state.classroomId ? "Abrindo a turma…" : ""}
             </p>
-          ) : null}
+          ) : (
+            <>
+              <header className="mb-8 print:hidden">
+                <p className="text-ink-soft">
+                  {roomShortName(classroom.name)}, {classroom.grade_level}, {classroom.subject}
+                </p>
+                <h1 className="mt-1 text-2xl sm:text-3xl">{STEP_TITLES[current]}</h1>
+              </header>
 
-          {(["sala", "alunos", "aula"] as const).map((key) => (
-            <section
-              key={key}
-              id={`painel-${key}`}
-              aria-labelledby={`painel-${key}-titulo`}
-              hidden={panel !== key}
-              className="mt-6 scroll-mt-6 rounded-card border border-line bg-sheet p-5 sm:p-6"
-            >
-              <div className="mb-4 flex items-center justify-between gap-4">
-                <h2 id={`painel-${key}-titulo`} className="text-xl">
-                  {PANEL_TITLES[key]}
-                </h2>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setPanel(null)}
-                  icon={<X aria-hidden="true" className="h-4 w-4" />}
-                >
-                  Fechar
-                </Button>
-              </div>
-              {key === "sala" ? (
-                <ContextConfigurator
-                  classroomId={state.classroomId}
-                  onSelect={actions.setClassroom}
-                  onFingerprint={actions.setClassroomFingerprint}
-                  onLoaded={setRoom}
+              {current === "sala" ? (
+                <RoomTab
+                  key={classroom.id}
+                  classroom={classroom}
+                  canvas={turma.canvas}
+                  layout={turma.layout}
+                  placements={turma.placements}
+                  students={turma.students}
+                  seatLabel={seatLabel}
+                  onSaved={(room, layout) => {
+                    turma.setRoom(room);
+                    turma.setLayout(layout);
+                    setClassrooms((list) =>
+                      (list ?? []).map((item) =>
+                        item.id === room.classroom.id ? room.classroom : item,
+                      ),
+                    );
+                  }}
+                  onGoStudents={() => goTo("alunos")}
                 />
-              ) : key === "alunos" ? (
-                <StudentRoster
-                  classroomId={state.classroomId}
-                  selectedIds={state.studentIds}
-                  onToggle={actions.toggleStudent}
-                  onSelectMany={actions.setStudents}
-                  onSaved={() => undefined}
-                  onLoaded={setStudents}
+              ) : current === "alunos" ? (
+                <StudentsTab
+                  key={classroom.id}
+                  classroom={classroom}
+                  canvas={turma.canvas}
+                  layout={turma.layout}
+                  placements={turma.placements}
+                  students={turma.students}
+                  names={names}
+                  seatLabel={seatLabel}
+                  onRemember={remember}
+                  onLayout={turma.setLayout}
+                  onStudents={turma.setStudents}
+                  onGoSimulate={() => goTo("simular")}
+                  canSimulate={unlocked}
+                />
+              ) : unlocked ? (
+                <SimulateTab
+                  room={turma.room}
+                  canvas={turma.canvas}
+                  placements={turma.placements}
+                  students={turma.students}
+                  names={names}
+                  seatLabel={seatLabel}
+                  workspace={workspace}
+                  teacher={teacher}
+                  showBastidores={showBastidores}
                 />
               ) : (
-                <div className="space-y-5">
-                  <LessonUploader
-                    lesson={run.lesson}
-                    uploading={run.uploading}
-                    exampleLoading={run.exampleLoading}
-                    error={run.error}
-                    onUpload={(file) => void run.upload(file)}
-                    onExample={() => void run.loadExample()}
-                  />
-                  {run.lesson && run.needsReview ? (
-                    <div className="notice notice-warn">
-                      <label className="flex cursor-pointer items-start gap-3 font-bold">
-                        <input
-                          type="checkbox"
-                          checked={run.reviewed}
-                          onChange={(event) => run.setReviewed(event.target.checked)}
-                          className="mt-0.5 h-5 w-5 shrink-0"
-                        />
-                        Li o texto abaixo e não há nome nem documento de aluno nele.
-                      </label>
-                      <p className="mt-1">
-                        É assim que a IA vai ler o seu material. A confirmação é
-                        pedida na primeira vez que cada aula é testada.
-                      </p>
-                      <details className="mt-2">
-                        <summary className="cursor-pointer font-bold">
-                          Ver o texto que a IA vai ler
-                        </summary>
-                        <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap rounded-card border border-hi-line bg-sheet p-3 font-sans text-sm text-ink">
-                          {run.sanitizedLesson}
-                        </pre>
-                      </details>
-                    </div>
-                  ) : null}
+                <div className="max-w-2xl border-l-[3px] border-line-strong pl-4">
+                  <p className="flex items-center gap-2 font-bold">
+                    <Lock aria-hidden="true" className="h-5 w-5" />
+                    A simulação ainda está bloqueada.
+                  </p>
+                  <p className="mt-2 text-ink-soft">
+                    Para testar a aula com esta turma, falta {joinList(progress.missing)}.
+                  </p>
+                  <div className="mt-4 flex flex-wrap gap-3">
+                    {progress.roomReady ? null : (
+                      <Button onClick={() => goTo("sala")}>Revisar a sala</Button>
+                    )}
+                    {progress.studentCount ? null : (
+                      <Button
+                        variant={progress.roomReady ? "primary" : "secondary"}
+                        onClick={() => goTo("alunos")}
+                      >
+                        Cadastrar alunos
+                      </Button>
+                    )}
+                  </div>
                 </div>
               )}
-            </section>
-          ))}
-        </div>
-
-        <div ref={stage} className="mt-12 scroll-mt-6 print:mt-0">
-          {showProgress ? (
-            <SimulationProgressBar
-              state={stream.state}
-              students={selected}
-              onRetry={() => startRun(run.reviewed)}
-              onUseExample={() => void run.loadExample()}
-            />
-          ) : showResult && simulation ? (
-            <ResultSection
-              simulation={simulation}
-              activeTab={state.activeTab}
-              onTab={actions.setTab}
-              stale={staleResult}
-              lastMode={lastMode}
-              switching={switching}
-              switchError={switchError}
-              targetName={classroom ? roomShortName(classroom.name) : undefined}
-              teacher={teacher}
-              showBastidores={showBastidores}
-              onSwitch={(mode) => void handleSwitch(mode)}
-            />
-          ) : showResult ? (
-            <p className="text-lg" aria-live="polite">
-              Abrindo o plano…
-            </p>
-          ) : run.lesson ? (
-            <section aria-labelledby="paginas-titulo">
-              <h2 id="paginas-titulo" className="text-2xl">
-                O que os alunos vão ler
-              </h2>
-              <p className="mt-2 max-w-2xl text-ink-soft">
-                Estas são as páginas do seu material. No teste, cada aluno
-                acompanhado e a turma leem uma por uma, e o plano mostra onde
-                cada um trava e o que fazer.
-              </p>
-              <div className="mt-5 max-w-3xl">
-                <LessonPageList pages={run.lesson.pages} />
-              </div>
-            </section>
-          ) : (
-            <p className="max-w-2xl border-l-[3px] border-line-strong pl-4 text-ink-soft">
-              O plano aparece aqui depois do teste: uma linha do tempo da aula, o
-              que fazer em cada página e o PEI de cada aluno acompanhado.
-            </p>
-          )}
-        </div>
-
-        <Modal
-          open={run.reviewOpen}
-          onClose={() => run.setReviewOpen(false)}
-          title="Antes de testar, confira o texto da aula"
-          description="Nada foi enviado ainda. É assim que a IA vai ler o seu material."
-          footer={
-            <>
-              <Button variant="secondary" onClick={() => run.setReviewOpen(false)}>
-                Voltar sem testar
-              </Button>
-              <Button
-                onClick={() => {
-                  run.setReviewed(true);
-                  startRun(true);
-                }}
-                isLoading={run.starting}
-              >
-                Conferi, testar aula
-              </Button>
             </>
-          }
-        >
-          <div className="space-y-3">
-            <p>
-              Se aparecer nome, matrícula ou outro dado de aluno, volte e troque o
-              arquivo.
-            </p>
-            <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded-card border border-line bg-paper p-3 font-sans text-sm">
-              {run.sanitizedLesson || "Este material não tem texto para conferir."}
-            </pre>
-          </div>
-        </Modal>
-      </main>
-    </>
+          )}
+        </main>
+      </div>
+    </div>
   );
 }
 
 export default function PlanejarPage() {
   return (
     <ToastProvider>
-      <Planner />
+      <Workspace />
     </ToastProvider>
   );
 }

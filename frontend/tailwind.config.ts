@@ -16,7 +16,15 @@ const config: Config = {
           tint: "#E6F0EC",
           line: "#A9C9BD",
         },
-        pen: { DEFAULT: "#2B4C9B", tint: "#E9EEF8", line: "#BCC9E8" },
+        // Tinta sépia, do mesmo tom da madeira da mesa do professor no mapa da sala.
+        pen: { DEFAULT: "#7A3B10", tint: "#FBF1E6", line: "#E3C4A3" },
+        // Mapa da sala em pixel art: contorno dos sprites, parede e barra pintada.
+        room: {
+          outline: "#1B1730",
+          wall: "#F6F0DF",
+          band: "#B9D4C7",
+          floor: "#E3B77E",
+        },
         mark: {
           DEFAULT: "#C2362F",
           deep: "#9C2A24",
