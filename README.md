@@ -36,6 +36,8 @@ docker compose up --build
 
 Backend em `:8000`, frontend em `:3000`, dados em `./data`. O compose usa `LLM_PROVIDER=mock` e o healthcheck do backend.
 
+No mock, `MOCK_LATENCY_MS` define uma espera sintética por agente para o progresso SSE ficar visível. `make dev` e o compose usam 700 ms; com 0 a simulação responde na hora.
+
 ## Jornada da tela
 
 1. **A. Contexto da sala** — alterne entre `Cenário A — Escola Sem Recursos` (`cls_restrita`) e `Cenário B — Escola Equipada` (`cls_completa`). Duração, lotação, ruído, recursos e assistente podem ser ajustados; o fingerprint e as constraints mudam no backend.
@@ -69,6 +71,8 @@ Erros seguem o envelope `ApiError` com `code`, `message` em pt-BR, `request_id` 
 - `masked_text` é o texto de entrada com os spans mascarados, usado no diff do frontend. Ele não é persistido na auditoria.
 - Canários de `fixtures/pii_canaries.json` são varridos em testes, logs, banco, payload e exportações.
 - A revisão humana bloqueia o envio quando há risco residual; material importado exige confirmação explícita.
+- Material do aluno e material didático têm regras diferentes: na prova e na observação, todo nome desconhecido é mascarado; na aula, títulos e conceitos permanecem e personagens viram `[PESSOA_n]`.
+- Tags que imitam instruções de sistema são neutralizadas na ingestão. Texto com formato de instrução é tratado como dado e não aparece nos campos de decisão do plano.
 
 ## Testes e avaliação
 
