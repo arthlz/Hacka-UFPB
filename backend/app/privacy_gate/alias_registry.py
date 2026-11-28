@@ -19,34 +19,49 @@ class SessionAliasRegistry:
         self.start = start
         self._salt = secrets.token_bytes(32)
         self._tokens = {}
-        self._first = {}
+        self._next_other = start + 1
 
-    def assign(self, raw, kind):
+    def assign(self, raw, kind, *, student_field=False):
         normalized = " ".join(raw.casefold().split())
         key = (kind, normalized)
+        first = normalized.partition(" ")[0]
+        if student_field and key not in self._tokens:
+            # Só cabeçalhos do titular podem completar um prenome provisório.
+            short_key = (kind, first)
+            if normalized != first and short_key in self._tokens:
+                self._tokens[key] = self._tokens.pop(short_key)
+            elif normalized == first:
+                matches = self.first_names(kind).get(first, set())
+                if matches:
+                    return self.mention_token(matches)
         if key not in self._tokens:
             index = sum(k[0] == kind for k in self._tokens)
-            first = normalized.partition(" ")[0]
-            if kind == "student" and first in self._first:
-                if normalized == first:
-                    return self._first[first]
-                # Completa a identidade provisória. Outro sobrenome terá token próprio.
-                short_key = (kind, first)
-                if short_key in self._tokens:
-                    self._tokens[key] = self._tokens.pop(short_key)
-                    return self._tokens[key]
-            token = {
-                "student": f"[ALUNO_{letters(self.start + index)}]",
-                "org": f"[INSTITUICAO_{index + 1}]",
-                "teacher": "[DOCENTE]",
-            }[kind]
+            if kind in ("student", "peer"):
+                # Reserva o pseudônimo do perfil mesmo se o colega vier primeiro.
+                if kind == "student" and index == 0:
+                    student_index = self.start
+                else:
+                    student_index = self._next_other
+                    self._next_other += 1
+                token = f"[ALUNO_{letters(student_index)}]"
+            else:
+                token = "[DOCENTE]" if kind == "teacher" else f"[INSTITUICAO_{index + 1}]"
             self._tokens[key] = token
-            if kind == "student":
-                self._first.setdefault(first, token)
         return self._tokens[key]
 
+    def first_names(self, kind=None):
+        names = {}
+        for (role, name), token in self._tokens.items():
+            if role in ("student", "peer") and (kind is None or role == kind):
+                names.setdefault(name.partition(" ")[0], set()).add(token)
+        return names
+
+    @staticmethod
+    def mention_token(tokens):
+        return next(iter(tokens)) if len(tokens) == 1 else "[PESSOA]"
+
     def mentions(self):
-        return self._first.items()
+        return ((name, self.mention_token(tokens)) for name, tokens in self.first_names().items())
 
     def hash_map(self):
         return (

@@ -91,3 +91,22 @@ def test_first_name_followed_by_full_name():
     assert scrub("Aluno: Lucas Gabriel Almeida", registry).sanitized_text == "Aluno: [ALUNO_D]"
     assert scrub("Lucas precisa de apoio.", registry).sanitized_text == "[ALUNO_D] precisa de apoio."
     assert scrub("Aluno: Lucas Ramos", registry).sanitized_text == "Aluno: [ALUNO_E]"
+    assert scrub("Lucas falou.", registry).sanitized_text == "[PESSOA] falou."
+
+
+def test_peer_with_same_first_name_in_student_import(client):
+    observation = "Estuda com o colega Lucas, identificado como Aluno: Lucas"
+    fields = {"teacher_observations": observation}
+    files = {"exam_file": ("prova.pdf", pdf("Aluno: Lucas Gabriel Almeida\nQ1: x = 5. Correto."))}
+    preview = client.post("/api/students/preview-privacy", data=fields, files=files)
+    assert preview.status_code == 200
+    result = preview.json()
+    assert result["privacy"]["sanitized_text"].count("[ALUNO_E]") == 2
+    assert result["exam_preview"]["pages"][0]["sanitized_text"].startswith("Aluno: [ALUNO_D]")
+    saved = client.post("/api/students", files=files, data=fields | {
+        "classroom_id": "cls_restrita", "cognitive_profile": "Teste", "reviewed": True
+    })
+    assert saved.status_code == 201
+    student = saved.json()["student"]
+    assert student["pseudonym"] == "[ALUNO_D]"
+    assert student["teacher_observations"] == result["privacy"]["sanitized_text"]

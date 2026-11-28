@@ -10,6 +10,7 @@ from app.schemas.privacy import AnonymizationResult, PiiEntityMatch
 
 WORD = r"[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ]+"
 NAME = rf"{WORD}(?:[ \t]+(?:(?:d[aeo]s?)[ \t]+)?{WORD})+"
+PEER = re.compile(rf"(?i:\bcolega)[ \t]*:?[ \t]+(?P<pii>{NAME}|{WORD})\b")
 ALLOW = {
     "são paulo",
     "rio de janeiro",
@@ -57,9 +58,10 @@ PATTERNS = [
     (
         "PERSON",
         re.compile(
-            r"(?i)\b(?:alun[oa]|nome|estudante|responsável|mãe|pai|prof(?:essor[a]?)?\.?)[ \t]*:[ \t]*(?P<pii>[^\d,:|;\n\f—]{1,100})"
+            r"(?i)\b(?P<label>alun[oa]|nome|estudante|responsável|mãe|pai|prof(?:essor[a]?)?\.?)[ \t]*:[ \t]*(?P<pii>[^\d,:|;\n\f—]{1,100})"
         ),
     ),
+    ("PERSON", PEER),
     ("PERSON", re.compile(rf"\b{NAME}\b")),
 ]
 
@@ -101,6 +103,20 @@ def ensure_safe(value):
         )
 
 
+def person_alias(match, text, raw, registry):
+    label = match.groupdict().get("label", "").casefold()
+    if label.startswith("prof"):
+        return registry.assign(raw, "teacher")
+    if match.re is PEER or label in {"responsável", "mãe", "pai"}:
+        return registry.assign(raw, "peer")
+    if label:
+        # Um rótulo no meio de uma frase pode identificar outra pessoa.
+        prefix = text[:match.start()].rstrip(" \t")
+        if prefix and prefix[-1] not in "\n\f;|":
+            return registry.assign(raw, "peer")
+    return registry.assign(raw, "student", student_field=bool(label))
+
+
 def scrub(text, registry):
     start = perf_counter()
     spans = []
@@ -131,12 +147,7 @@ def scrub(text, registry):
                 confidence = 0.8
             if kind in ("ORG", "PERSON"):
                 detector = "context_rule"
-                role = (
-                    "teacher"
-                    if re.search(r"(?i)prof(?:essor[a]?)?\.?\s*:\s*$", text[:a])
-                    else "student"
-                )
-                token = registry.assign(raw, "org" if kind == "ORG" else role)
+                token = registry.assign(raw, "org") if kind == "ORG" else person_alias(match, text, raw, registry)
                 confidence = 0.85
             add(a, b, kind, token, detector, confidence)
     for first, token in registry.mentions():
