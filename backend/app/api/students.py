@@ -37,6 +37,7 @@ async def preview(
             "pages": [
                 {
                     "page_index": i,
+                    "sanitized_text": p.sanitized_text,
                     "text_quality": "GOOD" if len(p.sanitized_text) >= 30 else "POOR",
                     "has_pii_header": bool(p.entities_removed),
                 }

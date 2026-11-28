@@ -68,6 +68,8 @@ def test_preview(client, app, caplog, monkeypatch):
         },
     )
     assert response.status_code == 200
+    exam_text = response.json()["exam_preview"]["pages"][0]["sanitized_text"]
+    assert "[ALUNO_D]" in exam_text and "Q3 em branco" in exam_text
     audit = response.json()["privacy"]
     assert "[ALUNO_D]" in audit["sanitized_text"] and audit["requires_human_review"]
     for value in (
