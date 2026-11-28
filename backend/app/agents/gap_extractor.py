@@ -8,16 +8,22 @@ from app.schemas.student import ErrorPattern, EvidenceRef, TechnicalGapMap
 POSITIVE_MARK = r"(?:corret[oa]|[✓✔])"
 GRADE_LABEL = re.compile(r"\bcorreção(?:\s+da\s+resposta)?\s*:", re.I)
 ANSWER_LABEL = re.compile(r"\bresposta\s*:\s*", re.I)
+PAGE_FOOTER = re.compile(
+    r"(?:^|\n)[ \t]*(?:(?:página|pág\.)\s*\d+(?:\s*(?:de|/)\s*\d+)?|\d+\s*/\s*\d+)[ \t]*\Z",
+    re.I,
+)
 GRADED_LINEAR_ANSWER = re.compile(
     r"\bx\s*=\s*5\b\s*[.,:;!–—-]?\s*"
     r"(?:correção:\s*)?"
     rf"(?:\(\s*{POSITIVE_MARK}\s*\)|{POSITIVE_MARK})"
-    r"(?:\s*,\s*\d+(?:[.,]\d+)?\s+pontos?)?(?:[.!](?=\s|$)|[ \t]*$)",
-    re.I | re.M,
+    r"(?:\s*,\s*\d+(?:[.,]\d+)?\s+pontos?)?(?:[.!](?=\s|$)|$)",
+    re.I,
 )
 
 
 def has_correct_linear_answer(text):
+    # Uma quebra de linha do PDF pode estar no meio do enunciado.
+    text = " ".join(PAGE_FOOTER.sub("", text.rstrip()).split())
     text = GRADE_LABEL.sub("correção:", text)
     answer = ANSWER_LABEL.search(text)
     if answer:

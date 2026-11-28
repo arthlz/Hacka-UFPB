@@ -35,6 +35,9 @@ def test_mastery_uses_the_mark_on_the_answer(question):
     ("excerpt", "mastered"),
     [
         ("x = 5. Correto ou incorreto?", False),
+        ("x = 5. Correto\nou incorreto?", False),
+        ("Resposta: x = 5. Correto\nou incorreto?", False),
+        ("Resposta: x = 5. Correto\nPágina 2 de 3", True),
         ("Resposta: x = 5. Correto?", False),
         ("Resposta: x = 5 (✓)", True),
         ("Resposta: x = 5 (✗)", False),
