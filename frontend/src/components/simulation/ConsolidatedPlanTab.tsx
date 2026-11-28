@@ -98,8 +98,8 @@ export function ConsolidatedPlanTab({
       {slots.length ? (
         <ol className="divide-y divide-line border-y-2 border-ink">
           {slots.map((slot) => (
-            <li key={`${slot.page}-${slot.start}`} className="grid gap-x-6 gap-y-1 py-3 sm:grid-cols-[7.5rem_1fr]">
-              <span className="font-display text-lg font-bold tabular-nums">
+            <li key={`${slot.page}-${slot.start}`} className="grid gap-x-6 gap-y-1 py-3 sm:grid-cols-[10rem_1fr]">
+              <span className="whitespace-nowrap font-display text-lg font-bold tabular-nums">
                 {slot.start} a {slot.end} min
               </span>
               <div>
