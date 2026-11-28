@@ -26,6 +26,7 @@ A porta 8000 deste ambiente está ocupada por um processo externo ao repositóri
 6. Troca para Cenário B exibiu o banner de reavaliação.
 7. `judge_only` completou, mostrou o banner de feedback reaproveitado e passou a usar projetor.
 8. Tempo da jornada automatizada de ponta a ponta: **3,3 s**.
+9. Com `MOCK_LATENCY_MS=700` (padrão do `make dev`), o progresso passa por `SIMULATING_PARALLEL → JUDGING_CONSTRAINTS → COMPLETED` e a simulação termina em **2,4 s**, com os estágios visíveis.
 
 ## Privacidade
 

@@ -6,8 +6,8 @@ import pytest
 os.environ["MOCK_LATENCY_MS"] = "0"
 
 from app.config import Settings  # noqa: E402
-from app.main import create_app
-from fastapi.testclient import TestClient
+from app.main import create_app  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
 
 
 @pytest.fixture
