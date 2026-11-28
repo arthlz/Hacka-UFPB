@@ -239,3 +239,46 @@ def test_health_unavailable(client, app, monkeypatch):
 
     monkeypatch.setattr(app.state.db, "connection", fail)
     assert client.get("/health").status_code == 503
+
+
+def test_history_export_and_delete(client):
+    body = completed(client, client.post("/api/simulations/run", json=PRESET_RUN).json())
+    sid = body["id"]
+    listing = client.get("/api/simulations", params={"classroom_id": "cls_restrita"})
+    assert listing.status_code == 200
+    assert listing.json()["total"] == 1
+    assert listing.json()["items"][0]["id"] == sid
+
+    markdown = client.get(f"/api/simulations/{sid}/export.md")
+    assert markdown.status_code == 200
+    assert markdown.headers["content-type"].startswith("text/markdown")
+    for heading in ("Plano consolidado", "Página a página", "PEI vivo", "Telemetria"):
+        assert heading in markdown.text
+    assert body["judge_output"]["disclaimer"] in markdown.text
+
+    exported = client.get(f"/api/simulations/{sid}/export.json")
+    assert exported.status_code == 200
+    assert exported.json() == body
+
+    for values in load_fixture("pii_canaries.json").values():
+        if isinstance(values, list):
+            assert all(v not in markdown.text for v in values)
+
+    assert client.delete(f"/api/simulations/{sid}").status_code == 200
+    assert client.get(f"/api/simulations/{sid}").status_code == 404
+    assert client.get("/api/simulations").json()["total"] == 0
+
+
+def test_lesson_soft_delete(client):
+    response = client.post(
+        "/api/lessons/upload", files={"file": ("aula.pdf", pdf("Aula\nResolva 1)"))}
+    )
+    assert response.status_code == 201
+    lesson_id = response.json()["lesson"]["id"]
+    assert client.delete(f"/api/lessons/{lesson_id}").status_code == 200
+    assert lesson_id not in client.get("/api/lessons").text
+    job = client.post(
+        "/api/simulations/run",
+        json=PRESET_RUN | {"lesson_id": lesson_id},
+    )
+    assert job.status_code == 404

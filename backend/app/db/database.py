@@ -27,18 +27,25 @@ class Database:
                 CREATE TABLE IF NOT EXISTS lessons(id TEXT PRIMARY KEY, body TEXT NOT NULL, deleted_at TEXT);
                 CREATE TABLE IF NOT EXISTS lesson_reviews(id TEXT PRIMARY KEY REFERENCES lessons(id));
                 CREATE TABLE IF NOT EXISTS privacy_audits(id TEXT PRIMARY KEY, body TEXT NOT NULL);
-                CREATE TABLE IF NOT EXISTS simulations(id TEXT PRIMARY KEY, status TEXT NOT NULL, body TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS simulations(id TEXT PRIMARY KEY, status TEXT NOT NULL, body TEXT NOT NULL, deleted_at TEXT);
                 CREATE TABLE IF NOT EXISTS simulation_events(seq INTEGER PRIMARY KEY, id TEXT UNIQUE NOT NULL,
                     simulation_id TEXT REFERENCES simulations(id), body TEXT NOT NULL);
                 CREATE INDEX IF NOT EXISTS event_cursor ON simulation_events(simulation_id, seq);
                 CREATE TABLE IF NOT EXISTS idempotency(scope TEXT, key_hash TEXT, fingerprint TEXT,
                     object_id TEXT, PRIMARY KEY(scope,key_hash));
             """)
+            columns = await conn.execute_fetchall("PRAGMA table_info(simulations)")
+            if "deleted_at" not in {column[1] for column in columns}:
+                await conn.execute("ALTER TABLE simulations ADD COLUMN deleted_at TEXT")
 
 
 async def get_body(conn, table, key):
     # Table names come exclusively from backend code.
-    active = " AND deleted_at IS NULL" if table in ("students", "lessons") else ""
+    active = (
+        " AND deleted_at IS NULL"
+        if table in ("students", "lessons", "simulations")
+        else ""
+    )
     async with conn.execute(
         f"SELECT body FROM {table} WHERE id=?{active}", (key,)
     ) as cursor:

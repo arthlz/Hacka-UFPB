@@ -60,3 +60,39 @@ def test_provider(app):
         )
     )
     assert result.latency_ms >= 0
+
+
+def test_classroom_create_update(client):
+    raw = load_fixture("presets.json")["classrooms"][0]
+    form = {key: value for key, value in raw.items() if key != "id"}
+    created = client.post("/api/classrooms", json=form)
+    assert created.status_code == 201
+    data = created.json()
+    classroom = data["classroom"]
+    assert classroom["id"].startswith("cls_")
+    assert data["constraint_fingerprint"] == ClassroomContext(
+        **classroom
+    ).constraint_fingerprint()
+    assert "NO_INTERNET_APPS" in data["active_rules"]
+    assert "NO_PROJECTOR_VISUAL" in data["active_rules"]
+    assert client.get("/api/classrooms").json()["total"] >= 3
+
+    renamed = client.put(
+        f"/api/classrooms/{classroom['id']}",
+        json={"name": "Outra sala", "notes": "Sem efeito no hash"},
+    )
+    assert renamed.status_code == 200
+    assert renamed.json()["constraint_fingerprint"] == data["constraint_fingerprint"]
+
+    changed = client.put(
+        f"/api/classrooms/{classroom['id']}",
+        json={"available_resources": ["whiteboard", "projector", "internet"]},
+    )
+    assert changed.status_code == 200
+    assert changed.json()["constraint_fingerprint"] != data["constraint_fingerprint"]
+    assert "NO_INTERNET_APPS" not in changed.json()["active_rules"]
+    assert "NO_PROJECTOR_VISUAL" not in changed.json()["active_rules"]
+
+    fetched = client.get(f"/api/classrooms/{classroom['id']}").json()
+    assert fetched["classroom"]["name"] == "Outra sala"
+    assert fetched["active_rules"] == changed.json()["active_rules"]

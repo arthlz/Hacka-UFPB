@@ -1,14 +1,15 @@
 import json
 from typing import Literal
 
-from fastapi import APIRouter, Header, Request
-from fastapi.responses import StreamingResponse
+from fastapi import APIRouter, Header, Query, Request
+from fastapi.responses import Response, StreamingResponse
 from pydantic import Field, field_validator
 
 from app.agents.jobs import append_event
 from app.agents.orchestrator import execute
 from app.api.storage import fingerprint, lookup_key, require, save_key
 from app.common import ApiProblem, new_id, now
+from app.privacy_gate.anonymizer import ensure_safe
 from app.schemas.base import BaseModel
 
 router = APIRouter(prefix="/api/simulations")
@@ -89,7 +90,7 @@ async def enqueue(state, form, key=None, base=None, reuse=False):
             "finished_at": None,
         }
         await conn.execute(
-            "INSERT INTO simulations VALUES(?,?,?)",
+            "INSERT INTO simulations(id,status,body) VALUES(?,?,?)",
             (sid, "CREATED", json.dumps(body, ensure_ascii=False)),
         )
         await append_event(conn, body, "STATUS_CHANGED", 0, "Simulação aceita.")
@@ -142,6 +143,141 @@ async def switch(request: Request, form: SwitchInput):
     )
 
 
+@router.get("")
+async def list_simulations(
+    request: Request,
+    classroom_id: str | None = Query(None),
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+):
+    cond = ["deleted_at IS NULL"]
+    args = []
+    if classroom_id:
+        cond.append("json_extract(body,'$.classroom.id')=?")
+        args.append(classroom_id)
+    where = " WHERE " + " AND ".join(cond)
+    async with request.app.state.db.connection() as conn:
+        rows = await conn.execute_fetchall(
+            f"SELECT body FROM simulations{where} ORDER BY rowid DESC LIMIT ? OFFSET ?",
+            (*args, limit, offset),
+        )
+        count = await conn.execute_fetchall(
+            f"SELECT count(*) FROM simulations{where}", args
+        )
+    return {
+        "schema_version": "1.0",
+        "items": [json.loads(row[0]) for row in rows],
+        "total": count[0][0],
+        "limit": limit,
+        "offset": offset,
+    }
+
+
+def export_markdown(body):
+    plan = body.get("judge_output")
+    if not plan:
+        raise ApiProblem(409, "CONFLICT", "A simulação ainda não foi concluída.")
+    classroom = body["classroom"]
+    lines = [
+        f"# Plano adaptado — {classroom['name']}",
+        "",
+        f"- **Turma:** {classroom['grade_level']} · {classroom['subject']}",
+        f"- **Duração da aula:** {classroom['duration_minutes']} min",
+        f"- **Material:** {body['lesson']['filename']} "
+        f"({body['lesson']['total_pages']} páginas)",
+        f"- **Contexto:** `{plan['context_fingerprint']}`",
+        "",
+        "## Plano consolidado",
+        "",
+        plan["consolidated_lesson_plan"],
+        "",
+        f"**Tempo total previsto:** {plan['plan_total_minutes']} min",
+        "",
+        "## Página a página",
+        "",
+    ]
+    for page in plan["page_by_page_plan"]:
+        lines += [
+            f"### Página {page['page_index']} — risco {page['risk_level']}",
+            "",
+            f"**Trecho do material:** {page['original_excerpt']}",
+            "",
+            f"**Ação consolidada:** {page['adapted_plan_for_page']}",
+            "",
+        ]
+        if page["blocked_students"]:
+            lines += ["**Alunos em risco:** " + ", ".join(page["blocked_students"]), ""]
+        for adaptation in page["micro_adaptations"]:
+            resources = ", ".join(adaptation["required_resources"]) or "nenhum"
+            lines += [
+                f"#### {adaptation['action_title']} ({adaptation['priority']})",
+                "",
+                f"- **Alvo:** {', '.join(adaptation['target_pseudonyms'])}",
+                f"- **Recursos:** {resources}",
+                f"- **Instrução:** {adaptation['concrete_instruction']}",
+                f"- **Critério de sucesso:** {adaptation['success_criterion']}",
+                f"- **Plano B:** {adaptation['fallback_if_unavailable']}",
+                "",
+            ]
+        if page["assumptions"]:
+            lines += [
+                "**Premissas do Juiz:**",
+                *[f"- {a}" for a in page["assumptions"]],
+                "",
+            ]
+    lines += ["## PEI vivo", ""]
+    for pseudonym, updates in plan["living_pei_updates"].items():
+        lines += [f"### {pseudonym}", *[f"- {u}" for u in updates], ""]
+    if plan["rejected_utopian_ideas"]:
+        lines += [
+            "## Sugestões vetadas pelas constraints",
+            "",
+            *[f"- {idea}" for idea in plan["rejected_utopian_ideas"]],
+            "",
+        ]
+    lines += [
+        "## Telemetria",
+        "",
+        f"- **Tempo total:** {plan['telemetry']['total_latency_ms']:.0f} ms",
+        f"- **Roleplay paralelo:** {plan['telemetry']['parallel_roleplay_ms']:.0f} ms",
+        f"- **Custo estimado:** US$ {plan['telemetry']['estimated_cost_usd']:.4f}",
+        f"- **Modo:** {plan['telemetry']['provider']}",
+        "",
+        "---",
+        "",
+        f"> {plan['disclaimer']}",
+        "",
+    ]
+    markdown = "\n".join(lines)
+    ensure_safe(markdown)
+    return markdown
+
+
+@router.get("/{sid}/export.md")
+async def export_md(request: Request, sid: str):
+    async with request.app.state.db.connection() as conn:
+        body = await require(conn, "simulations", sid)
+    markdown = export_markdown(body)
+    return Response(
+        markdown,
+        media_type="text/markdown; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{sid}.md"'},
+    )
+
+
+@router.get("/{sid}/export.json")
+async def export_json(request: Request, sid: str):
+    async with request.app.state.db.connection() as conn:
+        body = await require(conn, "simulations", sid)
+    payload = json.dumps(body, ensure_ascii=False, indent=2)
+    ensure_safe(payload)
+    return Response(
+        payload,
+        media_type="application/json; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{sid}.json"'},
+    )
+
+
 @router.get("/{sid}")
 async def result(request: Request, sid: str):
     async with request.app.state.db.connection() as conn:
@@ -181,3 +317,19 @@ async def cancel(request: Request, sid: str):
     if task:
         task.cancel()
     return accepted(sid, "CANCELLED")
+
+
+@router.delete("/{sid}")
+async def delete(request: Request, sid: str):
+    state = request.app.state
+    async with state.db.connection() as conn:
+        await require(conn, "simulations", sid)
+    task = state.jobs.running.get(sid)
+    if task:
+        await state.jobs.update(sid, "CANCELLED", 100, "Simulação removida.")
+        task.cancel()
+    async with state.db.connection() as conn:
+        await conn.execute(
+            "UPDATE simulations SET deleted_at=? WHERE id=?", (now(), sid)
+        )
+    return {"schema_version": "1.0", "deleted": True}

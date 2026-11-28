@@ -5,6 +5,7 @@ from fastapi import APIRouter, File, Form, Request, UploadFile
 from starlette.concurrency import run_in_threadpool
 
 from app.common import ApiProblem, new_id, now
+from app.api.storage import require
 from app.db.seed import lesson_page
 from app.privacy_gate.alias_registry import SessionAliasRegistry
 from app.privacy_gate.anonymizer import scrub
@@ -58,3 +59,13 @@ async def upload(
         if reviewed:
             await conn.execute("INSERT INTO lesson_reviews VALUES(?)", (lesson.id,))
     return {"schema_version": "1.0", "lesson": lesson, "privacy": audit}
+
+
+@router.delete("/{lesson_id}")
+async def delete_lesson(request: Request, lesson_id: str):
+    async with request.app.state.db.connection() as conn:
+        await require(conn, "lessons", lesson_id)
+        await conn.execute(
+            "UPDATE lessons SET deleted_at=? WHERE id=?", (now(), lesson_id)
+        )
+    return {"schema_version": "1.0", "deleted": True}

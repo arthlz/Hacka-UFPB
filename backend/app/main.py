@@ -132,6 +132,9 @@ def create_app(settings=None):
 
         return listing
 
+    from app.api.classrooms import router as classrooms
+
+    app.include_router(classrooms)
     from app.api.students import router as students
 
     app.include_router(students)
@@ -141,7 +144,7 @@ def create_app(settings=None):
     from app.api.simulations import router as simulations
 
     app.include_router(simulations)
-    for table in ("classrooms", "students", "lessons"):
+    for table in ("students", "lessons"):
         app.add_api_route(
             f"/api/{table}", list_endpoint(table), methods=["GET"], name=f"list_{table}"
         )
