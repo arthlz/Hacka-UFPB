@@ -56,12 +56,12 @@ function reducer(state: WorkspaceState, action: WorkspaceAction): WorkspaceState
         resultFingerprint: null,
       };
     case "students":
-      return { ...state, studentIds: action.ids, simulationId: null };
+      return { ...state, studentIds: action.ids };
     case "toggleStudent": {
       const selected = state.studentIds.includes(action.id)
         ? state.studentIds.filter((id) => id !== action.id)
         : [...state.studentIds, action.id];
-      return { ...state, studentIds: selected, simulationId: null };
+      return { ...state, studentIds: selected };
     }
     case "simulation":
       return {

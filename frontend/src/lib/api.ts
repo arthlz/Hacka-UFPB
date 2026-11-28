@@ -1,6 +1,7 @@
 import type {
   AnonymizationResult,
   ApiError as ApiErrorPayload,
+  ClassAgentFeedback,
   ClassroomContext,
   ClassroomResource,
   JudgeSynthesisOutput,
@@ -11,6 +12,7 @@ import type {
   SimulationStatus,
   SimulationTelemetry,
   StudentProfile,
+  StudentSimulationFeedback,
 } from "../types/domain";
 
 export const API_BASE =
@@ -140,8 +142,8 @@ export interface SimulationRecord {
   lesson: LessonDocument;
   students: StudentProfile[];
   parallel_feedback: {
-    class: Record<string, unknown> | null;
-    students: Array<Record<string, unknown>>;
+    class: ClassAgentFeedback | null;
+    students: StudentSimulationFeedback[];
   } | null;
   judge_output: JudgeSynthesisOutput | null;
   telemetry: SimulationTelemetry | null;

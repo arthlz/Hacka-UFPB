@@ -9,8 +9,9 @@ install:
 	npm ci --prefix frontend
 
 dev:
+	@rm -rf frontend/.next
 	@set -e; $(PY) -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --no-access-log & api=$$!; \
-	frontend/node_modules/.bin/next dev frontend -H 127.0.0.1 -p 3000 & web=$$!; \
+	npm run dev --prefix frontend -- -H 127.0.0.1 -p 3000 & web=$$!; \
 	trap 'kill $$api $$web 2>/dev/null || true; wait' EXIT; trap 'exit 0' INT TERM; wait -n $$api $$web
 
 test:

@@ -1,13 +1,15 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { AppHeader } from "../components/AppHeader";
 import { ContextConfigurator } from "../components/classroom/ContextConfigurator";
+import { ResultSection } from "../components/simulation/ResultSection";
 import { SimulationSection } from "../components/simulation/SimulationSection";
 import { StudentRoster } from "../components/students/StudentRoster";
 import { ToastProvider } from "../components/ui/Toast";
+import { ApiRequestError, switchContext } from "../lib/api";
 import { useSimulationStream } from "../lib/useSimulationStream";
 import { useWorkspace } from "../lib/workspace";
 
@@ -53,11 +55,21 @@ function Block({
 export default function Home() {
   const { state, actions, hydrated } = useWorkspace();
   const stream = useSimulationStream(state.simulationId);
+  const [switching, setSwitching] = useState<"full" | "judge_only" | null>(
+    null,
+  );
+  const [switchError, setSwitchError] = useState<string | null>(null);
+  const [lastMode, setLastMode] = useState<"full" | "judge_only" | null>(null);
   const staleResult = Boolean(
     state.resultFingerprint &&
       state.classroomFingerprint &&
       state.resultFingerprint !== state.classroomFingerprint,
   );
+
+  useEffect(() => {
+    setLastMode(null);
+    setSwitchError(null);
+  }, [state.classroomId]);
 
   useEffect(() => {
     const simulation = stream.state.simulation;
@@ -66,6 +78,29 @@ export default function Home() {
       actions.setTab("blockers");
     }
   }, [actions, stream.state.simulation, stream.state.status]);
+
+  const handleSwitch = async (mode: "full" | "judge_only") => {
+    if (!state.simulationId || !state.classroomId) return;
+    setSwitching(mode);
+    setSwitchError(null);
+    try {
+      const accepted = await switchContext({
+        base_simulation_id: state.simulationId,
+        target_classroom_id: state.classroomId,
+        mode,
+      });
+      setLastMode(mode);
+      actions.setSimulation(accepted.simulation_id);
+    } catch (error) {
+      setSwitchError(
+        error instanceof ApiRequestError
+          ? error.message
+          : "Não foi possível reavaliar para a nova sala.",
+      );
+    } finally {
+      setSwitching(null);
+    }
+  };
 
   return (
     <ToastProvider>
@@ -147,10 +182,18 @@ export default function Home() {
           title="Resultado acionável"
           description="Mapa de bloqueios slide a slide, plano consolidado e PEI vivo — com comparação entre cenários."
         >
-          <div className="surface muted">
-            Bloco D em preparação: abas de resultado, telemetria e comparação
-            fecham a jornada.
-          </div>
+          <ResultSection
+            simulation={stream.state.simulation}
+            status={stream.state.status}
+            activeTab={state.activeTab}
+            onTab={actions.setTab}
+            stale={staleResult}
+            lastMode={lastMode}
+            switching={switching}
+            switchError={switchError}
+            targetName={state.classroomId ?? undefined}
+            onSwitch={(mode) => void handleSwitch(mode)}
+          />
         </Block>
       </div>
     </ToastProvider>
