@@ -3,7 +3,7 @@
 import { useId } from "react";
 
 import { cn } from "../../lib/cn";
-import { RISK_LABELS, studentName } from "../../lib/labels";
+import { DIFFICULTY_LABELS, studentName } from "../../lib/labels";
 import type { StudentProfile } from "../../types/domain";
 
 /**
@@ -58,7 +58,7 @@ export function StudentCard({
                 {gap.topic}
                 <span className="text-ink-soft">
                   {" "}
-                  (dificuldade {RISK_LABELS[gap.severity] ?? "média"})
+                  (dificuldade {DIFFICULTY_LABELS[gap.severity] ?? "média"})
                 </span>
               </li>
             ))}

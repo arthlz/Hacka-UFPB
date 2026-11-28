@@ -3,7 +3,7 @@
 import { FileDown, Printer } from "lucide-react";
 
 import { downloadText, type SimulationRecord } from "../../lib/api";
-import { BARRIER_LABELS, RISK_LABELS, studentName } from "../../lib/labels";
+import { BARRIER_LABELS, DIFFICULTY_LABELS, studentName } from "../../lib/labels";
 import type { JudgeSynthesisOutput, StudentProfile } from "../../types/domain";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
@@ -25,7 +25,7 @@ function peiText(
     ...(student?.gap_map.error_patterns.length
       ? student.gap_map.error_patterns.map(
           (pattern) =>
-            `- ${pattern.topic} (dificuldade ${RISK_LABELS[pattern.severity] ?? pattern.severity}), visto em: ${
+            `- ${pattern.topic} (dificuldade ${DIFFICULTY_LABELS[pattern.severity] ?? pattern.severity}), visto em: ${
               pattern.evidence.find((item) => item.question_id)?.question_id ?? "observação"
             }`,
         )
@@ -177,7 +177,7 @@ export function LivePeiDrawer({
                             : "success"
                       }
                     >
-                      Dificuldade {RISK_LABELS[pattern.severity]}
+                      Dificuldade {DIFFICULTY_LABELS[pattern.severity]}
                     </Badge>{" "}
                     {pattern.topic}
                     {pattern.evidence.find((item) => item.question_id) ? (

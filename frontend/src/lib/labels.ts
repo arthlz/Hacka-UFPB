@@ -24,6 +24,13 @@ export const RISK_LABELS: Record<string, string> = {
   LOW: "baixo",
 };
 
+/** Concorda com "dificuldade". */
+export const DIFFICULTY_LABELS: Record<string, string> = {
+  HIGH: "alta",
+  MEDIUM: "média",
+  LOW: "baixa",
+};
+
 export const BARRIER_LABELS: Record<string, string> = {
   PREREQUISITE_GAP: "pré-requisito",
   TEXT_COMPREHENSION: "compreensão de texto",
