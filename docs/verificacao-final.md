@@ -19,6 +19,10 @@ Os cinco primeiros são os passos do `make test`, rodados um a um.
 
 A verificação runtime usou a API na porta 8011 com `DATABASE_PATH` temporário e `MOCK_LATENCY_MS=700`, para não tocar no banco de desenvolvimento. Nessa configuração cada simulação do roteiro terminou em cerca de 1,6 s, passando por `SIMULATING_PARALLEL → JUDGING_CONSTRAINTS → COMPLETED`.
 
+## Site publicado
+
+<https://isaila.vercel.app/> respondeu com a página inicial do Isaila. A API que ele usa, no Render, devolveu `/health` com `status=ok` e `llm_provider=mock` e liberou esse domínio no CORS. Nessa consulta a API estava sem `LLM_API_KEY` e sem o transcritor de voz: no site publicado, `/orquestrar` e o relato falado ficam indisponíveis, e o resto roda em modo demonstração. A jornada pela tela publicada não foi percorrida.
+
 ## Jornada manual
 
 Registro da jornada anterior, de uma tela só com quatro blocos. Os rótulos mudaram desde então (ver `docs/guia-submissao-aula.md`) e a jornada não foi refeita na área de trabalho por turma nem com a tela de entrar.
@@ -68,6 +72,5 @@ Antes da demo ao vivo, o banco de desenvolvimento deve ficar sem simulações de
 ## Pendências conhecidas
 
 - A jornada manual, o teste de teclado e os containers precisam ser refeitos na tela atual.
-- O endereço publicado do site não consta no README.
 - A URL guarda sala e aula, não `simulation_id`; recarregar perde o resultado.
 - O golden set completo da Spec 05 (15–20 casos) segue como roadmap; o relatório cobre 6 simulações.

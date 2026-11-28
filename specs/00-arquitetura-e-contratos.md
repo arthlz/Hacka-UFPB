@@ -55,8 +55,15 @@
 ## 2. Topologia do monorepo
 
 ```text
-simulador-pei/
-├── README.md
+Hacka-UFPB/
+├── README.md                       # como rodar, testar e publicar
+├── AGENTS.md                       # comandos de verificação e invariantes
+├── DECISIONS.md                    # registro de decisões
+├── Makefile                        # install, dev, test, fixtures, demo, eval, audio, aluno
+├── docker-compose.yml              # backend :8000 + frontend :3000
+├── render.yaml                     # API no Render (Blueprint)
+├── ruff.toml                       # regras de lint fixadas
+├── .github/workflows/ci.yml        # lint, testes, typecheck, build e avaliação
 ├── specs/
 │   ├── 00-arquitetura-e-contratos.md
 │   ├── 01-privacy-gate-lgpd.md
@@ -68,91 +75,187 @@ simulador-pei/
 │   ├── 07-seguranca-e-prompt-injection.md
 │   ├── 08-observabilidade-e-operacao.md
 │   ├── 09-plano-de-execucao-hackathon.md
+│   ├── 10-planejamento-inclusivo-e-materiais.md
 │   └── GLOSSARY.md
-├── fixtures/
-│   ├── presets.json
-│   ├── aula_matematica_6slides.pdf
-│   ├── prova_corrigida_com_pii.pdf
-│   └── pii_canaries.json
-├── pei-sandbox/                   # motor agêntico da Fase 1 (terminal, independente)
-│   ├── motor/
-│   ├── data/
+├── docs/
+│   ├── guia-submissao-aula.md      # passo a passo do professor
+│   ├── roteiro-demo.md             # demo de 4 minutos e Plano B
+│   ├── verificacao-final.md        # o que foi rodado e o que ficou pendente
+│   └── portal-aluno.md             # portal de prática do aluno
+├── fixtures/                       # dados fictícios versionados
+│   ├── README.md
+│   ├── presets.json                # 2 salas, 3 alunos e o texto da demo ao vivo
+│   ├── lesson_pages.json           # as 6 páginas da aula de exemplo
+│   ├── pii_canaries.json           # sentinelas que nunca podem vazar
+│   ├── injection_fixtures.json     # trechos hostis (Spec 07)
+│   ├── planos_sinteticos.json      # pares de planos para revisão pedagógica
+│   └── seat_grid.json              # conta de carteiras conferida nos dois lados
+├── outputs/
+│   └── eval_report.md              # gerado por scripts/eval.py
+├── scripts/
+│   ├── make_fixtures.py            # gera os dois PDFs sintéticos em fixtures/
+│   ├── domain_types.py             # regera frontend/src/types/domain.ts
+│   ├── demo.py                     # jornada completa pela API pública
+│   ├── eval.py                     # golden set mínimo em mock
+│   ├── room_assets.py              # sprites leves a partir de imagens/
+│   └── deploy.sh                   # Render + Vercel
+├── imagens/                        # originais dos sprites da sala
+├── pei-sandbox/                    # motor agêntico da Fase 1 (terminal, independente)
+│   ├── pyproject.toml
+│   ├── .env.example
+│   ├── motor/                      # pipeline, agentes, Juiz, sala, validação e prompts
+│   ├── data/                       # catálogo da BNCC e o caso equacoes_7ano
+│   ├── scripts/smoke_test.py       # rodada real com as personas
 │   └── tests/
 ├── backend/
 │   ├── pyproject.toml
+│   ├── Dockerfile
 │   ├── .env.example
 │   ├── app/
-│   │   ├── main.py                 # app, lifespan, CORS, health
+│   │   ├── main.py                 # app, lifespan, CORS, limite de requisições, /health e /metrics
 │   │   ├── config.py               # Settings (pydantic-settings)
+│   │   ├── common.py               # IDs, horário, hash e ApiProblem
+│   │   ├── student_portal.py       # servidor separado do portal do aluno (:8010)
+│   │   ├── portal/                 # HTML, JS e CSS do portal do aluno
 │   │   ├── schemas/                # contratos canônicos (fonte da verdade)
-│   │   │   ├── __init__.py
+│   │   │   ├── base.py             # BaseModel com extra="forbid"
 │   │   │   ├── common.py           # enums, erros, eventos, IDs
 │   │   │   ├── classroom.py
 │   │   │   ├── privacy.py
 │   │   │   ├── student.py
 │   │   │   ├── lesson.py
-│   │   │   └── simulation.py
+│   │   │   ├── simulation.py
+│   │   │   ├── planning.py         # intenção, encontro, mapa, atividades e folhas
+│   │   │   ├── post_lesson.py      # registro pós-aula e sugestões de PEI
+│   │   │   ├── room.py             # leitura das fotos da sala
+│   │   │   └── auth.py             # conta e sessão do professor
 │   │   ├── db/
-│   │   │   ├── database.py
-│   │   │   ├── models.py
-│   │   │   ├── repositories.py
+│   │   │   ├── database.py         # conexão e criação das tabelas no startup
+│   │   │   ├── repositories.py     # regras de mapa, materiais, folhas e pós-aula
+│   │   │   ├── practice.py         # links e tentativas do portal do aluno
 │   │   │   └── seed.py
 │   │   ├── privacy_gate/
 │   │   │   ├── pdf_extractor.py
-│   │   │   ├── anonymizer.py
+│   │   │   ├── anonymizer.py       # scrub por regex e regras de contexto
+│   │   │   ├── lexicon.py          # léxico local no lugar do NER
 │   │   │   ├── alias_registry.py
-│   │   │   ├── image_redactor.py
-│   │   │   └── service.py
-│   │   ├── agents/
-│   │   │   ├── router.py           # provider abstrato + custo
-│   │   │   ├── prompts/            # templates versionados
-│   │   │   ├── gap_extractor.py
-│   │   │   ├── student_agent.py
-│   │   │   ├── class_agent.py
-│   │   │   ├── judge_agent.py
+│   │   │   ├── untrusted.py        # neutraliza texto que imita instrução
+│   │   │   ├── audio.py            # relato falado, transcrito no servidor
+│   │   │   └── service.py          # prévia de privacidade e auditoria
+│   │   ├── agents/                 # simulador de /planejar (mock determinístico)
+│   │   │   ├── router.py           # provider mock e métricas de chamada
+│   │   │   ├── mock_agents.py      # gêmeos, Agente Turma e Juiz por regras
+│   │   │   ├── gap_extractor.py    # lacunas a partir da prova
+│   │   │   ├── teacher_profile.py  # perfil escrito pelo professor
+│   │   │   ├── room_reader.py      # leitura das fotos e conta de carteiras
+│   │   │   ├── post_lesson.py      # sugestões de PEI do pós-aula
+│   │   │   ├── practice.py         # trilha do portal do aluno
 │   │   │   ├── constraints.py      # motor puro de Hard Constraints
-│   │   │   └── orchestrator.py
-│   │   ├── orquestracao/          # motor agêntico real (DeepSeek/OpenRouter)
-│   │   │   ├── servico.py         # jobs em background + SSE
-│   │   │   ├── llm.py             # cliente DeepSeek/OpenRouter
-│   │   │   ├── etapas.py          # estruturação, rodadas e Juiz
-│   │   │   ├── classroom.py       # geometria e atrito por código
-│   │   │   ├── bncc.py            # catálogo BNCC local
-│   │   │   ├── schemas.py         # contratos próprios
+│   │   │   ├── orchestrator.py     # execução da simulação
+│   │   │   └── jobs.py             # tarefas em segundo plano e eventos SSE
+│   │   ├── orquestracao/           # motor agêntico real de /orquestrar (DeepSeek/OpenRouter)
+│   │   │   ├── servico.py          # jobs em background + SSE
+│   │   │   ├── llm.py              # cliente DeepSeek/OpenRouter e teto de gasto
+│   │   │   ├── etapas.py           # visão, estruturação, rodadas, Juiz e slides
+│   │   │   ├── classroom.py        # geometria e atrito por código
+│   │   │   ├── validacao.py        # validações determinísticas
+│   │   │   ├── bncc.py             # catálogo BNCC local (bncc/matematica.json)
+│   │   │   ├── exportador.py       # plano e roteiro de slides em Markdown
+│   │   │   ├── schemas.py          # contratos próprios
 │   │   │   └── prompts/
 │   │   ├── api/
-│   │   │   ├── deps.py
-│   │   │   ├── health.py
-│   │   │   ├── classrooms.py
-│   │   │   ├── students.py
-│   │   │   ├── lessons.py
-│   │   │   └── simulations.py
+│   │   │   ├── auth.py             # /api/auth
+│   │   │   ├── classrooms.py       # /api/classrooms
+│   │   │   ├── students.py         # /api/students
+│   │   │   ├── lessons.py          # /api/lessons
+│   │   │   ├── simulations.py      # /api/simulations
+│   │   │   ├── planning.py         # mapa da sala, atividades e folhas
+│   │   │   ├── post_lesson.py      # registro pós-aula e PEI
+│   │   │   ├── practice.py         # /api/practice-links (chave docente)
+│   │   │   ├── orquestracao.py     # /api/orquestracao
+│   │   │   ├── storage.py          # busca de registros e idempotência
+│   │   │   ├── body_limit.py       # limite do corpo da requisição
+│   │   │   └── rate_limit.py
 │   │   └── observability/
 │   │       ├── logging.py
 │   │       └── metrics.py
 │   └── tests/
+│       ├── conftest.py
+│       ├── test_contracts.py
 │       ├── test_privacy_gate.py
 │       ├── test_prompt_injection.py
 │       ├── test_gap_extractor.py
 │       ├── test_hard_constraints.py
-│       ├── test_contracts.py
-│       └── test_pipeline_e2e.py
+│       ├── test_pipeline_e2e.py
+│       ├── test_observability.py
+│       ├── test_persistence.py
+│       ├── test_post_lesson.py
+│       ├── test_synthetic_plans.py
+│       ├── test_workspace.py
+│       ├── test_shared_rules.py
+│       ├── test_student_portal.py
+│       ├── test_orquestracao_api.py
+│       └── test_auth.py
 └── frontend/
     ├── package.json
+    ├── Dockerfile
+    ├── tailwind.config.ts          # cores semânticas do design system
+    ├── vitest.config.mts
+    ├── public/
+    │   ├── prova-exemplo.pdf       # prova fictícia da demo
+    │   └── sala/                   # sprites leves do mapa da sala
     └── src/
         ├── app/
         │   ├── layout.tsx
-        │   └── page.tsx
-        ├── types/domain.ts         # espelho 1:1 dos schemas
+        │   ├── globals.css
+        │   ├── page.tsx            # início
+        │   ├── entrar/             # login
+        │   ├── cadastro/           # criar conta ou editar o perfil
+        │   ├── planejar/           # área de trabalho por turma
+        │   ├── orquestrar/         # orquestração agêntica
+        │   └── ajuda/              # guia do professor
+        ├── types/domain.ts         # espelho dos schemas, gerado por script
         ├── lib/
-        │   ├── api.ts
-        │   └── useSimulationStream.ts
+        │   ├── api.ts              # cliente tipado da API
+        │   ├── orquestracaoApi.ts  # cliente tipado de /api/orquestracao
+        │   ├── teacher.ts          # sessão, conta e atalho de demonstração
+        │   ├── studentNames.ts     # nomes dos alunos, só no navegador
+        │   ├── cofreNomes.ts       # idem, para as turmas orquestradas
+        │   ├── workspace.ts        # estado e URL da área de trabalho
+        │   ├── useTurma.ts
+        │   ├── useLessonRun.ts
+        │   ├── useSimulationStream.ts
+        │   ├── room.ts             # mapa da sala e conta de carteiras
+        │   ├── sceneState.ts
+        │   ├── photo.ts            # medidas da foto, feitas no navegador
+        │   ├── atritoEspacial.ts
+        │   ├── plan.ts
+        │   ├── labels.ts           # vocabulário do professor
+        │   ├── sample.ts           # recorte do mock para a página inicial
+        │   ├── demo.ts
+        │   ├── exemploOrquestracao.ts
+        │   ├── cn.ts
+        │   └── __tests__/          # Vitest da lógica pura
         └── components/
-            ├── classroom/
-            ├── students/
+            ├── SiteHeader.tsx
+            ├── ServiceStatus.tsx
+            ├── ReadingToggle.tsx
+            ├── auth/
+            ├── cadastro/
+            ├── landing/
+            ├── workspace/          # sala, alunos, simular, materiais e pós-aula
+            ├── room/               # cena 2D da sala
+            ├── plan/
             ├── simulation/
+            ├── orquestracao/
+            ├── classroom/          # jornada anterior; nenhuma tela atual os monta
+            ├── students/           # jornada anterior; nenhuma tela atual os monta
             └── ui/
 ```
+
+Fora do Git: `.venv/`, `node_modules/`, `data/` (o SQLite), `backend/.env`, `pei-sandbox/out/` e os dois PDFs de `fixtures/` (`aula_matematica_6slides.pdf` e `prova_corrigida_com_pii.pdf`), que `make fixtures` gera.
+
+A árvore acima é a do código. Do desenho original não existem `privacy_gate/image_redactor.py`, `db/models.py`, `api/deps.py`, `api/health.py` nem os agentes em arquivos separados (`student_agent.py`, `class_agent.py`, `judge_agent.py`): os três ficam em `agents/mock_agents.py` e a saúde, em `main.py`. As Specs 01 e 02 ainda os descrevem como desenho.
 
 ---
 
