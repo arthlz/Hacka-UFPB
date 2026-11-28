@@ -203,12 +203,12 @@ export default function Landing() {
           <div className="mx-auto grid max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-2">
             <div>
               <h2 id="privacidade-titulo" className="text-2xl">
-                O nome do aluno não sai do seu computador
+                O nome do aluno não chega à IA
               </h2>
               <p className="mt-4 max-w-measure text-ink-soft">
                 Antes de qualquer IA ler uma prova ou uma observação, nome, CPF,
-                matrícula e escola são retirados aqui mesmo. Você vê o texto antes e
-                depois, e só segue quando confirmar.
+                matrícula e escola são retirados do texto. Você vê o antes e o depois,
+                e só segue quando confirmar.
               </p>
               <p className="mt-4 max-w-measure text-ink-soft">
                 As sugestões são geradas por IA e descrevem barreiras da aula, nunca

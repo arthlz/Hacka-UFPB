@@ -121,7 +121,7 @@ export function PrivacyDiffViewer({
         <div className="flex items-center gap-2">
           <ShieldCheck aria-hidden="true" className="h-5 w-5 text-board" />
           <span className="text-sm font-bold text-ink">
-            Conferência feita neste computador. Nada foi enviado ainda.
+            Nada foi enviado à IA ainda. Confira o que foi retirado.
           </span>
         </div>
       </div>

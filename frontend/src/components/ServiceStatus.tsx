@@ -74,7 +74,7 @@ export function ServiceStatus() {
       />
       <span className={privacyReady ? "font-bold text-board" : "font-bold text-mark-deep"}>
         {privacyReady
-          ? "Nomes e documentos são retirados neste computador"
+          ? "Nomes e documentos são retirados antes de qualquer IA ler"
           : "A proteção de dados está indisponível. Não envie provas agora"}
       </span>
       {demo ? (

@@ -144,7 +144,7 @@ export function StudentRoster({
           <p className="font-bold">Nenhum aluno acompanhado nesta sala ainda.</p>
           <p className="muted mt-1">
             Adicione um aluno com uma prova corrigida ou com o que você observa em
-            sala. O nome dele não sai deste computador.
+            sala. O nome dele é retirado antes de qualquer IA ler.
           </p>
           <Button
             className="mt-4"

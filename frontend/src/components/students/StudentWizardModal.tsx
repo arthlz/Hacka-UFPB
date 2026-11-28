@@ -205,7 +205,7 @@ export function StudentWizardModal({
       open={open}
       onClose={onClose}
       title="Adicionar aluno"
-      description="Nome e documentos são retirados neste computador antes de qualquer IA ler o texto."
+      description="Nome e documentos são retirados antes de qualquer IA ler o texto."
       footer={
         saved ? (
           <>
@@ -442,8 +442,8 @@ export function StudentWizardModal({
               </Button>
             </div>
             <p className="text-sm text-ink-soft">
-              A prova é lida neste computador. O nome do arquivo e o cabeçalho
-              com dados do aluno são descartados antes de qualquer IA.
+              O nome do arquivo e o cabeçalho com dados do aluno são descartados
+              antes de qualquer IA ler a prova.
             </p>
           </div>
         ) : null}
@@ -487,8 +487,8 @@ export function StudentWizardModal({
             <div className="flex flex-wrap items-center gap-2 rounded-card border border-board-line bg-board-tint p-3 text-sm text-board">
               <CheckCircle2 aria-hidden="true" className="h-5 w-5" />
               <span className="font-bold">
-                {studentName(saved.student.pseudonym)} adicionado. O nome real ficou neste
-                computador.
+                {studentName(saved.student.pseudonym)} adicionado. O nome real não é
+                enviado à IA.
               </span>
               <Badge tone="success">
                 {saved.privacy.requires_human_review

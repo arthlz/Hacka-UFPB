@@ -231,7 +231,7 @@ Cada cor vem de um material da sala e tem um significado só. Os tokens estão e
 | Contexto | Texto |
 | :--- | :--- |
 | Botão principal | `Testar aula` (depois: `Testar de novo`) |
-| Privacidade | `Nomes e documentos são retirados neste computador` |
+| Privacidade | `Nomes e documentos são retirados antes de qualquer IA ler` (sem prometer "neste computador": no site publicado a retirada acontece no servidor da API) |
 | Conferência | `Li o texto que a IA vai ler e não encontrei nenhum dado que identifique o aluno.` |
 | Limites da sala | `O que esta sala não permite` |
 | Ideias vetadas | `Ideias descartadas para esta sala` |
