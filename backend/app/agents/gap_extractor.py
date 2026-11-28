@@ -35,21 +35,34 @@ PAGE_FOOTER = re.compile(
     r"(?:^|\n)[ \t]*(?:(?:página|pág\.)\s*\d+(?:\s*(?:de|/)\s*\d+)?|\d+\s*/\s*\d+)[ \t]*\Z",
     re.I,
 )
-GRADED_LINEAR_ANSWER = re.compile(
-    rf"{LINEAR_RESULT}\s*[.,:;!–—-]?\s*"
-    r"(?:correção:\s*)?"
+ANSWER_END = rf"{LINEAR_RESULT}\s*[.,:;!–—-]?"
+ANNOTATION = (
     rf"(?P<mark>\(\s*{GRADE_MARK}\s*\)|{GRADE_MARK})"
-    r"(?:\s*,\s*\d+(?:[.,]\d+)?\s+pontos?)?(?:[.!](?=\s|$)|$)",
-    re.I,
+    r"(?:\s*,\s*\d+(?:[.,]\d+)?\s+pontos?)?(?:[.!](?=\s|$)|$)"
 )
+GRADED_LINEAR_ANSWER = re.compile(rf"{ANSWER_END}\s*{ANNOTATION}", re.I)
+
+
+def student_side_of_correction(text):
+    fields = GRADE_LABEL.split(text, maxsplit=1)
+    if len(fields) == 1:
+        return text
+    student, correction = fields
+    student = student.rstrip().removesuffix("|").rstrip()
+    # Só a marca pode vir da correção. O valor de x deve estar no campo do aluno.
+    correction = PAGE_FOOTER.sub("", correction.partition("|")[0].rstrip())
+    grade = re.match(ANNOTATION, " ".join(correction.split()), re.I)
+    if grade and re.search(rf"{ANSWER_END}\Z", student, re.I):
+        return f"{student} {grade[0]}"
+    return student
 
 
 def has_correct_linear_answer(text):
     # Localize a resposta antes de interpretar o valor (possivelmente textual) da nota.
-    student_work = GRADE_LABEL.sub("correção:", text).strip()
+    student_work = student_side_of_correction(text)
     answer = ANSWER_LABEL.search(student_work)
     if answer:
-        student_work = student_work[answer.end():]
+        student_work = student_work[answer.end():].partition("|")[0]
     # Só atravesse a nota se o trecho anterior estiver vazio ou for um enunciado.
     for section in SCORE_FIELD.split(student_work):
         if not section.strip():
