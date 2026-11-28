@@ -1,0 +1,25 @@
+# API do Simulador no Render (Blueprint). O frontend vai para a Vercel;
+# `scripts/deploy.sh` conduz os dois lados.
+services:
+  - type: web
+    name: simulador-sala-de-aula-api
+    runtime: docker
+    plan: free
+    region: virginia
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: LLM_PROVIDER
+        value: mock
+      - key: MOCK_LATENCY_MS
+        value: 700
+      - key: DATABASE_PATH
+        value: /app/data/simulador.sqlite
+      # Atrás do proxy do Render, o IP do visitante vem em X-Forwarded-For;
+      # sem isto o limite de requisições trata todos como um cliente só.
+      - key: FORWARDED_ALLOW_IPS
+        value: "*"
+      # Endereço público do frontend, liberado no CORS. Pedido no painel na criação.
+      - key: FRONTEND_ORIGIN
+        sync: false

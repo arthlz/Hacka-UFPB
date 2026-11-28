@@ -1,0 +1,394 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+
+import {
+  NETWORKS,
+  ROLES,
+  STAGES,
+  clearTeacher,
+  saveTeacher,
+  useTeacher,
+  type Network,
+  type Role,
+  type Stage,
+} from "../../lib/teacher";
+import { Button, buttonClass } from "../ui/Button";
+
+interface Values {
+  name: string;
+  email: string;
+  role: Role | "";
+  school: string;
+  network: Network | "";
+  stages: Stage[];
+  subjects: string;
+}
+
+type Field = "name" | "email" | "role";
+
+const EMPTY: Values = {
+  name: "",
+  email: "",
+  role: "",
+  school: "",
+  network: "",
+  stages: [],
+  subjects: "",
+};
+
+function validate(values: Values): Partial<Record<Field, string>> {
+  const errors: Partial<Record<Field, string>> = {};
+  if (values.name.trim().length < 2) {
+    errors.name = "Escreva como podemos chamar você.";
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) {
+    errors.email = "Confira o e-mail: falta o @ ou o final, como .com ou .br.";
+  }
+  if (!values.role) {
+    errors.role = "Escolha a função mais próxima da sua.";
+  }
+  return errors;
+}
+
+export function CadastroForm() {
+  const router = useRouter();
+  const { teacher, ready } = useTeacher();
+  const base = useId();
+  const [values, setValues] = useState<Values>(EMPTY);
+  const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
+  const [storageError, setStorageError] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleted, setDeleted] = useState(false);
+  const prefilled = useRef(false);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const roleRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!ready || prefilled.current) return;
+    prefilled.current = true;
+    if (teacher) {
+      setValues({
+        name: teacher.name,
+        email: teacher.email,
+        role: teacher.role,
+        school: teacher.school,
+        network: teacher.network,
+        stages: teacher.stages,
+        subjects: teacher.subjects,
+      });
+    }
+  }, [ready, teacher]);
+
+  const editing = Boolean(teacher);
+  const set = <K extends keyof Values>(key: K, value: Values[K]) =>
+    setValues((current) => ({ ...current, [key]: value }));
+  const check = (field: Field) =>
+    setErrors((current) => ({ ...current, [field]: validate(values)[field] }));
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const found = validate(values);
+    setErrors(found);
+    if (found.name) return nameRef.current?.focus();
+    if (found.email) return emailRef.current?.focus();
+    if (found.role) return roleRef.current?.focus();
+    const saved = saveTeacher({
+      name: values.name.trim(),
+      email: values.email.trim(),
+      role: values.role as Role,
+      school: values.school.trim(),
+      network: values.network,
+      stages: values.stages,
+      subjects: values.subjects.trim(),
+      createdAt: teacher?.createdAt ?? new Date().toISOString(),
+    });
+    if (!saved) {
+      setStorageError(true);
+      return;
+    }
+    router.push("/planejar");
+  };
+
+  const id = (name: string) => `${base}-${name}`;
+
+  return (
+    <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-16">
+      <div className="max-w-xl">
+        <h1 className="text-2xl sm:text-3xl">
+          {editing ? "Seu cadastro" : "Crie seu cadastro"}
+        </h1>
+        <p className="mt-4 text-lg text-ink-soft">
+          {editing
+            ? "Atualize o que mudou. O planejamento usa estes dados na hora."
+            : "Leva um minuto. Em seguida você já entra no planejamento da aula."}
+        </p>
+
+        {deleted ? (
+          <p role="status" className="notice notice-warn mt-6">
+            Cadastro apagado deste navegador. Preencha de novo quando quiser.
+          </p>
+        ) : null}
+
+        <form noValidate onSubmit={submit} className="mt-8 space-y-10">
+          <fieldset className="space-y-5">
+            <legend className="font-display text-xl font-bold">Sobre você</legend>
+
+            <div>
+              <label htmlFor={id("name")} className="field-label">
+                Como podemos chamar você?
+              </label>
+              <input
+                ref={nameRef}
+                id={id("name")}
+                name="name"
+                autoComplete="name"
+                value={values.name}
+                onChange={(event) => set("name", event.target.value)}
+                onBlur={() => check("name")}
+                aria-invalid={Boolean(errors.name)}
+                aria-describedby={errors.name ? id("name-error") : id("name-help")}
+                className="field"
+              />
+              {errors.name ? (
+                <p id={id("name-error")} className="mt-1 text-sm font-bold text-mark-deep">
+                  {errors.name}
+                </p>
+              ) : (
+                <p id={id("name-help")} className="mt-1 text-sm text-ink-soft">
+                  Aparece no planejamento e nos planos que você imprimir.
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label htmlFor={id("email")} className="field-label">
+                E-mail
+              </label>
+              <input
+                ref={emailRef}
+                id={id("email")}
+                name="email"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                value={values.email}
+                onChange={(event) => set("email", event.target.value)}
+                onBlur={() => check("email")}
+                aria-invalid={Boolean(errors.email)}
+                aria-describedby={errors.email ? id("email-error") : undefined}
+                className="field"
+              />
+              {errors.email ? (
+                <p id={id("email-error")} className="mt-1 text-sm font-bold text-mark-deep">
+                  {errors.email}
+                </p>
+              ) : null}
+            </div>
+
+            <fieldset
+              aria-describedby={errors.role ? id("role-error") : undefined}
+              aria-invalid={Boolean(errors.role)}
+            >
+              <legend className="field-label">Sua função</legend>
+              <div className="mt-2 divide-y divide-line rounded-control border border-line-strong bg-sheet">
+                {ROLES.map((role, index) => (
+                  <label
+                    key={role.value}
+                    className="flex min-h-12 cursor-pointer items-center gap-3 px-3 py-2 has-[:checked]:bg-board-tint has-[:checked]:font-bold"
+                  >
+                    <input
+                      ref={index === 0 ? roleRef : undefined}
+                      type="radio"
+                      name="role"
+                      value={role.value}
+                      checked={values.role === role.value}
+                      onChange={() => {
+                        set("role", role.value);
+                        setErrors((current) => ({ ...current, role: undefined }));
+                      }}
+                      className="h-5 w-5"
+                    />
+                    {role.label}
+                  </label>
+                ))}
+              </div>
+              {errors.role ? (
+                <p id={id("role-error")} className="mt-1 text-sm font-bold text-mark-deep">
+                  {errors.role}
+                </p>
+              ) : null}
+            </fieldset>
+          </fieldset>
+
+          <fieldset className="space-y-5">
+            <legend className="font-display text-xl font-bold">
+              Onde você trabalha
+            </legend>
+            <p className="text-sm text-ink-soft">
+              Tudo aqui é opcional. Preencha o que ajudar a identificar seus planos.
+            </p>
+
+            <div>
+              <label htmlFor={id("school")} className="field-label">
+                Escola
+              </label>
+              <input
+                id={id("school")}
+                name="school"
+                autoComplete="organization"
+                value={values.school}
+                onChange={(event) => set("school", event.target.value)}
+                className="field"
+              />
+            </div>
+
+            <div>
+              <label htmlFor={id("network")} className="field-label">
+                Rede
+              </label>
+              <select
+                id={id("network")}
+                name="network"
+                value={values.network}
+                onChange={(event) => set("network", event.target.value as Network | "")}
+                className="field"
+              >
+                <option value="">Prefiro não informar</option>
+                {NETWORKS.map((network) => (
+                  <option key={network.value} value={network.value}>
+                    {network.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <fieldset>
+              <legend className="field-label">Etapas em que você atua</legend>
+              <div className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2">
+                {STAGES.map((stage) => (
+                  <label
+                    key={stage.value}
+                    className="flex min-h-11 cursor-pointer items-center gap-3"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={values.stages.includes(stage.value)}
+                      onChange={(event) =>
+                        set(
+                          "stages",
+                          event.target.checked
+                            ? [...values.stages, stage.value]
+                            : values.stages.filter((item) => item !== stage.value),
+                        )
+                      }
+                      className="h-5 w-5"
+                    />
+                    {stage.label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            <div>
+              <label htmlFor={id("subjects")} className="field-label">
+                Componentes curriculares ou área
+              </label>
+              <input
+                id={id("subjects")}
+                name="subjects"
+                value={values.subjects}
+                onChange={(event) => set("subjects", event.target.value)}
+                aria-describedby={id("subjects-help")}
+                className="field"
+              />
+              <p id={id("subjects-help")} className="mt-1 text-sm text-ink-soft">
+                Por exemplo: Matemática e Ciências, ou sala de recursos.
+              </p>
+            </div>
+          </fieldset>
+
+          {storageError ? (
+            <p role="alert" className="notice notice-error">
+              Este navegador bloqueou o armazenamento, então o cadastro não foi
+              salvo. Saia do modo anônimo ou libere os dados do site e tente de novo.
+              Você também pode{" "}
+              <Link href="/planejar" className="font-bold text-mark-deep">
+                seguir sem cadastro
+              </Link>
+              .
+            </p>
+          ) : null}
+
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="submit" size="lg">
+              {editing ? "Salvar cadastro" : "Criar cadastro"}
+            </Button>
+            {editing ? (
+              <Link href="/planejar" className={buttonClass({ variant: "ghost", size: "lg" })}>
+                Voltar ao planejamento
+              </Link>
+            ) : (
+              <Link href="/planejar" className={buttonClass({ variant: "ghost", size: "lg" })}>
+                Seguir sem cadastro
+              </Link>
+            )}
+          </div>
+        </form>
+
+        {editing ? (
+          <div className="mt-12 border-t border-line pt-6">
+            {confirmingDelete ? (
+              <div role="group" aria-label="Confirmar exclusão do cadastro">
+                <p className="font-bold">
+                  Apagar o cadastro deste navegador? As salas, os alunos e as aulas
+                  continuam como estão.
+                </p>
+                <div className="mt-3 flex flex-wrap gap-3">
+                  <Button
+                    variant="danger"
+                    onClick={() => {
+                      clearTeacher();
+                      setValues(EMPTY);
+                      setConfirmingDelete(false);
+                      setDeleted(true);
+                    }}
+                  >
+                    Apagar cadastro
+                  </Button>
+                  <Button variant="secondary" onClick={() => setConfirmingDelete(false)}>
+                    Manter cadastro
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Button variant="ghost" onClick={() => setConfirmingDelete(true)}>
+                Apagar cadastro deste navegador
+              </Button>
+            )}
+          </div>
+        ) : null}
+      </div>
+
+      <aside aria-labelledby={id("dados")} className="self-start border-l-[3px] border-board pl-5 lg:mt-24">
+        <h2 id={id("dados")} className="text-lg">
+          O que fazemos com estes dados
+        </h2>
+        <ul className="mt-4 space-y-4 text-ink-soft">
+          <li>
+            Ficam salvos só neste navegador. Esta versão não cria conta nem pede
+            senha.
+          </li>
+          <li>Nada do seu cadastro é enviado a uma IA.</li>
+          <li>
+            Em outro computador ou navegador, o cadastro precisa ser feito de novo.
+          </li>
+          <li>Você pode apagar tudo nesta mesma página, quando quiser.</li>
+        </ul>
+      </aside>
+    </div>
+  );
+}

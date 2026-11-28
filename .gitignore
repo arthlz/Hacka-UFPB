@@ -1,0 +1,15 @@
+.venv/
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+.env
+.deploy.env
+.vercel/
+*.db*
+*.sqlite*
+__pycache__/
+.pytest_cache/
+.hypothesis/
+*.egg-info/
+fixtures/*.pdf
