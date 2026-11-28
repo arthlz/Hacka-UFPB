@@ -37,4 +37,48 @@ python3 scripts/room_assets.py                # regera frontend/public/sala; exi
 
 ## Frontend
 
-Telas: `/` (início), `/cadastro` (cadastro local, só `localStorage`), `/planejar` (área de trabalho por turma: sala, alunos, simular). Teste de função pura fica em `frontend/src/lib/__tests__/*.test.ts`; componente não tem teste, só typecheck e build. Mudou `tailwind.config.ts` ou instalou pacote, reinicie o `next dev`: o servidor em execução guarda a configuração antiga e responde 500 com "class does not exist".
+Telas: `/` (início), `/cadastro` (cadastro local, só `localStorage`), `/planejar` (área de trabalho por turma: sala, alunos, simular), `/orquestrar` (orquestração agêntica). Teste de função pura fica em `frontend/src/lib/__tests__/*.test.ts`; componente não tem teste, só typecheck e build. Mudou `tailwind.config.ts` ou instalou pacote, reinicie o `next dev`: o servidor em execução guarda a configuração antiga e responde 500 com "class does not exist".
+
+## Orquestração agêntica no produto (`backend/app/orquestracao/`)
+
+Caminho que o `/orquestrar` usa. Tudo roda em DeepSeek V4.1 Flash (visão, estruturação, planejador, agentes, Juiz, gerador de slides); não há rota para outro provedor.
+
+```sh
+.venv/bin/python -m pytest -q backend/tests/test_orquestracao_api.py
+DATABASE_PATH=/tmp/orq.sqlite .venv/bin/python -m uvicorn app.main:app --app-dir backend --port 8099
+curl -s localhost:8099/api/orquestracao/status   # confirma modelo e chave ativa
+```
+
+O professor fornece, nesta ordem: turma (série, total de alunos, duração, mediador, recursos, ruído), descrição e dinâmica da turma, cada aluno com especificidade (descrição livre + posição atual), imagens da sala, confirmação/correção das cadeiras e da grade detectadas, disciplina e assunto e, opcionalmente, o capítulo/texto base. Nada disso é inferido pelo modelo.
+
+- Rotas em `backend/app/api/orquestracao.py` (prefixo `/api/orquestracao`): `status`, `salas/analisar-imagens`, `conteudos-base/extrair`, `turmas` (POST/GET), `turmas/{id}`, `turmas/{id}/sala` (PUT confirma a sala), `turmas/{id}/aulas` (POST 202), `aulas` (GET), `aulas/{id}`, `aulas/{id}/eventos` (SSE), `aulas/{id}/plano.md`, `aulas/{id}/roteiro-slides.md`. O cliente tipado é `frontend/src/lib/orquestracaoApi.ts`; mudou rota ou campo, mude os dois.
+- A visão de sala (`etapas.analisar_sala`) devolve cadeiras, grade, estruturas e marcadores; a contagem só vale depois que o professor confirma em `PUT turmas/{id}/sala`. Sem imagem, a sala vem de `origem_layout="manual"`.
+- Geometria, atrito, posições candidatas e validação de movimento são código (`classroom.py`, `validacao.py`), nunca saída de modelo. O Juiz propõe; movimento inválido é descartado e o otimizador só entra se reduzir o atrito.
+- Texto do professor passa pelo `privacy_gate` antes do provedor; alunos viram `ALUNO_NN` e `llm.py` recusa enviar se um nome protegido escapar. Diagnóstico e nome real não saem em SSE, export nem resposta.
+- Falha de um agente-aluno não derruba a aula: ele entra em `nao_avaliados`, fica fora das réplicas e das micro-adaptações, e o Juiz é informado.
+- Export Markdown usa rótulo legível (`exportador.ROTULOS_RECURSO`), não o enum: `livro_didatico` vira "Livro didático por aluno".
+- BNCC sem consulta: `GET /bncc/sugestoes?disciplina=&serie=&assunto=` ranqueia o catálogo local (`orquestracao/bncc.py`, determinístico, sem modelo) e devolve `para_o_professor` em português, o objeto de conhecimento e o motivo. O professor confirma até 3; `NovaAulaInput.habilidades_escolhidas` faz `resolver_bncc_aula` pular a chamada ao modelo e o plano fechar exatamente nesses códigos. Código fora do catálogo é 422. A tela e o Markdown mostram `habilidades_detalhe`, nunca só o código.
+- Rótulo de interface fala em conversa, não em mecanismo: a profundidade do diálogo aparece como "Quanto os agentes conversam entre si" (completa/curta). Termos como "rodadas", "pareceres paralelos" e "réplica no mural" ficam no backend.
+
+
+## Motor agêntico (`pei-sandbox/`)
+
+Fase 1 do Plano de Implementação: Orquestrador-Juiz, agentes-aluno e Agente Turma, rodando pelo terminal e sem tocar no backend. O professor informa disciplina, assunto, imagens da sala, os alunos com especificidade (descrição livre) e a turma; Estruturador, Visão e Planejador preparam o resto. Os agentes conversam em duas rodadas (pareceres em paralelo, depois réplica pelo mural do Orquestrador) e o Juiz decide plano, vetos, micro-adaptações e assentos.
+
+```sh
+cd pei-sandbox
+uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -e '.[test]'
+cp .env.example .env                          # preencher LLM_API_KEY (OpenRouter)
+.venv/bin/python -m pytest -q tests           # ~2 s, sem rede (transporte falso em test_orquestracao.py)
+.venv/bin/ruff check motor scripts tests
+.venv/bin/python scripts/smoke_test.py        # rodada real com as 3 personas (~90 s, ~US$ 0,02)
+.venv/bin/python scripts/smoke_test.py --falhar r1:ALUNO_02   # um agente cai; o lote segue
+```
+
+- Modelos no `.env`: `FAST_MODEL`/`VISION_MODEL`/`JUDGE_MODEL` = `deepseek/deepseek-v4.1-flash-1017` (DeepSeek em todos os contextos; o Juiz usa raciocínio `medium`). `LLM_BUDGET_USD` limita o gasto por execução.
+- Estruturador, Visão e Planejador ficam em cache em `out/cache/` (o mesmo rascunho entre execuções); `--sem-cache` refaz. Execuções completas vão para `out/runs/<id>.json` (fora do git).
+- Nome real só existe em `data/casos/*/entrada.json`. O pipeline troca por `ALUNO_NN` antes de qualquer chamada e `LLM.gerar` recusa enviar texto que ainda contenha um nome protegido.
+- Toda saída de modelo passa por Pydantic e por validações de domínio; o erro volta ao modelo em até 2 retentativas (3 no Juiz). Regras rígidas (recurso ausente, atendimento individual longo sem mediador, tempo, micro-adaptação por aluno avaliado, cobertura das lacunas, conflitos da réplica) ficam em `motor/validacao.py` e `motor/judge.py`.
+- Assento é decidido sobre a grade por código (`motor/classroom.py`, fórmula do protótipo da sala viva). O Juiz propõe; movimento inválido é descartado um a um; o otimizador só entra se a proposta não reduzir o atrito.
+- `data/casos/<caso>/verificacao.json` guarda os critérios por persona (de `Personas.md`). Só o harness lê esse arquivo; os agentes nunca o recebem.
+- `data/bncc/matematica.json` é o catálogo de códigos aceitos pelo Estruturador (Álgebra, 6º ao 9º ano). Assunto fora dele sai sem código, em vez de código inventado.

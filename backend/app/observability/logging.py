@@ -31,6 +31,15 @@ SENSITIVE_KEYS = {
     "exam_file",
     "content",
     "text",
+    "conteudo_base",
+    "descricao_turma",
+    "dinamica_sala",
+    "observacao_professor",
+    "rascunho",
+    "juiz",
+    "documento_slides",
+    "replicas",
+    "pareceres",
 }
 
 MAX_STRING = 512

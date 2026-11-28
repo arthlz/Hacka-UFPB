@@ -18,3 +18,6 @@ fixtures/*.pdf
 # de frontend/public/sala, geradas por scripts/room_assets.py.
 imagens/chao.png
 imagens/piso.png
+
+# Execuções e cache do motor agêntico
+pei-sandbox/out/

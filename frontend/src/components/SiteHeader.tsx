@@ -47,6 +47,15 @@ export function SiteHeader({ variant = "site" }: { variant?: "site" | "app" | "f
             </>
           ) : null}
           <ReadingToggle />
+          <Link
+            href="/orquestrar"
+            className={buttonClass({
+              size: "sm",
+              variant: "primary",
+            })}
+          >
+            Orquestrar turma e aula
+          </Link>
           {!ready ? null : teacher ? (
             <>
               {variant !== "form" ? (
