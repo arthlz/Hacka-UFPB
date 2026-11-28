@@ -1,0 +1,4 @@
+# O conjunto de regras que o projeto sempre usou, fixado aqui: versões novas do ruff
+# ampliam o padrão e fariam `ruff check backend scripts` falhar sem mudança no código.
+[lint]
+select = ["E4", "E7", "E9", "F"]

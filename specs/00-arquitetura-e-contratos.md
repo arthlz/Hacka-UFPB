@@ -148,7 +148,7 @@ simulador-pei/
 
 | Tema | Regra |
 | :--- | :--- |
-| **IDs** | Prefixados e opacos: `cls_`, `stu_`, `les_`, `sim_`, `aud_`, `evt_`. Nunca usar nome de aluno como ID. |
+| **IDs** | Prefixados e opacos: `cls_`, `stu_`, `les_`, `sim_`, `aud_`, `evt_`; na ampliação, `act_` (atividade), `sht_` (folha), `plr_` (registro pós-aula) e `pei_` (sugestão de PEI). Nunca usar nome de aluno como ID. |
 | **Timestamps** | UTC ISO-8601 com `Z` (`2026-11-28T14:03:00Z`). |
 | **Versão de contrato** | Campo `schema_version: "1.0"` em todo payload de topo. Mudança incompatível → `2.0`. |
 | **Enums** | `UPPER_SNAKE_CASE` para valores de domínio; `lower_snake_case` para recursos. |
@@ -170,7 +170,7 @@ class ApiError(BaseModel):
     retryable: bool = False
 ```
 
-Códigos canônicos: `VALIDATION_ERROR`, `NOT_FOUND`, `CONFLICT`, `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE`, `PRIVACY_GATE_FAILED`, `LLM_UNAVAILABLE`, `LLM_TIMEOUT`, `SCHEMA_VALIDATION_FAILED`, `CONSTRAINT_REPAIR_FAILED`, `SIMULATION_NOT_FOUND`, `RATE_LIMITED`, `INTERNAL_ERROR`.
+Códigos canônicos: `VALIDATION_ERROR`, `NOT_FOUND`, `CONFLICT`, `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE`, `PRIVACY_GATE_FAILED`, `LLM_UNAVAILABLE`, `LLM_TIMEOUT`, `SCHEMA_VALIDATION_FAILED`, `CONSTRAINT_REPAIR_FAILED`, `SIMULATION_NOT_FOUND`, `RATE_LIMITED`, `INTERNAL_ERROR`. A Spec 03 acrescenta `PRIVACY_REVIEW_REQUIRED`, `LESSON_TOO_MANY_PAGES`, `ROOM_PHOTO_HAS_PEOPLE` e `TRANSCRIBER_UNAVAILABLE`.
 
 ### 3.2 Envelope de evento SSE
 
@@ -477,6 +477,18 @@ class JudgeSynthesisOutput(BaseModel):
     )
     telemetry: SimulationTelemetry
 ```
+
+### 4.6 Contratos da ampliação
+
+Os modelos abaixo seguem as mesmas convenções e também são espelhados em `types/domain.ts`. O uso de cada um está na [Spec 10](10-planejamento-inclusivo-e-materiais.md) e as rotas na [Spec 03](03-backend-api-e-persistencia.md).
+
+| Arquivo | Modelos | Para quê |
+| :--- | :--- | :--- |
+| `schemas/planning.py` | `PedagogicalIntent`, `EncounterSetup`, `EncounterSnapshot`, `RoomMap`, `ClassroomLayout`, `MaterialUse`, `Activity`, `SheetVersion`, `StudentSheetCopy` | Intenção da aula, ajustes do encontro, mapa da sala, papel de cada material, atividades e folhas. |
+| `schemas/post_lesson.py` | `PostLessonRecord`, `AdaptationOutcome`, `StudentParticipation`, `PeiSuggestion`, `Transcript` | Registro pós-aula e sugestões para o PEI. |
+| `schemas/room.py` | `PhotoSignals`, `RoomFeatures`, `RoomReading` | Leitura das fotos da sala vazia. |
+
+`SheetVersion.content` e `RoomMap.canvas` são objetos livres: o servidor guarda, versiona e protege, sem interpretar o formato.
 
 ---
 

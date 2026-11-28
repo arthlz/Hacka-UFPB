@@ -46,6 +46,7 @@ Consequências práticas:
 | PII em imagem escaneada | Nome manuscrito no topo da prova | Vazamento multimodal | Tarja de cabeçalho + OCR + aviso de risco residual |
 | PII em metadados | `author`, `title`, `creator` do PDF | Vazamento silencioso | Nunca propagar `doc.metadata`; strip de EXIF |
 | PII em nome de arquivo | `prova_joao_silva.pdf` | Vazamento em logs/prompts | Renomear para `les_<hash>.pdf` antes de qualquer log |
+| PII na fala do professor | Relato pós-aula gravado cita o aluno pelo nome | Vazamento em disco ou ao LLM | Transcrição no próprio servidor, áudio só em memória, scrub antes de devolver ou gravar, conferência do professor |
 | Reidentificação por quasi-identificadores | Combinação de escola + turma + data + diagnóstico | Reidentificação | Generalizar instituição; não enviar combinação exata; k-anonimato mínimo no relato |
 | Retenção indevida | Uploads antigos no disco | Exposição | TTL e purge; armazenamento mínimo |
 | Prompt injection em documento | Texto no PDF tenta alterar instruções | Saída manipulada | Spec 07 |
@@ -143,10 +144,21 @@ Regras:
 - Escopo: `(classroom_id, session_id)`. O mesmo aluno em observação e prova recebe o **mesmo** token.
 - Variações do primeiro nome são mapeadas ao mesmo token dentro do contexto do aluno (`Gabriel` → `[ALUNO_A]`).
 - Tokens são atribuídos em ordem estável (`[ALUNO_A]`, `[ALUNO_B]`, ...), sem relação com ordem alfabética de nomes reais.
+- O scrub não altera os tokens que ele mesmo emite. Texto já pseudonimizado pode ser conferido, corrigido pelo professor e reenviado sem mudar de novo.
 - O mapa vive **somente em memória** e é descartado ao fim da sessão. `hash_map()` permite auditoria sem reidentificação.
 - Colisão de nomes iguais: desambiguar por contexto (matrícula/turma) e registrar em `extraction_notes`.
 
-### 5.4 `image_redactor.py`
+### 5.4 `audio.py` — relato falado do professor
+
+O registro pós-aula aceita a fala do professor. O áudio descreve a aula e pode citar estudantes pelo nome, então segue a regra de ouro da seção 4.
+
+- Formatos aceitos por assinatura do arquivo: WebM, Ogg, MP3, M4A e WAV. Limites: 15 MB e 5 minutos. A decodificação acontece na memória e para ao passar do limite de duração.
+- A transcrição usa Whisper local (`faster-whisper`, extra `audio`). Nada é enviado a serviço externo. Sem o extra instalado, a API responde `503 TRANSCRIBER_UNAVAILABLE` e o relato segue por texto.
+- O áudio e a transcrição crua vivem só na requisição. A resposta e o banco recebem apenas o texto que passou pelo scrub.
+- O relato é tratado como material do aluno: toda sequência com cara de nome é mascarada. Como o sistema não guarda nomes civis, a pessoa citada vira `[PESSOA_n]` e não é ligada a nenhum perfil. O professor faz o vínculo pelo pseudônimo ("aluno C") ou pela lista de participação.
+- Registro com texto livre só é gravado depois da conferência do professor (`reviewed=true`).
+
+### 5.5 `image_redactor.py`
 
 1. **Tarja de cabeçalho:** primeiros **18%** verticais da página 1. Usar coordenadas de `page.get_text("words")` para tarjar linhas com `Nome:`, `Aluno:`, `Matrícula:`, `CPF:`, `DN:`, `Escola:`. Se não houver camada de texto, OCR leve (`pytesseract`) apenas nessa faixa.
 2. **Tarja de rodapé** quando contiver assinatura, matrícula ou nome do professor.
@@ -198,6 +210,12 @@ Isso transforma conformidade em **prova visual de pitch**, não em letra miúda.
 | Auditoria de privacidade | SQLite | 90 dias | purge; contém apenas hashes e contagens |
 | Logs | stdout/arquivo | 7 dias | rotação; sem PII |
 | Alias registry | memória | fim da sessão | descarte |
+
+| Áudio e transcrição crua do relato | memória | fim da requisição | automática |
+| Folhas, atividades e registro pós-aula | SQLite | sem expiração automática | `DELETE` da folha, da atividade, do registro ou da simulação |
+| Link de prática do aluno | SQLite | 1 a 168 horas, definido na emissão | expira sozinho; `DELETE /api/practice-links/{id}` |
+
+**Estado atual:** a expiração por `DATA_TTL_DAYS` e o purge diário ainda não existem. Só os links de prática expiram sozinhos; os demais registros ficam até serem removidos pelas rotas de exclusão.
 
 **Direito de eliminação:** o endpoint de delete remove o registro e seus artefatos; a auditoria mantém apenas `audit_id` + hash, sem conteúdo. **Exportação:** `GET /api/students/{id}/export` devolve JSON sanitizado (não reconstrói PII).
 
@@ -256,7 +274,7 @@ A meta original de `< 50 ms` para o pipeline inteiro não é realista com Presid
 ## 12. Fora de escopo (MVP)
 
 - Reconhecimento de manuscrito completo (HTR) — apenas tarja preventiva.
-- Anonimização de áudio/vídeo.
+- Anonimização de voz e de vídeo. O relato falado do professor é transcrito no servidor e tratado como texto (seção 5.4); o áudio não é guardado.
 - Reidentificação criptográfica com chave gerenciada (KMS).
 - DPIA automatizado e gestão de consentimento dos responsáveis (necessários no piloto).
 - Integração com DPO/ANPD.
