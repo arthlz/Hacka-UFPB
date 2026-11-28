@@ -332,6 +332,9 @@ def test_time_budget_holds_when_pages_outnumber_minutes(presets):
     room = room_like(presets["rooms"]["cls_restrita"], duration_minutes=15)
     _, plan = simulate(room, pages, presets["students"])
     assert plan.plan_total_minutes == 15 and len(plan.page_by_page_plan) == 25
+    texts = [p.adapted_plan_for_page for p in plan.page_by_page_plan]
+    assert sum(t.startswith("Não cabe nesta aula") for t in texts) >= 10
+    assert not any(t.startswith("Reserve 0 min") for t in texts)
     assert not validate_output(
         plan, room, set(range(1, 26)), {s["pseudonym"] for s in presets["students"]}
     )

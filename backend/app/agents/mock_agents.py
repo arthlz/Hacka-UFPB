@@ -787,7 +787,12 @@ def judge(payload):
                 original_excerpt=quote,
                 risk_level=risk,
                 blocked_students=blocked,
-                adapted_plan_for_page=f"Reserve {minutes[n]} min. {plan[0].upper()}{plan[1:]}.",
+                adapted_plan_for_page=(
+                    f"Reserve {minutes[n]} min. "
+                    if minutes[n]
+                    else "Não cabe nesta aula: leve esta página para a próxima. "
+                )
+                + f"{plan[0].upper()}{plan[1:]}.",
                 micro_adaptations=actions,
                 assumptions=assumptions,
             )
