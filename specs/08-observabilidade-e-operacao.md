@@ -139,7 +139,7 @@ O bloco acima é o desenho original. As variáveis que o código lê hoje (`back
 | Variável | Padrão | Uso |
 | :--- | :--- | :--- |
 | `DATABASE_PATH` | `data/simulador.sqlite` | arquivo do SQLite |
-| `LLM_PROVIDER` | `mock` | único valor aceito por enquanto |
+| `LLM_PROVIDER` | `mock` | provedor da simulação de `/planejar`; único valor aceito |
 | `FRONTEND_ORIGIN` | `http://localhost:3000` | origem liberada no CORS |
 | `LLM_USD_TO_BRL` | `5.60` | conversão exibida na telemetria |
 | `RATE_LIMIT_PER_MIN`, `UPLOAD_RATE_LIMIT_PER_MIN` | `60`, `10` | limites por IP |
@@ -148,8 +148,17 @@ O bloco acima é o desenho original. As variáveis que o código lê hoje (`back
 | `TRANSCRIBER_MODEL` | `small` | modelo do Whisper local do relato pós-aula (extra `audio`) |
 | `PRACTICE_TEACHER_KEY` | ausente | chave docente dos links de prática, com 32 caracteres ou mais |
 | `STUDENT_PORTAL_ORIGIN` | `http://127.0.0.1:8010` | origem do portal do aluno; HTTPS fora do loopback |
+| `LLM_API_KEY` | vazia | chave do OpenRouter para a orquestração de `/orquestrar`; vazia, nenhuma chamada sai |
+| `LLM_BASE_URL` | `https://openrouter.ai/api/v1` | API compatível com OpenAI |
+| `FAST_MODEL`, `VISION_MODEL`, `JUDGE_MODEL` | `deepseek/deepseek-v4.1-flash-1017` | modelo de cada papel da orquestração |
+| `JUDGE_REASONING`, `JUDGE_REASONING_EFFORT` | `true`, `medium` | raciocínio estendido do Juiz |
+| `FALLBACK_MODEL`, `FALLBACK_BASE_URL`, `FALLBACK_API_KEY` | `deepseek/deepseek-v4.1-flash`, vazias | troca automática se o modelo principal falhar; vazias, usam a base e a chave principais |
+| `LLM_TIMEOUT_S`, `JUDGE_TIMEOUT_S` | `60`, `180` | tempo limite por chamada |
+| `LLM_MAX_RETRIES`, `LLM_BACKOFF_S` | `2`, `1.5` | novas tentativas quando a saída do modelo é inválida; espera, em segundos, antes de repetir uma chamada que falhou |
+| `LLM_BUDGET_USD` | `0.50` | teto de gasto por execução orquestrada |
+| `TETO_MINUTOS_PROFESSOR` | `20` | minutos de professor que as microadaptações de uma aula podem somar |
 
-`DATA_TTL_DAYS`, `SIMULATION_TIMEOUT_S`, as variáveis de NER e os modelos de LLM ainda não existem no código.
+`DATA_TTL_DAYS`, `SIMULATION_TIMEOUT_S`, as variáveis de NER e os modelos de LLM do desenho original (`LLM_FAST_TEXT_MODEL` e semelhantes) não existem no código.
 
 ---
 

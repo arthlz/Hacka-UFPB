@@ -203,6 +203,7 @@ O seed traz as turmas `cls_restrita` e `cls_completa`, três alunos globais e a 
 - Canários de `fixtures/pii_canaries.json` são varridos em testes, logs, banco, payload e exportações.
 - Revisão humana bloqueia o envio quando há risco residual; material importado exige confirmação explícita.
 - No relato pós-aula, áudio e transcrição crua ficam só na memória da requisição; quem é citado pelo nome vira `[PESSOA_n]`.
+- A foto da sala não sai do navegador em `/planejar`. Em `/orquestrar` a imagem segue para o modelo de visão sem ser gravada: a tela procura rostos quando o navegador permite, pede a confirmação de que a sala está vazia e a API não aceita o envio sem ela.
 
 ---
 

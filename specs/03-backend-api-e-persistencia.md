@@ -51,6 +51,7 @@ A ampliação acrescenta as tabelas abaixo. Os modelos de leitura e escrita est�
 | `post_lesson_records` | `id`, `simulation_id`, `body`, `deleted_at` | Registro pós-aula do professor. Uma execução tem um registro ativo por vez; um índice único parcial garante isso. |
 | `pei_suggestions` | `id`, `record_id`, `student_id`, `status`, `body` | Sugestões para o PEI nascidas do registro. O gatilho `decided_suggestion_frozen` impede mudar uma sugestão já aprovada ou rejeitada. |
 | `practice_links`, `practice_attempts` | ver [practice.py](../backend/app/db/practice.py) | Atribuições do portal do aluno e escolhas fechadas. O banco guarda o hash do token. Excluir o aluno apaga os links e as tentativas dele. |
+| `turmas_orquestradas`, `aulas_orquestradas`, `aula_eventos` | `id`, `body`; a aula tem `turma_id` e `status`; o evento tem `seq` e `aula_id` | Turma, aula e eventos da orquestração agêntica (§3.10). O índice `aula_evento_cursor(aula_id, seq)` retoma o SSE. Não se ligam às tabelas da simulação. |
 
 ### 2.2 Regras
 
@@ -102,7 +103,7 @@ Uma nova inicialização insere apenas os IDs ausentes. Os registros já existen
 }
 ```
 
-`503` se `database` ou `spacy_model` falharem. `llm_provider=mock` é `ok` (demo offline).
+`503` se `database` ou `spacy_model` falharem. `llm_provider=mock` é `ok` (demo offline). `llm_key_present` diz se `LLM_API_KEY` está configurada; só a orquestração (§3.10) usa a chave.
 
 ### 3.2 Salas
 
@@ -319,6 +320,30 @@ Regras:
 
 `POST /api/practice-links` e `GET`/`DELETE /api/practice-links/{id}` exigem a chave docente (`PRACTICE_TEACHER_KEY`). As rotas do aluno ficam em um processo separado (`app.student_portal`), que não monta as rotas docentes. [Uso, privacidade e limites](../docs/portal-aluno.md)
 
+### 3.10 Orquestração agêntica
+
+Rotas de `/orquestrar`, com prefixo `/api/orquestracao` ([api/orquestracao.py](../backend/app/api/orquestracao.py)). Usam um modelo real pelo OpenRouter e contratos próprios ([orquestracao/schemas.py](../backend/app/orquestracao/schemas.py)), fora dos contratos congelados da Spec 00. O cliente tipado é `frontend/src/lib/orquestracaoApi.ts`.
+
+| Método | Rota | Descrição |
+| :--- | :--- | :--- |
+| `GET` | `/status` | Modelos configurados, `deepseek_ativo` (há chave) e disciplinas com catálogo da BNCC. |
+| `GET` | `/bncc/sugestoes` | `?disciplina=&serie=&assunto=`. Ranqueia o catálogo local, sem modelo, e explica cada habilidade em português. |
+| `POST` | `/salas/analisar-imagens` | `multipart/form-data` com 1 a 4 `imagens` (PNG, JPG ou WebP, até 10 MB cada e 15 MB no total), `observacao_professor` e `sala_sem_pessoas=true`. Devolve cadeiras, grade, estruturas e marcadores como proposta. Não grava a imagem. |
+| `POST` | `/conteudos-base/extrair` | Capítulo em PDF, TXT ou Markdown. Devolve o texto pseudonimizado por página. |
+| `POST` `GET` | `/turmas` | Cria (`201`) e lista turmas. A criação pseudonimiza os textos e estrutura os perfis; se o modelo falhar, usa o relato do professor e avisa. |
+| `GET` | `/turmas/{id}` | Lê a turma. |
+| `PUT` | `/turmas/{id}/sala` | O professor confirma ou corrige cadeiras, grade e estruturas. |
+| `POST` | `/turmas/{id}/aulas` | Inicia a aula em segundo plano (`202`). Habilidade fora do catálogo: `422`. |
+| `GET` | `/aulas`, `/aulas/{id}` | Lista e lê aulas. |
+| `GET` | `/aulas/{id}/eventos` | SSE com replay e `Last-Event-ID`. |
+| `GET` | `/aulas/{id}/plano.md`, `/aulas/{id}/roteiro-slides.md` | Exportações em Markdown, com rótulos legíveis no lugar dos enums. |
+
+- A aula passa por `CRIADA`, `PLANEJANDO_RASCUNHO`, `RODADA_1_PARECERES`, `RODADA_2_MURAL`, `ORQUESTRADOR_JUIZ` e `GERANDO_SLIDES_BASE` até `CONCLUIDA` ou `FALHOU`. Ao iniciar, a API marca como `FALHOU` a aula que ficou no meio do caminho.
+- Sem `sala_sem_pessoas=true`, a análise de imagens responde `409 PRIVACY_REVIEW_REQUIRED` antes de ler os arquivos. Sem `LLM_API_KEY` ou com o provedor fora do ar, responde `503 LLM_UNAVAILABLE`.
+- Todo texto do professor passa pelo `scrub` antes do provedor; os alunos seguem como `ALUNO_NN`, e nome real ou diagnóstico não aparecem em SSE, exportação nem resposta.
+- A falha de um agente-aluno não derruba a aula: ele entra em `nao_avaliados` e fica fora das réplicas e das microadaptações.
+- Não há rota de remoção para turmas e aulas orquestradas.
+
 ---
 
 ## 4. Execução em background
@@ -335,6 +360,7 @@ Regras:
 | :--- | :--- |
 | Tamanho | `Content-Length` + leitura limitada (15 MB); rejeitar cedo. |
 | Tipo | Magic bytes (`%PDF`, `\x89PNG`, `\xFF\xD8`), não só extensão. |
+| Imagem da sala | Só em `/api/orquestracao/salas/analisar-imagens`: PNG, JPG ou WebP por magic bytes, em memória, com a confirmação de sala vazia. |
 | Páginas | ≤ 25 no MVP. |
 | PDF ativo | Rejeitar JavaScript, `Launch`, formulários acionáveis, anexos embutidos. |
 | Zip bomb | Não descompactar; PDFs são lidos por biblioteca com limites. |
@@ -391,6 +417,7 @@ A ampliação tem seus próprios testes:
 | `test_synthetic_plans.py` | Pares sintéticos completos, sem dado pessoal, e cada caso inicia uma execução. |
 | `test_student_portal.py`, `test_workspace.py` | Portal de prática; ficha do aluno e leitura de fotos da sala. |
 | `test_shared_rules.py` | Conta de carteiras igual à do frontend. |
+| `test_orquestracao_api.py` | Orquestração com cliente de modelo falso: turma, sala confirmada, aula até `CONCLUIDA`, SSE, exportações, BNCC e conferência de sala vazia; nenhum canário no que seria enviado ao provedor. |
 
 ---
 

@@ -30,6 +30,8 @@
   ├─ 2. Alunos: ficha de quem é acompanhado de perto, com conferência de privacidade
   └─ 3. Simular aula: material, teste ao vivo no mapa e saída em quatro blocos
         (Plano de aula | Parecer da turma | Materiais | Pós-aula) + Bastidores
+/orquestrar  Orquestração agêntica com modelo real: turma e sala, aula, acompanhamento ao vivo
+/ajuda       Guia de uso do professor
 ```
 
 A URL guarda a turma, a aula e a etapa (`/planejar?classroom=cls_restrita&lesson=les_demo_mat&aba=simular`); a última turma aberta fica no `localStorage`. "Testar a aula de exemplo", no início, usa esse link. Ao abrir uma turma sem teste em andamento, a tela traz de volta o último teste concluído dela.
@@ -82,6 +84,17 @@ O cadastro é local: fica no `localStorage` do navegador (`lib/teacher.ts`), sem
 
 **Ainda sem tela.** A emissão do link de prática e a consulta do PEI aprovado por estudante seguem só pela API. A intenção da aula e os ajustes do encontro também não têm campo: a tela envia sala, aula e alunos. O PEI de cada aluno (`LivePeiDrawer.tsx`) saiu da área de trabalho junto com a jornada anterior; ele continua no arquivo de `Baixar roteiro`. [Rotas](03-backend-api-e-persistencia.md) · [Decisões de produto](10-planejamento-inclusivo-e-materiais.md)
 
+### Orquestração (`app/orquestrar/page.tsx`)
+
+Segunda jornada do produto, com modelo real (exige `LLM_API_KEY` no backend). Chega-se a ela pelo cabeçalho do site, pela página inicial e pela barra superior de `/planejar`. Usa as rotas de `/api/orquestracao` (Spec 03, §3.10) por `lib/orquestracaoApi.ts` e não compartilha turmas nem alunos com `/planejar`.
+
+- **O que o professor fornece** (`orquestracao/ChecklistEntradas.tsx`): a lista do que a tela pede, na ordem.
+- **Turma e sala** (`orquestracao/ConfiguradorTurmaSala.tsx`): série, total de alunos, duração, mediador, recursos e ruído; descrição e dinâmica da turma; cada aluno com especificidade (descrição livre e posição atual); imagens da sala. Antes de enviar as imagens, a tela procura rostos quando o navegador permite, bloqueia o envio se achar algum e pede a confirmação de que a sala está vazia. O que o modelo leu é proposta: o professor confirma ou corrige cadeiras, grade e estruturas (`orquestracao/MapaSalaViva.tsx`). O nome do aluno fica só no navegador (`lib/cofreNomes.ts`).
+- **Aula** (`orquestracao/FormularioNovaAula.tsx`): disciplina, assunto, capítulo ou texto base opcional, as habilidades da BNCC sugeridas em linguagem de professor (até 3) e quanto os agentes conversam entre si.
+- **Ao vivo** (`orquestracao/PainelOrquestracaoAoVivo.tsx`): etapas por SSE, mural da conversa entre os agentes, mapa da sala com os assentos propostos, plano e documento de slides, com as exportações em Markdown.
+
+Os rótulos falam em conversa, não em mecanismo: "rodadas", "pareceres" e "réplica" ficam no backend.
+
 ---
 
 ## 4. Componentes da jornada
@@ -109,6 +122,13 @@ app/planejar/page.tsx             Área de trabalho por turma
         ├── workspace/MaterialsPanel
         ├── workspace/PostLessonPanel
         └── simulation/Bastidores
+
+app/orquestrar/page.tsx           Orquestração agêntica
+├── SiteHeader
+├── orquestracao/ChecklistEntradas
+├── orquestracao/ConfiguradorTurmaSala ── orquestracao/MapaSalaViva
+├── orquestracao/FormularioNovaAula
+└── orquestracao/PainelOrquestracaoAoVivo ── orquestracao/MapaSalaViva
 ```
 
 Lógica: `lib/workspace.ts` (estado e URL), `lib/useTurma.ts` (turma aberta: sala, mapa e alunos), `lib/useLessonRun.ts` (material e disparo do teste), `lib/useSimulationStream.ts` (SSE), `lib/room.ts` (mapa da sala), `lib/sceneState.ts` (o que a cena mostra em cada momento), `lib/photo.ts` (medidas da foto), `lib/plan.ts` (cronograma e ideias descartadas), `lib/labels.ts` (vocabulário), `lib/studentNames.ts` e `lib/teacher.ts` (o que fica só no navegador).
