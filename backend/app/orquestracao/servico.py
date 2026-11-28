@@ -64,6 +64,12 @@ class OrquestracaoJobs:
             t.cancel()
         await asyncio.gather(*tarefas, return_exceptions=True)
 
+    async def cancelar(self, aula_id: str) -> None:
+        tarefa = self.running.pop(aula_id, None)
+        if tarefa and not tarefa.done():
+            tarefa.cancel()
+            await asyncio.gather(tarefa, return_exceptions=True)
+
     async def recuperar(self) -> None:
         async with self.db.connection() as conn:
             rows = await conn.execute_fetchall(

@@ -418,6 +418,30 @@ async def obter_turma(request: Request, turma_id: str):
     return {"schema_version": "1.0", "turma": raw}
 
 
+@router.delete("/turmas/{turma_id}")
+async def remover_turma(request: Request, turma_id: str):
+    async with request.app.state.db.connection() as conn:
+        await require(conn, "turmas_orquestradas", turma_id)
+        aulas = await conn.execute_fetchall(
+            "SELECT id FROM aulas_orquestradas WHERE turma_id=?", (turma_id,)
+        )
+    for (aula_id,) in aulas:
+        await request.app.state.orquestracao_jobs.cancelar(aula_id)
+    async with request.app.state.db.connection() as conn:
+        await conn.execute(
+            "DELETE FROM aula_eventos WHERE aula_id IN"
+            " (SELECT id FROM aulas_orquestradas WHERE turma_id=?)",
+            (turma_id,),
+        )
+        await conn.execute(
+            "DELETE FROM aulas_orquestradas WHERE turma_id=?", (turma_id,)
+        )
+        await conn.execute(
+            "DELETE FROM turmas_orquestradas WHERE id=?", (turma_id,)
+        )
+    return {"schema_version": "1.0", "deleted": True}
+
+
 @router.put("/turmas/{turma_id}/sala")
 async def atualizar_sala_turma(
     request: Request, turma_id: str, form: AtualizarSalaInput
@@ -619,6 +643,17 @@ async def obter_aula(request: Request, aula_id: str):
     async with request.app.state.db.connection() as conn:
         raw = await require(conn, "aulas_orquestradas", aula_id)
     return raw
+
+
+@router.delete("/aulas/{aula_id}")
+async def remover_aula(request: Request, aula_id: str):
+    async with request.app.state.db.connection() as conn:
+        await require(conn, "aulas_orquestradas", aula_id)
+    await request.app.state.orquestracao_jobs.cancelar(aula_id)
+    async with request.app.state.db.connection() as conn:
+        await conn.execute("DELETE FROM aula_eventos WHERE aula_id=?", (aula_id,))
+        await conn.execute("DELETE FROM aulas_orquestradas WHERE id=?", (aula_id,))
+    return {"schema_version": "1.0", "deleted": True}
 
 
 @router.get("/aulas/{aula_id}/eventos")

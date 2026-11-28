@@ -870,3 +870,40 @@ def test_habilidades_confirmadas_pelo_professor_dispensam_busca_na_bncc(tmp_path
         assert aula["habilidades_bncc"] == ["EF07MA18"]
         # Sem a confirmação do professor, o modelo seria chamado para escolher a habilidade
         assert all(p != "bncc_aula" for p, _, _ in FakeDeepSeek.enviadas)
+
+
+def test_remocao_de_turma_e_aula_orquestradas(tmp_path):
+    app = _criar_cliente(tmp_path)
+    with TestClient(app) as client:
+        turma_id = _criar_turma_minima(client)
+
+        aulas = []
+        for _ in range(2):
+            iniciada = client.post(
+                f"/api/orquestracao/turmas/{turma_id}/aulas",
+                json={
+                    "disciplina": "Matemática",
+                    "assunto": "Equações do primeiro grau",
+                    "rodadas": 1,
+                },
+            )
+            assert iniciada.status_code == 202, iniciada.text
+            aulas.append(iniciada.json()["aula_id"])
+
+        # Remove uma aula isolada; a turma continua
+        removida_aula = client.delete(f"/api/orquestracao/aulas/{aulas[0]}")
+        assert removida_aula.status_code == 200
+        assert removida_aula.json()["deleted"] is True
+        assert client.get(f"/api/orquestracao/aulas/{aulas[0]}").status_code == 404
+        assert client.get(f"/api/orquestracao/turmas/{turma_id}").status_code == 200
+
+        # Remove a turma; a aula restante some junto
+        removida_turma = client.delete(f"/api/orquestracao/turmas/{turma_id}")
+        assert removida_turma.status_code == 200
+        assert removida_turma.json()["deleted"] is True
+        assert client.get(f"/api/orquestracao/turmas/{turma_id}").status_code == 404
+        assert client.get(f"/api/orquestracao/aulas/{aulas[1]}").status_code == 404
+
+        # Remoção repetida não existe mais
+        assert client.delete(f"/api/orquestracao/turmas/{turma_id}").status_code == 404
+        assert client.delete(f"/api/orquestracao/aulas/{aulas[1]}").status_code == 404
