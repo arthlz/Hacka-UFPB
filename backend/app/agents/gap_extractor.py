@@ -10,8 +10,9 @@ GRADE_LABEL = re.compile(r"\bcorreção(?:\s+da\s+resposta)?\s*:", re.I)
 ANSWER_LABEL = re.compile(r"\bresposta\s*:\s*", re.I)
 ANSWER_KEY_FIELD = re.compile(r"\b(?:gabarito|resposta esperada)\s*:", re.I)
 SCORE_FIELD = re.compile(r"\b(?:nota|pontuação)\s*:", re.I)
-ANSWER_KEY_SECTION = re.compile(
-    r"(?:\bgabarito[ \t]*:|^[ \t]*gabarito\b)\s*(?=Q[1-4]\b|\Z)", re.I | re.M
+QUESTION_LABEL = re.compile(r"\b(Q[1-4])\b\s*[:.)-]?\s*", re.I)
+TRAILING_KEY_LABEL = re.compile(
+    r"(?:\bgabarito[ \t]*:|^[ \t]*gabarito\b)\s*\Z", re.I | re.M
 )
 PAGE_FOOTER = re.compile(
     r"(?:^|\n)[ \t]*(?:(?:página|pág\.)\s*\d+(?:\s*(?:de|/)\s*\d+)?|\d+\s*/\s*\d+)[ \t]*\Z",
@@ -38,45 +39,48 @@ def has_correct_linear_answer(text):
     return GRADED_LINEAR_ANSWER.search(normalized) is not None
 
 
+def student_questions(pages):
+    seen = set()
+    follows_key_label = False
+    for page, text in enumerate(pages, 1):
+        parts = QUESTION_LABEL.split(text)
+        if parts[0].strip():
+            follows_key_label = bool(TRAILING_KEY_LABEL.search(parts[0]))
+        for index in range(1, len(parts), 2):
+            question, body = parts[index].upper(), parts[index + 1]
+            if follows_key_label and (not seen or question in seen):
+                return
+            seen.add(question)
+            yield page, question, ANSWER_KEY_FIELD.split(body, maxsplit=1)[0]
+            follows_key_label = bool(TRAILING_KEY_LABEL.search(body))
+
+
 def gaps(payload):
     mastered, patterns = [], []
-    for page, text in enumerate(payload["exam_pages"], 1):
-        # Um gabarito em seção própria pode repetir todos os números de questão.
-        key_section = ANSWER_KEY_SECTION.search(text)
-        if key_section:
-            text = text[:key_section.start()]
-        for match in re.finditer(
-            r"\b(Q[1-4])\b\s*[:.)-]?\s*(.*?)(?=\bQ[1-4]\b|\Z)", text, re.S | re.I
-        ):
-            question = match[1].upper()
-            # O gabarito é uma fonte do professor, mesmo que contenha "Resposta:".
-            student_work = ANSWER_KEY_FIELD.split(match[2], maxsplit=1)[0]
-            if question in ("Q1", "Q2"):
-                if has_correct_linear_answer(student_work):
-                    mastered.append(f"Equação linear direta ({question})")
-                continue
-            excerpt = " ".join(student_work.split())
-            if question == "Q3":
-                indicator = re.search("em branco|não entendi", excerpt, re.I)
-                topic, barrier = "Leitura de enunciados longos", "TEXT_COMPREHENSION"
-            else:  # Q4
-                indicator = re.search(r"somou\s+2\s*\+\s*3", excerpt, re.I)
-                topic, barrier = "Operações com frações", "PREREQUISITE_GAP"
-            if indicator is None:
-                continue
+    for page, question, student_work in student_questions(payload["exam_pages"]):
+        if question in ("Q1", "Q2"):
+            if has_correct_linear_answer(student_work):
+                mastered.append(f"Equação linear direta ({question})")
+            continue
+        excerpt = " ".join(student_work.split())
+        if question == "Q3":
+            indicator = re.search("em branco|não entendi", excerpt, re.I)
+            topic, barrier = "Leitura de enunciados longos", "TEXT_COMPREHENSION"
+        else:  # Q4
+            indicator = re.search(r"somou\s+2\s*\+\s*3", excerpt, re.I)
+            topic, barrier = "Operações com frações", "PREREQUISITE_GAP"
+        if indicator is None:
+            continue
 
-            # Uma janela em torno da correção preserva a justificativa em questões longas.
-            start = max(0, min(indicator.start() - 40, len(excerpt) - 160))
-            evidence = EvidenceRef(
-                source="exam", page_index=page, question_id=question,
-                excerpt=excerpt[start:start + 160],
-            )
-            patterns.append(
-                ErrorPattern(topic=topic, barrier_type=barrier, severity="HIGH",
-                             confidence=0.8, evidence=[evidence])
-            )
-        if key_section:
-            break
+        start = max(0, min(indicator.start() - 40, len(excerpt) - 160))
+        evidence = EvidenceRef(
+            source="exam", page_index=page, question_id=question,
+            excerpt=excerpt[start:start + 160],
+        )
+        patterns.append(
+            ErrorPattern(topic=topic, barrier_type=barrier, severity="HIGH",
+                         confidence=0.8, evidence=[evidence])
+        )
     return TechnicalGapMap(
         mastered_skills=mastered,
         error_patterns=patterns,

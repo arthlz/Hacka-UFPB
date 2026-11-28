@@ -77,3 +77,15 @@ def test_inline_answer_key_on_separate_lines_preserves_next_question():
     text = "Q1: x = 4. Incorreto.\nGabarito:\nx = 5. Correto.\nQ2: x = 5. Correto."
     gap = gaps({"exam_id": "exam_test", "exam_pages": [text]})
     assert gap.mastered_skills == ["Equação linear direta (Q2)"]
+
+
+@pytest.mark.parametrize("page_break", [False, True])
+def test_empty_answer_key_field_preserves_unseen_questions(page_break):
+    first = "Q1: Resposta: x = 4. Incorreto.\nGabarito:"
+    second = "Q2: x = 5. Correto."
+    pages = [first, second] if page_break else [first + "\n" + second]
+    pages.append("Q3: Em branco.")
+    gap = gaps({"exam_id": "exam_test", "exam_pages": pages})
+    assert gap.mastered_skills == ["Equação linear direta (Q2)"]
+    ref = gap.error_patterns[0].evidence[0]
+    assert ref.question_id == "Q3" and ref.page_index == len(pages)
