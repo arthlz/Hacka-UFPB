@@ -1,6 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ServiceStatus } from "../../components/ServiceStatus";
@@ -17,7 +18,7 @@ import { ResultSection } from "../../components/simulation/ResultSection";
 import { RunSimulationCTA } from "../../components/simulation/RunSimulationCTA";
 import { SimulationProgressBar } from "../../components/simulation/SimulationProgressBar";
 import { StudentRoster } from "../../components/students/StudentRoster";
-import { Button } from "../../components/ui/Button";
+import { Button, buttonClass } from "../../components/ui/Button";
 import { Modal } from "../../components/ui/Modal";
 import { ToastProvider, useToast } from "../../components/ui/Toast";
 import {
@@ -159,6 +160,16 @@ function Planner() {
       <SiteHeader variant="app" />
       <main id="conteudo" tabIndex={-1} className="mx-auto max-w-6xl px-4 pb-20 pt-8 outline-none sm:px-6">
         <div className="print:hidden">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-card border border-board-line bg-board-tint px-4 py-3">
+            <p className="text-sm text-ink">
+              <strong className="text-board">Novo fluxo completo com DeepSeek ao vivo:</strong>{" "}
+              fotos da sala com confirmação das cadeiras, descrição da turma/alunos, capítulo base do livro e documento de slides.
+            </p>
+            <Link href="/orquestrar" className={buttonClass({ size: "sm" })}>
+              Abrir orquestração ao vivo
+            </Link>
+          </div>
+
           <h1 className="text-2xl">
             {teacher ? `Olá, ${firstName(teacher)}. ` : ""}
             Como é a aula que você vai testar?

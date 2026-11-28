@@ -18,3 +18,20 @@ class Settings(BaseSettings):
     # Latência sintética por chamada do provider mock; 0 responde na hora.
     mock_latency_ms: int = 0
     max_concurrent_agents: int = 8
+    # Motor agêntico DeepSeek (OpenRouter) em todos os contextos.
+    llm_base_url: str = "https://openrouter.ai/api/v1"
+    llm_api_key: str = ""
+    fast_model: str = "deepseek/deepseek-v4.1-flash-1017"
+    vision_model: str = "deepseek/deepseek-v4.1-flash-1017"
+    judge_model: str = "deepseek/deepseek-v4.1-flash-1017"
+    judge_reasoning: bool = True
+    judge_reasoning_effort: str = "medium"
+    fallback_model: str = "deepseek/deepseek-v4.1-flash"
+    fallback_base_url: str = ""
+    fallback_api_key: str = ""
+    llm_timeout_s: float = 60.0
+    judge_timeout_s: float = 180.0
+    llm_max_retries: int = 2
+    llm_backoff_s: float = 1.5
+    llm_budget_usd: float = 0.50
+    teto_minutos_professor: int = 20

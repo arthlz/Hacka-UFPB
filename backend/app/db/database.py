@@ -33,6 +33,12 @@ class Database:
                 CREATE INDEX IF NOT EXISTS event_cursor ON simulation_events(simulation_id, seq);
                 CREATE TABLE IF NOT EXISTS idempotency(scope TEXT, key_hash TEXT, fingerprint TEXT,
                     object_id TEXT, PRIMARY KEY(scope,key_hash));
+                CREATE TABLE IF NOT EXISTS turmas_orquestradas(id TEXT PRIMARY KEY, body TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS aulas_orquestradas(id TEXT PRIMARY KEY,
+                    turma_id TEXT REFERENCES turmas_orquestradas(id), status TEXT NOT NULL, body TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS aula_eventos(seq INTEGER PRIMARY KEY, id TEXT UNIQUE NOT NULL,
+                    aula_id TEXT REFERENCES aulas_orquestradas(id), body TEXT NOT NULL);
+                CREATE INDEX IF NOT EXISTS aula_evento_cursor ON aula_eventos(aula_id, seq);
             """)
             columns = await conn.execute_fetchall("PRAGMA table_info(simulations)")
             if "deleted_at" not in {column[1] for column in columns}:

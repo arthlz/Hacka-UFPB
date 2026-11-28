@@ -53,8 +53,8 @@ export default function Landing() {
             sala tem.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/cadastro" className={buttonClass({ size: "lg" })}>
-              Criar cadastro
+            <Link href="/orquestrar" className={buttonClass({ size: "lg" })}>
+              Orquestrar turma e aula (DeepSeek ao vivo)
             </Link>
             <Link
               href={EXAMPLE_HREF}

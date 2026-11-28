@@ -4,7 +4,6 @@ Exemplos:
   .venv/bin/python scripts/smoke_test.py                       # caso equacoes_7ano, 2 rodadas
   .venv/bin/python scripts/smoke_test.py --falhar ALUNO_02      # derruba um agente de propósito
   .venv/bin/python scripts/smoke_test.py --alunos ALUNO_01 --rodadas 1
-  .venv/bin/python scripts/smoke_test.py --juiz-modelo anthropic/claude-sonnet-5.5
 """
 
 import argparse
