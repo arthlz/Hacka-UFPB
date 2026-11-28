@@ -156,6 +156,9 @@ function Workspace() {
         <div className="flex items-center justify-between gap-x-6 gap-y-2 border-b border-line px-4 py-3 max-md:flex-wrap sm:px-8 print:hidden">
           <ServiceStatus />
           <div className="flex shrink-0 items-center gap-4">
+            <Link href="/orquestrar" className="text-sm font-bold text-ink">
+              Orquestrar turma e aula
+            </Link>
             <Link href="/ajuda" className="text-sm font-bold text-ink">
               Como usar
             </Link>
