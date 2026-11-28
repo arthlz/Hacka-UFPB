@@ -1,0 +1,18 @@
+{
+  "grade": {"cols": 6, "filas": 5},
+  "estruturas": [
+    {"tipo": "quadro", "parede": "frente", "trecho": "inteiro", "descricao": "quadro branco e professor"},
+    {"tipo": "janela", "parede": "esquerda", "trecho": "inteiro", "ruido": "alto", "descricao": "janelas para o pátio"},
+    {"tipo": "porta", "parede": "fundo", "trecho": "fim", "ruido": "medio", "descricao": "porta para o corredor"}
+  ],
+  "celulas_bloqueadas": [],
+  "ancora": {"col": 1, "fila": 1},
+  "marcadores": [
+    {"marcador": "A1", "posicao": {"col": 0, "fila": 3}},
+    {"marcador": "A2", "posicao": {"col": 5, "fila": 4}},
+    {"marcador": "A3", "posicao": {"col": 3, "fila": 4}},
+    {"marcador": "A4", "posicao": {"col": 2, "fila": 0}}
+  ],
+  "confianca": "alta",
+  "observacoes": ["Transcrição manual de sala/layout_original.png; serve de reserva e de gabarito da leitura por imagem."]
+}

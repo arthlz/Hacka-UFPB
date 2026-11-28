@@ -13,3 +13,6 @@ __pycache__/
 .hypothesis/
 *.egg-info/
 fixtures/*.pdf
+
+# Execuções e cache do motor agêntico
+pei-sandbox/out/

@@ -29,3 +29,26 @@ make eval                                     # regrava outputs/eval_report.md
 ## Frontend
 
 Telas: `/` (início), `/cadastro` (cadastro local, só `localStorage`), `/planejar` (planejamento). Mudou `tailwind.config.ts` ou instalou pacote, reinicie o `next dev`: o servidor em execução guarda a configuração antiga e responde 500 com "class does not exist".
+
+## Motor agêntico (`pei-sandbox/`)
+
+Fase 1 do Plano de Implementação: Orquestrador-Juiz, agentes-aluno e Agente Turma, rodando pelo terminal e sem tocar no backend. O professor informa disciplina, assunto, imagens da sala, os alunos com especificidade (descrição livre) e a turma; Estruturador, Visão e Planejador preparam o resto. Os agentes conversam em duas rodadas (pareceres em paralelo, depois réplica pelo mural do Orquestrador) e o Juiz decide plano, vetos, micro-adaptações e assentos.
+
+```sh
+cd pei-sandbox
+uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -e '.[test]'
+cp .env.example .env                          # preencher LLM_API_KEY (OpenRouter)
+.venv/bin/python -m pytest -q tests           # ~2 s, sem rede (transporte falso em test_orquestracao.py)
+.venv/bin/ruff check motor scripts tests
+.venv/bin/python scripts/smoke_test.py        # rodada real com as 3 personas (~90 s, ~US$ 0,02)
+.venv/bin/python scripts/smoke_test.py --falhar r1:ALUNO_02   # um agente cai; o lote segue
+.venv/bin/python scripts/smoke_test.py --juiz-modelo anthropic/claude-sonnet-5.5
+```
+
+- Modelos no `.env`: `FAST_MODEL`/`VISION_MODEL`/`JUDGE_MODEL` = `deepseek/deepseek-v4.1-flash-1017` (o Juiz usa raciocínio `medium`). Trocar o Juiz para `anthropic/claude-sonnet-5.5` é uma linha. `LLM_BUDGET_USD` limita o gasto por execução.
+- Estruturador, Visão e Planejador ficam em cache em `out/cache/` (o mesmo rascunho entre execuções); `--sem-cache` refaz. Execuções completas vão para `out/runs/<id>.json` (fora do git).
+- Nome real só existe em `data/casos/*/entrada.json`. O pipeline troca por `ALUNO_NN` antes de qualquer chamada e `LLM.gerar` recusa enviar texto que ainda contenha um nome protegido.
+- Toda saída de modelo passa por Pydantic e por validações de domínio; o erro volta ao modelo em até 2 retentativas (3 no Juiz). Regras rígidas (recurso ausente, atendimento individual longo sem mediador, tempo, micro-adaptação por aluno avaliado, cobertura das lacunas, conflitos da réplica) ficam em `motor/validacao.py` e `motor/judge.py`.
+- Assento é decidido sobre a grade por código (`motor/classroom.py`, fórmula do protótipo da sala viva). O Juiz propõe; movimento inválido é descartado um a um; o otimizador só entra se a proposta não reduzir o atrito.
+- `data/casos/<caso>/verificacao.json` guarda os critérios por persona (de `Personas.md`). Só o harness lê esse arquivo; os agentes nunca o recebem.
+- `data/bncc/matematica.json` é o catálogo de códigos aceitos pelo Estruturador (Álgebra, 6º ao 9º ano). Assunto fora dele sai sem código, em vez de código inventado.
