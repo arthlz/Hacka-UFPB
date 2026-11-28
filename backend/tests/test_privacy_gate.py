@@ -110,3 +110,12 @@ def test_peer_with_same_first_name_in_student_import(client):
     student = saved.json()["student"]
     assert student["pseudonym"] == "[ALUNO_D]"
     assert student["teacher_observations"] == result["privacy"]["sanitized_text"]
+
+
+def test_titled_exam_header_uses_profile_alias():
+    for separator in ("—", "–", "-"):
+        registry = SessionAliasRegistry(start=3)
+        assert scrub("Estuda com o colega Lucas", registry).sanitized_text.endswith("[ALUNO_E]")
+        title = f"Prova de matemática {separator} "
+        exam = scrub(title + "Aluno: Lucas Gabriel Almeida", registry)
+        assert exam.sanitized_text == title + "Aluno: [ALUNO_D]"
