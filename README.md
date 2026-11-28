@@ -177,6 +177,8 @@ docker compose up --build     # backend :8000 + frontend :3000
 bash scripts/deploy.sh        # API no Render (render.yaml) + site na Vercel
 ```
 
+O site também é publicado a cada push na `main`: o projeto da Vercel usa `frontend` como Root Directory e lê `NEXT_PUBLIC_API_URL` das variáveis do projeto.
+
 ---
 
 ## Estrutura do repositório

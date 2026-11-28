@@ -213,7 +213,9 @@ SERVICE_NAME="simulador-sala-de-aula-api"
 BRANCH=$(git rev-parse --abbrev-ref HEAD)
 REPO=$(git remote get-url origin | sed -E 's#^(git@github\.com:|https://github\.com/)##; s#\.git$##')
 
-vc() { (cd "$ROOT/frontend" && npx --yes "$VERCEL_CLI" "$@"); }
+# A CLI roda da raiz do repositório: o projeto da Vercel aponta para frontend/
+# (Root Directory), o mesmo ajuste que a publicação automática pelo GitHub usa.
+vc() { (cd "$ROOT" && npx --yes "$VERCEL_CLI" "$@"); }
 
 # clean_url VALOR: tira espaços e a barra final, para o endereço casar com o CORS.
 clean_url() {
@@ -315,17 +317,26 @@ pause
 
 # ── 4 ──────────────────────────────────────────────────────────────────────
 stage "Vercel: publicar o site"
-if [[ ! -f "$ROOT/frontend/.vercel/project.json" ]]; then
-  say "Primeiro a pasta frontend/ é ligada a um projeto novo. A CLI pergunta:"
+if [[ ! -f "$ROOT/.vercel/project.json" && -f "$ROOT/frontend/.vercel/project.json" ]]; then
+  # Ligação feita por uma versão anterior deste script, de dentro de frontend/.
+  mkdir -p "$ROOT/.vercel"
+  cp "$ROOT/frontend/.vercel/project.json" "$ROOT/.vercel/project.json"
+  say "A ligação com o projeto da Vercel foi copiada de frontend/ para a raiz do repositório."
+fi
+if [[ ! -f "$ROOT/.vercel/project.json" ]]; then
+  say "Primeiro o repositório é ligado a um projeto novo. A CLI pergunta:"
   step "Configurar esta pasta: sim."
   step "Conta ou time: escolha a sua."
   step "Ligar a um projeto existente: não."
   step "Nome do projeto: $PROJECT_NAME"
-  step "Pasta do código: ./ (o padrão)."
+  step "Pasta do código: ./frontend"
   step "Mudar as configurações detectadas (Next.js): não."
   note "O texto exato das perguntas pode variar com a versão da CLI."
   vc link
 fi
+# Sem isso a Vercel constrói a raiz do repositório, onde não há app Next,
+# e a publicação falha com "Couldn't find any `pages` or `app` directory".
+vc project update --root-directory frontend --yes >/dev/null
 say "Construindo e publicando com a API em $DEPLOY_API_URL ..."
 DEPLOYMENT_URL=$(vc deploy --prod --yes \
   --build-env "NEXT_PUBLIC_API_URL=$DEPLOY_API_URL" \
