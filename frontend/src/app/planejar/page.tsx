@@ -11,6 +11,7 @@ import { Button } from "../../components/ui/Button";
 import { ToastProvider } from "../../components/ui/Toast";
 import { NewClassForm } from "../../components/workspace/NewClassForm";
 import { RoomTab } from "../../components/workspace/RoomTab";
+import { PlanTab } from "../../components/workspace/PlanTab";
 import { SimulateTab } from "../../components/workspace/SimulateTab";
 import { StudentsTab } from "../../components/workspace/StudentsTab";
 import {
@@ -19,6 +20,7 @@ import {
   type WorkspaceStep,
 } from "../../components/workspace/WorkspaceSidebar";
 import { fetchClassrooms } from "../../lib/api";
+import { lerVinculo } from "../../lib/orquestracaoDeTurma";
 import { joinList, roomShortName } from "../../lib/labels";
 import { shortName, useStudentNames } from "../../lib/studentNames";
 import { enterDemo, firstName, useTeacher } from "../../lib/teacher";
@@ -26,17 +28,61 @@ import { useTurma } from "../../lib/useTurma";
 import { useWorkspace } from "../../lib/workspace";
 import type { ClassroomContext, StudentProfile } from "../../types/domain";
 
-const STEPS: WorkspaceStep[] = ["sala", "alunos", "simular"];
+const STEPS: WorkspaceStep[] = ["sala", "alunos", "plano", "avaliar"];
 const STEP_TITLES: Record<WorkspaceStep, string> = {
   sala: "Contexto da sala",
   alunos: "Alunos",
-  simular: "Simular aula",
+  plano: "Criar plano de aula",
+  avaliar: "Avaliação da aula",
 };
 const LAST_TURMA = "simulador.turma";
 
 function stepFromUrl(): WorkspaceStep | null {
   const value = new URLSearchParams(window.location.search).get("aba");
-  return STEPS.includes(value as WorkspaceStep) ? (value as WorkspaceStep) : null;
+  // Links antigos (`?aba=simular`) continuam abrindo a avaliação.
+  const normalizado = value === "simular" ? "avaliar" : value;
+  return STEPS.includes(normalizado as WorkspaceStep)
+    ? (normalizado as WorkspaceStep)
+    : null;
+}
+
+function StepLocked({
+  titulo,
+  missing,
+  roomReady,
+  studentCount,
+  onSala,
+  onAlunos,
+}: {
+  titulo: string;
+  missing: string[];
+  roomReady: boolean;
+  studentCount: number;
+  onSala: () => void;
+  onAlunos: () => void;
+}) {
+  return (
+    <div className="max-w-2xl border-l-[3px] border-line-strong pl-4">
+      <p className="flex items-center gap-2 font-bold">
+        <Lock aria-hidden="true" className="h-5 w-5" />
+        {titulo} ainda está bloqueada.
+      </p>
+      <p className="mt-2 text-ink-soft">
+        Para liberar, falta {joinList(missing)}.
+      </p>
+      <div className="mt-4 flex flex-wrap gap-3">
+        {roomReady ? null : <Button onClick={onSala}>Revisar a sala</Button>}
+        {studentCount ? null : (
+          <Button
+            variant={roomReady ? "primary" : "secondary"}
+            onClick={onAlunos}
+          >
+            Cadastrar alunos
+          </Button>
+        )}
+      </div>
+    </div>
+  );
 }
 
 function Workspace() {
@@ -48,6 +94,7 @@ function Workspace() {
   const [listError, setListError] = useState(false);
   const [creating, setCreating] = useState(false);
   const [step, setStep] = useState<WorkspaceStep | null>(null);
+  const [planGenerated, setPlanGenerated] = useState(false);
   const [showBastidores, setShowBastidores] = useState(false);
   const turma = useTurma(hydrated ? state.classroomId : null);
 
@@ -81,7 +128,11 @@ function Workspace() {
   }, [actions, classrooms, creating, hydrated, own, state.classroomId]);
 
   useEffect(() => {
-    if (!state.classroomId) return;
+    if (!state.classroomId) {
+      setPlanGenerated(false);
+      return;
+    }
+    setPlanGenerated(Boolean(lerVinculo(state.classroomId)?.planoGerado));
     try {
       window.localStorage.setItem(LAST_TURMA, state.classroomId);
     } catch {
@@ -96,20 +147,26 @@ function Workspace() {
     return {
       roomReady,
       studentCount: turma.students.length,
+      planGenerated,
       missing: [
         ...(roomReady ? [] : ["salvar a sala"]),
         ...(turma.students.length ? [] : ["cadastrar um aluno"]),
       ],
     };
-  }, [classroom, turma.canvas, turma.students.length]);
+  }, [classroom, planGenerated, turma.canvas, turma.students.length]);
   const unlocked = Boolean(progress && progress.missing.length === 0);
 
   // Sem etapa escolhida, a turma abre no que falta fazer e fica nela:
   // salvar a sala não tira o professor da tela em que está.
   useEffect(() => {
     if (step !== null || !progress) return;
-    setStep(progress.missing.length === 0 ? "simular" : progress.roomReady ? "alunos" : "sala");
-  }, [progress, step]);
+    if (progress.missing.length > 0) {
+      setStep(progress.roomReady ? "alunos" : "sala");
+      return;
+    }
+    // O link de exemplo já traz a aula: abre direto na avaliação.
+    setStep(state.lessonId ? "avaliar" : "plano");
+  }, [progress, state.lessonId, step]);
   const current: WorkspaceStep = step ?? "sala";
 
   const goTo = useCallback((next: WorkspaceStep) => {
@@ -261,9 +318,37 @@ function Workspace() {
                   onRemember={remember}
                   onLayout={turma.setLayout}
                   onStudents={turma.setStudents}
-                  onGoSimulate={() => goTo("simular")}
+                  onGoPlan={() => goTo("plano")}
+                  onGoSimulate={() => goTo("avaliar")}
                   canSimulate={unlocked}
                 />
+              ) : current === "plano" ? (
+                unlocked ? (
+                  <PlanTab
+                    key={classroom.id}
+                    classroom={classroom}
+                    canvas={turma.canvas}
+                    layout={turma.layout}
+                    placements={turma.placements}
+                    students={turma.students}
+                    names={names}
+                    onLayout={turma.setLayout}
+                    onLesson={actions.setLesson}
+                    onGoEvaluate={() => goTo("avaliar")}
+                    onGoSala={() => goTo("sala")}
+                    onGoAlunos={() => goTo("alunos")}
+                    onPlanReady={setPlanGenerated}
+                  />
+                ) : (
+                  <StepLocked
+                    titulo="A criação do plano"
+                    missing={progress.missing}
+                    roomReady={progress.roomReady}
+                    studentCount={progress.studentCount}
+                    onSala={() => goTo("sala")}
+                    onAlunos={() => goTo("alunos")}
+                  />
+                )
               ) : unlocked ? (
                 <SimulateTab
                   room={turma.room}
@@ -277,28 +362,14 @@ function Workspace() {
                   showBastidores={showBastidores}
                 />
               ) : (
-                <div className="max-w-2xl border-l-[3px] border-line-strong pl-4">
-                  <p className="flex items-center gap-2 font-bold">
-                    <Lock aria-hidden="true" className="h-5 w-5" />
-                    A simulação ainda está bloqueada.
-                  </p>
-                  <p className="mt-2 text-ink-soft">
-                    Para testar a aula com esta turma, falta {joinList(progress.missing)}.
-                  </p>
-                  <div className="mt-4 flex flex-wrap gap-3">
-                    {progress.roomReady ? null : (
-                      <Button onClick={() => goTo("sala")}>Revisar a sala</Button>
-                    )}
-                    {progress.studentCount ? null : (
-                      <Button
-                        variant={progress.roomReady ? "primary" : "secondary"}
-                        onClick={() => goTo("alunos")}
-                      >
-                        Cadastrar alunos
-                      </Button>
-                    )}
-                  </div>
-                </div>
+                <StepLocked
+                  titulo="A avaliação da aula"
+                  missing={progress.missing}
+                  roomReady={progress.roomReady}
+                  studentCount={progress.studentCount}
+                  onSala={() => goTo("sala")}
+                  onAlunos={() => goTo("alunos")}
+                />
               )}
             </>
           )}

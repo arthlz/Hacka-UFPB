@@ -10,6 +10,7 @@ from app.config import Settings
 from . import bncc as bncc_mod
 from . import classroom as sala_mod
 from .classroom import Campos, Layout, reconciliar_cadeiras_grade
+from .inclusao import violacoes_de_inclusao
 from .llm import DeepSeekClient, ImagemMemoria, bloco, carregar_prompt
 from .schemas import (
     ORQUESTRADOR,
@@ -268,6 +269,7 @@ async def planejar_rascunho(
     restricoes: Restricoes,
     habilidades_bncc: list[str],
     conteudo_base_limpo: str,
+    roteiro_basico: str = "",
 ) -> Rascunho:
     def validar(r: Rascunho) -> list[str]:
         erros: list[str] = []
@@ -308,6 +310,10 @@ async def planejar_rascunho(
             bloco("perfil_turma", perfil),
             bloco("habilidades_bncc", habilidades_bncc),
             bloco("restricoes", restricoes),
+            bloco(
+                "roteiro_basico_professor",
+                roteiro_basico[:6000] if roteiro_basico else "",
+            ),
             bloco(
                 "conteudo_base_professor",
                 conteudo_base_limpo[:24000] if conteudo_base_limpo else "",
@@ -813,6 +819,9 @@ async def julgar_aula(
     replicas: list[Replica],
     nao_avaliados: list[str],
     notificar: Notificar,
+    roteiro_basico: str = "",
+    plano_anterior: dict | None = None,
+    ajustes_professor: str = "",
 ) -> tuple[SaidaJuiz, Remanejamento]:
     avaliados = [p.agente_id for p in pareceres if p.tipo == "aluno"]
     conflitos = pares_em_conflito(replicas)
@@ -884,10 +893,16 @@ async def julgar_aula(
             bloco("candidatos", candidatos_por_aluno),
             bloco("perfis", perfis),
             bloco(
+                "roteiro_basico_professor",
+                roteiro_basico[:6000] if roteiro_basico else "",
+            ),
+            bloco(
                 "conteudo_base_resumo",
                 conteudo_base_limpo[:4000] if conteudo_base_limpo else "",
             ),
             bloco("rascunho", rascunho),
+            bloco("plano_anterior", plano_anterior or ""),
+            bloco("ajustes_professor", ajustes_professor),
             bloco("pareceres", pareceres),
             bloco("replicas", replicas),
         ]
@@ -912,8 +927,9 @@ async def julgar_aula(
         temperatura=0.2,
         max_tokens=16000,
         timeout=settings.judge_timeout_s,
-        validar=lambda s: validar_saida_juiz(
-            s, avaliados, restricoes, conflitos, lacunas
+        validar=lambda s: (
+            validar_saida_juiz(s, avaliados, restricoes, conflitos, lacunas)
+            + violacoes_de_inclusao(s.plano, restricoes)
         ),
         max_retries=3,
     )
@@ -964,6 +980,7 @@ async def gerar_documento_slides(
     juiz: SaidaJuiz,
     conteudo_base_limpo: str,
     notificar: Notificar,
+    roteiro_basico: str = "",
 ) -> DocumentoBaseSlides:
     etapas_validas = {e.etapa_id for e in juiz.plano.etapas}
 
@@ -1001,6 +1018,10 @@ async def gerar_documento_slides(
             bloco("plano_aprovado", juiz.plano),
             bloco("ajustes_dua", juiz.ajustes_dua),
             bloco("metas_atividade", juiz.metas_atividade),
+            bloco(
+                "roteiro_basico_professor",
+                roteiro_basico[:6000] if roteiro_basico else "",
+            ),
             bloco(
                 "conteudo_base_professor",
                 conteudo_base_limpo[:20000] if conteudo_base_limpo else "",

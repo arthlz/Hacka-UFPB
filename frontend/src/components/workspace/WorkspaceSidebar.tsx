@@ -7,12 +7,14 @@ import { cn } from "../../lib/cn";
 import { joinList, roomShortName } from "../../lib/labels";
 import type { ClassroomContext } from "../../types/domain";
 
-export type WorkspaceStep = "sala" | "alunos" | "simular";
+export type WorkspaceStep = "sala" | "alunos" | "plano" | "avaliar";
 
 export interface TurmaProgress {
   roomReady: boolean;
   studentCount: number;
-  /** O que ainda falta para liberar a simulação, em palavras do professor. */
+  /** O plano da orquestração já foi gerado para esta turma. */
+  planGenerated: boolean;
+  /** O que ainda falta para liberar o plano e a avaliação, em palavras do professor. */
   missing: string[];
 }
 
@@ -47,7 +49,7 @@ function TurmaButton({
   );
 }
 
-/** Barra lateral: as turmas do professor e, na turma aberta, as três etapas em ordem. */
+/** Barra lateral: as turmas do professor e, na turma aberta, as quatro etapas em ordem. */
 export function WorkspaceSidebar({
   own,
   presets,
@@ -96,11 +98,26 @@ export function WorkspaceSidebar({
                 : `${progress.studentCount} alunos acompanhados`,
         },
         {
-          id: "simular",
-          label: "Simular aula",
+          id: "plano",
+          label: "Criar plano de aula",
+          done: progress.planGenerated,
+          locked,
+          hint: locked
+            ? `Falta ${joinList(progress.missing)}`
+            : progress.planGenerated
+              ? "Plano gerado"
+              : "Gere com os agentes",
+        },
+        {
+          id: "avaliar",
+          label: "Avaliação da aula",
           done: false,
           locked,
-          hint: locked ? `Falta ${joinList(progress.missing)}` : "Liberada",
+          hint: locked
+            ? `Falta ${joinList(progress.missing)}`
+            : progress.planGenerated
+              ? "Com o plano gerado ou um PDF"
+              : "Com um PDF seu",
         },
       ]
     : [];

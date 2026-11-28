@@ -14,12 +14,13 @@ Um **gêmeo digital multi-agente** da sala de aula. O professor envia o material
 
 Não é um chatbot que escreve PEI genérico: é uma **simulação pré-aula** que mostra *onde a aula vai travar e o que fazer*, antes de o sinal bater.
 
-São duas jornadas no mesmo produto:
+São três caminhos no mesmo produto:
 
 | Jornada | Tela | Motor | Rede |
 | :--- | :--- | :--- | :--- |
-| **Simular aula** | `/planejar` | Mock determinístico (regras fixas) | 100% offline, sem chave |
-| **Orquestrar turma e aula** | `/orquestrar` | **DeepSeek V4.1 Flash** real (visão, estruturação, planejador, agentes-aluno, agente-turma e Juiz) | exige chave da OpenRouter |
+| **Criar plano de aula** | `/planejar` → Criar plano de aula | **DeepSeek V4.1 Flash** real (estruturação, planejador, agentes-aluno, agente-turma e Juiz) | exige chave da OpenRouter |
+| **Avaliar a aula** | `/planejar` → Avaliação da aula | Mock determinístico (regras fixas) | 100% offline, sem chave |
+| **Orquestração isolada** | `/orquestrar` | O mesmo motor real, com a turma e a sala cadastradas na própria tela | exige chave da OpenRouter |
 
 ---
 
@@ -114,8 +115,9 @@ LLM_PROVIDER=mock make dev
 2. Abra uma turma de exemplo — ex.: **Escola Estadual, 8º Ano B** (Infraestrutura Restrita).
 3. Em **Contexto da sala**, revise e clique em **Salvar sala**.
 4. Em **Alunos**, veja os perfis de demonstração (ou cadastre um aluno fictício com a prova `frontend/public/prova-exemplo.pdf`).
-5. Em **Simular aula**, escolha **Usar a aula de exemplo** e clique em **Testar aula**.
-6. Acompanhe o mapa reagindo e veja os quatro blocos de saída: **Plano de aula**, **Parecer da turma**, **Materiais** (folhas por atividade, com aprovação e cópia do aluno) e **Pós-aula** (relato do professor e sugestões para o PEI).
+5. Em **Criar plano de aula**, os dados da sala e dos alunos já vêm preenchidos. Informe a disciplina, o assunto e a habilidade da BNCC (ou clique em **Preencher exemplo**) e execute. Ao concluir, **Usar este plano na avaliação** leva o material e o mapa de assentos para a etapa seguinte, sem exportar PDF. Para avaliar um PDF próprio, pule direto para **Avaliação da aula** e use a aula de exemplo.
+6. Na **Avaliação da aula**, clique em **Testar aula**.
+7. Acompanhe o mapa reagindo e veja os quatro blocos de saída: **Plano de aula**, **Parecer da turma**, **Materiais** (folhas por atividade, com aprovação e cópia do aluno) e **Pós-aula** (relato do professor e sugestões para o PEI).
 
 Um roteiro ensaiado de 4 minutos está em [`docs/roteiro-demo.md`](docs/roteiro-demo.md).
 

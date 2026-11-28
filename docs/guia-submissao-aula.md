@@ -1,8 +1,8 @@
 # Guia de submissão de aula
 
-Como testar uma aula antes de entrar em sala: descrever a sala, cadastrar os alunos acompanhados, enviar o material e rodar o teste. Tudo acontece em **/planejar** (área de trabalho por turma).
+Como testar uma aula antes de entrar em sala: descrever a sala, cadastrar os alunos acompanhados, gerar o plano com os agentes (opcional) ou enviar um PDF, e rodar o teste. Tudo acontece em **/planejar** (área de trabalho por turma).
 
-> Resumo em 2 minutos: abra a turma → salve a sala → confira os alunos → envie o PDF da aula → **Testar aula** → leia o plano página a página.
+> Resumo em 2 minutos: abra a turma → salve a sala → confira os alunos → **Criar plano de aula** (ou envie o PDF) → **Usar este plano na avaliação** → **Testar aula** → leia o plano página a página.
 
 ## Como entrar
 
@@ -14,14 +14,14 @@ A conta identifica o professor, mas as turmas ainda não são separadas por cont
 
 ## O que é preciso antes de começar
 
-A etapa **Simular aula** fica bloqueada na barra lateral até a turma ter:
+As etapas **Criar plano de aula** e **Avaliação da aula** ficam bloqueadas na barra lateral até a turma ter:
 
 1. **Sala** revisada e salva.
 2. Ao menos **um aluno** acompanhado.
 
-Dentro dela, o botão **Testar aula** espera o terceiro item:
+Na **Avaliação da aula**, o botão **Testar aula** espera o terceiro item:
 
-3. **Material** da aula (PDF ou a aula de exemplo).
+3. **Material** da aula: o gerado em **Criar plano de aula**, um PDF seu ou a aula de exemplo.
 
 Enquanto faltar algo, a barra lateral e o texto ao lado do botão dizem o que falta.
 
@@ -50,7 +50,7 @@ Depois, revise os três grupos:
 - **Recursos disponíveis** — Material impresso, Projetor, Internet, Caixa de som, Tablets individuais, **Tomadas ao alcance** e **Professor de apoio em sala**. O plano só usa o que estiver marcado.
 - **Condições do ambiente** — iluminação, reflexos, **Barulho durante a aula** (Baixo, Moderado ou Alto), **Alunos na turma** e **Duração da aula, em minutos**.
 
-Clique em **Salvar sala**. Sem isso, a simulação não libera.
+Clique em **Salvar sala**. Sem isso, as etapas seguintes não liberam.
 
 ## 3. Alunos acompanhados
 
@@ -71,16 +71,29 @@ Cada aluno ganha uma carteira no mapa. Toque nele para ver o perfil ao lado, com
 
 Para só ver como funciona, abra uma turma de exemplo: os perfis de demonstração já estão lá. Numa turma sua, a prova fictícia `frontend/public/prova-exemplo.pdf` serve de teste.
 
-## 4. Material da aula
+Com a sala e ao menos um aluno, os botões **Criar plano de aula** e **Ir para a avaliação** aparecem no fim da lista. As duas etapas são independentes: dá para ir direto à avaliação com um PDF seu.
 
-Na etapa **Simular aula**, em **Material da aula**:
+## 4. Criar plano de aula (opcional)
+
+A etapa **Criar plano de aula** usa os agentes para montar o plano, o mapa de assentos e o documento base de slides. Não é preciso cadastrar a turma de novo: série, duração, recursos, barulho, mapa da sala e as fichas dos alunos já vêm de **Contexto da sala** e **Alunos**.
+
+1. Informe a **disciplina** (já vem da sala), o **assunto** e a **habilidade da BNCC** sugerida. Se quiser, cole ou importe o capítulo/texto base. Para experimentar, clique em **Preencher exemplo (Equações + Capítulo)**.
+2. Clique em **Executar orquestração multiagente (DeepSeek)** e acompanhe as etapas e a conversa dos agentes.
+3. Quando o plano ficar pronto, use **Usar este plano na avaliação**: o material é criado a partir do documento de slides, o mapa de assentos do plano é aplicado à sala e a tela muda para a **Avaliação da aula**. Não é preciso exportar e subir PDF.
+4. Dá para **Baixar PDF do plano**, **Validar plano** e **Pedir ajustes ao plano** (gera uma nova versão a partir do plano entregue).
+
+A geração usa o DeepSeek pelo OpenRouter e precisa de `LLM_API_KEY` no backend. Sem a chave, a etapa avisa e você pode seguir com um PDF na **Avaliação da aula**.
+
+## 5. Material da aula
+
+Na etapa **Avaliação da aula**, em **Material da aula**:
 
 - Arraste o PDF ou clique em **Escolher PDF**. Deve ser slides ou apostila em PDF **com texto selecionável, até 15 MB e 25 páginas**.
 - Ou clique em **Usar a aula de exemplo** (Matemática do 8º ano: equações do primeiro grau, 6 páginas).
 
 Material enviado por você pede a conferência antes do primeiro teste: abra **Ver o texto que a IA vai ler** e marque *"Li o texto abaixo e não há nome nem documento de aluno nele."*
 
-## 5. Testar aula
+## 6. Testar aula
 
 Clique em **Testar aula**. O mapa da sala reage enquanto o teste roda, e o progresso mostra quatro etapas:
 
@@ -91,7 +104,7 @@ Clique em **Testar aula**. O mapa da sala reage enquanto o teste roda, e o progr
 
 Dá para **Cancelar teste** a qualquer momento. Depois do primeiro resultado, o botão vira **Testar de novo**.
 
-## 6. Ler o resultado
+## 7. Ler o resultado
 
 O resultado aparece em quatro blocos, cada um com **Imprimir este bloco**:
 
@@ -102,7 +115,7 @@ O resultado aparece em quatro blocos, cada um com **Imprimir este bloco**:
 
 Ao fim da saída, **Bastidores do teste** abre os tempos, o custo e as regras aplicadas. **Passar a aula no mapa** percorre a aula página a página na sala.
 
-## 7. Mudou a sala? (opcional)
+## 8. Mudou a sala? (opcional)
 
 Se você alterar a sala em **Contexto da sala** e salvar depois de um teste, o app oferece duas saídas:
 
@@ -119,6 +132,6 @@ Se você alterar a sala em **Contexto da sala** e salvar depois de um teste, o a
 ## Limites desta versão
 
 - PDF precisa ter texto selecionável; manuscrito escaneado não é lido.
-- A demo usa dados fictícios e o modo demonstração (respostas de exemplo, sem IA externa).
+- A demo usa dados fictícios. A **Avaliação da aula** roda em modo demonstração (respostas de exemplo, sem IA externa); só **Criar plano de aula** usa um modelo externo, e precisa da chave no servidor.
 - As turmas não são separadas por conta, e não há recuperação de senha.
 - A decisão final é sempre do professor: o teste sugere, não decide.

@@ -339,8 +339,16 @@ class NovaAulaInput(Base):
     assunto: str = Field(min_length=2, max_length=240)
     conteudo_base: str = Field(default="", max_length=60000)
     titulo_conteudo_base: str = Field(default="", max_length=200)
+    roteiro_basico: str = Field(default="", max_length=8000)
     rodadas: Literal[1, 2] = 2
     habilidades_escolhidas: list[str] = Field(default_factory=list, max_length=3)
+
+
+class RevisaoInput(Base):
+    """Pedido de ajuste do professor sobre um plano já entregue."""
+
+    ajustes: str = Field(min_length=3, max_length=4000)
+    rodadas: Literal[1, 2] = 2
 
 
 class HabilidadesAulaLLM(Base):
@@ -357,10 +365,54 @@ class EtapaRascunho(Base):
     recursos: list[Recurso]
 
 
+class BarreirasPrevistas(Base):
+    engajamento: list[str] = Field(default_factory=list, max_length=5)
+    representacao: list[str] = Field(default_factory=list, max_length=5)
+    acao_e_expressao: list[str] = Field(default_factory=list, max_length=5)
+    sensorial_e_comunicacional: list[str] = Field(default_factory=list, max_length=5)
+
+
+class Camada1DUA(Base):
+    """Opções abertas à turma inteira, sem rótulo de diagnóstico (DUA 3.0)."""
+
+    engajamento_opcoes: list[str] = Field(min_length=1, max_length=4)
+    representacao_opcoes: list[str] = Field(min_length=1, max_length=4)
+    acao_expressao_opcoes: list[str] = Field(min_length=1, max_length=4)
+
+
+class Camada2(Base):
+    agrupamento_flexivel: str = Field(min_length=3, max_length=400)
+    modelo_coensino_ou_papel_apoio: str = Field(min_length=3, max_length=400)
+
+
+class Camada3(Base):
+    acomodacoes_ativas: list[str] = Field(default_factory=list, max_length=8)
+    tecnologias_assistivas_e_caa: list[str] = Field(default_factory=list, max_length=6)
+    modificacoes_formais_pei_se_aplicavel: str = ""
+
+
+class ChecklistAcessibilidade(Base):
+    linguagem_simples: bool = True
+    espacamento_tipografico_amplo: bool = True
+    wcag_contraste_alt_legendas: bool = True
+
+
+class AvaliacaoFormativa(Base):
+    criterios_sucesso: list[str] = Field(min_length=1, max_length=5)
+    formatos_equivalentes_entrega: list[str] = Field(min_length=1, max_length=4)
+    acomodacoes_na_avaliacao: list[str] = Field(default_factory=list, max_length=5)
+
+
+class Monitoramento(Base):
+    indicadores_reducao_barreiras: list[str] = Field(min_length=2, max_length=4)
+    registro_pei_e_familia: str = Field(min_length=3, max_length=600)
+
+
 class Rascunho(Base):
     objetivo: str
     habilidades_bncc: list[str]
     etapas: list[EtapaRascunho] = Field(min_length=3, max_length=7)
+    opcoes_dua: Camada1DUA | None = None
 
 
 class PontoAtrito(Base):
@@ -446,9 +498,21 @@ class EtapaPlano(Base):
 
 
 class PlanoAula(Base):
+    """Plano inclusivo final, na estrutura de "Planejamento de Aula Para Neurodivergentes"."""
+
     objetivo: str
     habilidades_bncc: list[str]
     etapas: list[EtapaPlano] = Field(min_length=3, max_length=8)
+    pre_avaliacao_compactacao: str = ""
+    barreiras_previstas: BarreirasPrevistas = Field(default_factory=BarreirasPrevistas)
+    camada_1_dua: Camada1DUA
+    camada_2: Camada2
+    camada_3: Camada3 = Field(default_factory=Camada3)
+    checklist_acessibilidade: ChecklistAcessibilidade = Field(
+        default_factory=ChecklistAcessibilidade
+    )
+    avaliacao_formativa: AvaliacaoFormativa
+    monitoramento: Monitoramento
 
 
 class AjusteDUA(Base):
@@ -648,8 +712,13 @@ class AulaOrquestrada(Base):
     disciplina: str
     assunto: str
     titulo_conteudo_base: str = ""
+    roteiro_basico: str = ""
+    aula_base_id: str | None = None
+    ajustes_professor: str = ""
+    validada_em: str | None = None
     possui_conteudo_base: bool = False
     conteudo_base_resumo: str = ""
+    conteudo_base_texto: str = ""
     habilidades_bncc: list[str] = []
     habilidades_detalhe: list[HabilidadeAula] = []
     habilidades_escolhidas: list[str] = []
