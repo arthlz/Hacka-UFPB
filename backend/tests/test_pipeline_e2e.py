@@ -282,3 +282,44 @@ def test_lesson_soft_delete(client):
         json=PRESET_RUN | {"lesson_id": lesson_id},
     )
     assert job.status_code == 404
+
+
+def test_failed_event_carries_code_and_retryable(client, app, monkeypatch):
+    async def fail_all(*args):
+        raise RuntimeError("detalhe interno que não pode chegar ao cliente")
+
+    monkeypatch.setattr(app.state.provider, "generate", fail_all)
+    job = client.post("/api/simulations/run", json=PRESET_RUN).json()
+    last = consume(client, job)[-1]
+    assert (last.type.value, last.status.value, last.progress_pct) == ("FAILED", "FAILED", 100)
+    assert last.payload == {"code": "LLM_UNAVAILABLE", "retryable": True}
+    body = client.get(job["result_url"]).json()
+    assert body["error"] == {
+        "code": "LLM_UNAVAILABLE",
+        "message": last.message,
+        "retryable": True,
+    }
+    assert "detalhe interno" not in json.dumps(body, ensure_ascii=False) + last.message
+
+
+def test_global_timeout_ends_cancelled_with_friendly_message(client, app, monkeypatch):
+    from app.agents import orchestrator
+
+    real_timeout = asyncio.timeout
+
+    async def never(*args):
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(app.state.provider, "generate", never)
+    monkeypatch.setattr(orchestrator.asyncio, "timeout", lambda _: real_timeout(0.05))
+    job = client.post("/api/simulations/run", json=PRESET_RUN).json()
+    last = consume(client, job)[-1]
+    # Spec 00: timeout global vai para CANCELLED, com STATUS_CHANGED em 100%.
+    assert (last.type.value, last.status.value, last.progress_pct) == (
+        "STATUS_CHANGED",
+        "CANCELLED",
+        100,
+    )
+    assert last.payload == {"code": "LLM_TIMEOUT", "retryable": True}
+    assert "tempo limite" in last.message
+    assert client.get(job["result_url"]).json()["judge_output"] is None

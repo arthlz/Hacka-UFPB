@@ -182,7 +182,16 @@ async def execute(state, body):
     try:
         async with asyncio.timeout(90):
             await pipeline(state, body)
-    except (asyncio.CancelledError, TimeoutError):
+    except TimeoutError:
+        # Spec 00: timeout global encerra em CANCELLED, como a ação do usuário.
+        await state.jobs.update(
+            body["id"],
+            "CANCELLED",
+            100,
+            "A simulação passou do tempo limite. Tente de novo ou use o modo demonstração.",
+            payload={"code": "LLM_TIMEOUT", "retryable": True},
+        )
+    except asyncio.CancelledError:
         await state.jobs.update(body["id"], "CANCELLED", 100, "Simulação cancelada.")
     except Exception as exc:
         code = exc.code if isinstance(exc, ApiProblem) else "INTERNAL_ERROR"
@@ -191,11 +200,14 @@ async def execute(state, body):
             if isinstance(exc, ApiProblem)
             else "A análise falhou. Tente novamente."
         )
+        # Falha do Privacy Gate pede correção do material, não nova tentativa.
+        retryable = code != "PRIVACY_GATE_FAILED"
         await state.jobs.update(
             body["id"],
             "FAILED",
             100,
             message,
             kind="FAILED",
-            patch={"error": {"code": code, "message": message, "retryable": True}},
+            patch={"error": {"code": code, "message": message, "retryable": retryable}},
+            payload={"code": code, "retryable": retryable},
         )
