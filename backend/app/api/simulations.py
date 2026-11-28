@@ -7,10 +7,12 @@ from pydantic import Field, field_validator
 
 from app.agents.jobs import append_event
 from app.agents.orchestrator import execute
+from app.api.planning import ReferenceInput, planning_snapshot
 from app.api.storage import fingerprint, lookup_key, require, save_key
 from app.common import ApiProblem, new_id, now
 from app.privacy_gate.anonymizer import ensure_safe
 from app.schemas.base import BaseModel
+from app.schemas.planning import EncounterSetup, PedagogicalIntent
 
 router = APIRouter(prefix="/api/simulations")
 
@@ -20,6 +22,9 @@ class RunInput(BaseModel):
     lesson_id: str
     student_ids: list[str] = Field(min_length=1, max_length=10)
     reviewed: bool = False
+    intent: PedagogicalIntent | None = None
+    encounter: EncounterSetup | None = None
+    references: list[ReferenceInput] = Field(default_factory=list, max_length=5)
 
     @field_validator("student_ids")
     @classmethod
@@ -46,8 +51,25 @@ def accepted(sid, status):
     }
 
 
+async def confirm_review(conn, lesson, reviewed):
+    if not lesson["anonymization_audit_id"]:
+        return
+    confirmed = await conn.execute_fetchall(
+        "SELECT id FROM lesson_reviews WHERE id=?", (lesson["id"],)
+    )
+    if not confirmed and not reviewed:
+        raise ApiProblem(
+            409,
+            "PRIVACY_REVIEW_REQUIRED",
+            "Revise o texto sanitizado da aula e confirme a revisão.",
+        )
+    await conn.execute(
+        "INSERT OR IGNORE INTO lesson_reviews VALUES(?)", (lesson["id"],)
+    )
+
+
 async def enqueue(state, form, key=None, base=None, reuse=False):
-    sig = fingerprint(form.model_dump())
+    sig = fingerprint(form.model_dump(mode="json"))
     async with state.db.connection() as conn:
         await conn.execute("BEGIN IMMEDIATE")
         existing = await lookup_key(conn, "simulations", key, sig)
@@ -56,30 +78,24 @@ async def enqueue(state, form, key=None, base=None, reuse=False):
             return accepted(existing, prior["status"])
         classroom = await require(conn, "classrooms", form.classroom_id)
         lesson = await require(conn, "lessons", form.lesson_id)
-        if lesson["anonymization_audit_id"]:
-            confirmed = await conn.execute_fetchall(
-                "SELECT id FROM lesson_reviews WHERE id=?", (lesson["id"],)
-            )
-            if not confirmed and not form.reviewed:
-                raise ApiProblem(
-                    409,
-                    "PRIVACY_REVIEW_REQUIRED",
-                    "Revise o texto sanitizado da aula e confirme a revisão.",
-                )
-            await conn.execute(
-                "INSERT OR IGNORE INTO lesson_reviews VALUES(?)", (lesson["id"],)
-            )
+        await confirm_review(conn, lesson, form.reviewed)
         students = [await require(conn, "students", k) for k in form.student_ids]
         if any(s["classroom_id"] not in (None, classroom["id"]) for s in students):
             raise ApiProblem(422, "VALIDATION_ERROR", "O aluno pertence a outra sala.")
+        planning = await planning_snapshot(
+            conn, form, classroom, lesson, students, base
+        )
+        for material in planning["materials"]:
+            if material["role"] == "REFERENCE" and material["kind"] == "LESSON":
+                await confirm_review(conn, material["snapshot"], form.reviewed)
         sid = new_id("sim")
         body = {
             "schema_version": "1.0",
             "id": sid,
             "status": "CREATED",
-            "classroom": classroom,
             "students": students,
             "lesson": lesson,
+            **planning,
             "parallel_feedback": base["parallel_feedback"] if reuse else None,
             "judge_output": None,
             "telemetry": None,
@@ -147,6 +163,7 @@ async def switch(request: Request, form: SwitchInput):
 async def list_simulations(
     request: Request,
     classroom_id: str | None = Query(None),
+    lesson_id: str | None = Query(None),
     limit: int = Query(50, ge=1, le=100),
     offset: int = Query(0, ge=0),
 ):
@@ -155,6 +172,9 @@ async def list_simulations(
     if classroom_id:
         cond.append("json_extract(body,'$.classroom.id')=?")
         args.append(classroom_id)
+    if lesson_id:
+        cond.append("json_extract(body,'$.lesson.id')=?")
+        args.append(lesson_id)
     where = " WHERE " + " AND ".join(cond)
     async with request.app.state.db.connection() as conn:
         rows = await conn.execute_fetchall(

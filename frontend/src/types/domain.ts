@@ -230,3 +230,147 @@ export interface JudgeSynthesisOutput {
   disclaimer: string;
   telemetry: SimulationTelemetry;
 }
+
+export interface PedagogicalIntent {
+  schema_version: string;
+  stage: string | null;
+  subject: string | null;
+  theme: string | null;
+  learning_objective: string;
+  curriculum_skill: string | null;
+  assessment_evidence: string | null;
+}
+
+export interface MapZone {
+  id: string;
+  label: string;
+  condition: string | null;
+}
+
+export interface Placement {
+  student_id: string;
+  seat: string | null;
+  zone_id: string | null;
+  group: string | null;
+  description: string | null;
+}
+
+export interface ResourceAllocation {
+  resource: string;
+  quantity: number;
+  used_by: string | null;
+}
+
+export interface RoomMap {
+  zones: Array<MapZone>;
+  placements: Array<Placement>;
+  resources: Array<ResourceAllocation>;
+  canvas: Record<string, unknown>;
+}
+
+export interface ClassroomLayout {
+  schema_version: string;
+  classroom_id: string;
+  room_map: RoomMap;
+  anonymization_audit_id: string | null;
+  updated_at: string | null;
+}
+
+export interface EncounterSetup {
+  schema_version: string;
+  present_count: number | null;
+  duration_minutes: number | null;
+  noise_level: NoiseLevel | null;
+  teaching_assistant_present: boolean | null;
+  available_resources: Array<ClassroomResource> | null;
+  room_map: RoomMap | null;
+  notes: string | null;
+}
+
+export interface EncounterSnapshot {
+  schema_version: string;
+  present_count: number | null;
+  duration_minutes: number | null;
+  noise_level: NoiseLevel | null;
+  teaching_assistant_present: boolean | null;
+  available_resources: Array<ClassroomResource> | null;
+  room_map: RoomMap | null;
+  notes: string | null;
+  room_map_origin: "ENCOUNTER" | "HABITUAL" | null;
+}
+
+export interface MaterialLocator {
+  student_id: string | null;
+  page_index: number | null;
+  question_id: string | null;
+  excerpt: string | null;
+}
+
+export interface MaterialUse {
+  material_id: string;
+  kind: "LESSON" | "EXAM" | "SHEET";
+  role: "LESSON" | "REFERENCE" | "EVIDENCE";
+  origin: "PRESET" | "UPLOAD" | "STUDENT_RECORD" | "GENERATED";
+  title: string | null;
+  content_hash: string | null;
+  locators: Array<MaterialLocator>;
+  note: string | null;
+  snapshot: Record<string, unknown> | null;
+}
+
+export interface Activity {
+  schema_version: string;
+  id: string;
+  simulation_id: string;
+  page_index: number | null;
+  position: number;
+  title: string;
+  description: string | null;
+  grouping: string | null;
+  adaptation_ids: Array<string>;
+  anonymization_audit_id: string | null;
+  created_at: string;
+}
+
+export interface SheetOrigin {
+  material_id: string | null;
+  page_index: number | null;
+  question_id: string | null;
+  excerpt: string | null;
+}
+
+export interface SheetTeacherView {
+  evidence: Array<EvidenceRef>;
+  observations: string | null;
+  rationale: string | null;
+}
+
+export interface SheetVersion {
+  schema_version: string;
+  id: string;
+  simulation_id: string;
+  activity_id: string;
+  kind: "BASE" | "ADAPTED";
+  base_sheet_id: string | null;
+  derived_from: string | null;
+  status: "DRAFT" | "APPROVED";
+  title: string;
+  recipients: Array<string>;
+  recipient_pseudonyms: Array<string>;
+  origin: SheetOrigin | null;
+  applied_supports: Array<string>;
+  content: Record<string, unknown>;
+  teacher_view: SheetTeacherView;
+  anonymization_audit_id: string | null;
+  created_at: string;
+  updated_at: string;
+  approved_at: string | null;
+}
+
+export interface StudentSheetCopy {
+  schema_version: string;
+  sheet_id: string;
+  title: string;
+  content: Record<string, unknown>;
+  approved_at: string;
+}
