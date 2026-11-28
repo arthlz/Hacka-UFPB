@@ -92,6 +92,20 @@ def test_score_between_prompt_attempt_and_solution(text, expected):
     assert gap.mastered_skills == [f"Equação linear direta ({q})" for q in expected]
 
 
+@pytest.mark.parametrize(
+    ("options", "mastered"),
+    [
+        ("x = 4 | x = 5 ✓ | x = 6", True),
+        ("x = 5 ✓ | x = 4", True),
+        ("x = 4 | x = 5 | x = 6", False),
+        ("x = 4 | x = 5 ✗", False),
+    ],
+)
+def test_only_marked_options_supply_correction(options, mastered):
+    gap = gaps({"exam_id": "exam_test", "exam_pages": [f"Q2: {options}"]})
+    assert bool(gap.mastered_skills) == mastered
+
+
 def test_numbered_answer_key_does_not_generate_student_evidence():
     pages = [
         "Q1: Resposta: x = 4. Incorreto. Gabarito: x = 5. Correto.\n"

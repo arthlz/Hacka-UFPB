@@ -40,10 +40,6 @@ GRADED_LINEAR_ANSWER = re.compile(
     r"(?:\s*,\s*\d+(?:[.,]\d+)?\s+pontos?)?(?:[.!](?=\s|$)|$)",
     re.I,
 )
-UNMARKED_ANSWER = re.compile(
-    rf"(?:^|[.!?;]\s*|\blogo\s+)[ \t]*(?:{LINEAR_RESULT}|em branco)\s*[.!]?\Z",
-    re.I | re.M,
-)
 
 
 def has_correct_linear_answer(text):
@@ -64,8 +60,6 @@ def has_correct_linear_answer(text):
                 mark = result["mark"].strip("() ")
                 positive = re.fullmatch(POSITIVE_MARK, mark, re.I)
                 return result["value"] == "5" and positive is not None
-            if UNMARKED_ANSWER.search(field):
-                return False
         if answer or not QUESTION_PROMPT.fullmatch(section.strip()):
             return False
     return False
