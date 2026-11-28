@@ -13,8 +13,10 @@ MultiPartParser.spool_max_size = MAX_BODY
 
 
 class BodyLimit:
-    def __init__(self, app):
+    def __init__(self, app, max_body=MAX_BODY, message="Reduza o arquivo para até 15 MB."):
         self.app = app
+        self.max_body = max_body
+        self.message = message
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http" or scope["method"] not in ("POST", "PUT", "PATCH"):
@@ -25,11 +27,11 @@ class BodyLimit:
             if message["type"] == "http.disconnect":
                 return
             chunk = message.get("body", b"")
-            if len(data) + len(chunk) > MAX_BODY:
+            if len(data) + len(chunk) > self.max_body:
                 req_id = scope.get("state", {}).get("request_id") or new_id("req")
                 body = ApiError(
                     code="PAYLOAD_TOO_LARGE",
-                    message="Reduza o arquivo para até 15 MB.",
+                    message=self.message,
                     request_id=req_id,
                 )
                 return await JSONResponse(

@@ -12,6 +12,7 @@ from starlette.exceptions import HTTPException
 from app.agents.jobs import Jobs
 from app.agents.router import MockProvider
 from app.api.body_limit import BodyLimit
+from app.api.practice import router as practice
 from app.api.rate_limit import RateLimiter
 from app.common import ApiProblem, new_id
 from app.config import Settings
@@ -222,6 +223,7 @@ def create_app(settings=None):
     from app.api.post_lesson import router as post_lesson
 
     app.include_router(post_lesson)
+    app.include_router(practice)
     for table in ("students", "lessons"):
         app.add_api_route(
             f"/api/{table}", list_endpoint(table), methods=["GET"], name=f"list_{table}"
