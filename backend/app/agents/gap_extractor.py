@@ -6,13 +6,23 @@ from app.schemas.student import ErrorPattern, EvidenceRef, TechnicalGapMap
 # O mock reconhece a resposta da fixture acompanhada de uma marca de correção
 # completa. Uma palavra de uma pergunta ("Correto ou incorreto?") não é nota.
 POSITIVE_MARK = r"(?:corret[oa]|[✓✔])"
+GRADE_LABEL = re.compile(r"\bcorreção(?:\s+da\s+resposta)?\s*:", re.I)
+ANSWER_LABEL = re.compile(r"\bresposta\s*:\s*", re.I)
 GRADED_LINEAR_ANSWER = re.compile(
     r"\bx\s*=\s*5\b\s*[.,:;!–—-]?\s*"
-    r"(?:correção(?:\s+da\s+resposta)?\s*:\s*)?"
+    r"(?:correção:\s*)?"
     rf"(?:\(\s*{POSITIVE_MARK}\s*\)|{POSITIVE_MARK})"
-    r"(?:\s*,\s*\d+(?:[.,]\d+)?\s+pontos?)?[.!]?\s*\Z",
-    re.I,
+    r"(?:\s*,\s*\d+(?:[.,]\d+)?\s+pontos?)?(?:[.!](?=\s|$)|[ \t]*$)",
+    re.I | re.M,
 )
+
+
+def has_correct_linear_answer(text):
+    text = GRADE_LABEL.sub("correção:", text)
+    answer = ANSWER_LABEL.search(text)
+    if answer:
+        return GRADED_LINEAR_ANSWER.match(text, answer.end()) is not None
+    return GRADED_LINEAR_ANSWER.search(text) is not None
 
 
 def gaps(payload):
@@ -21,11 +31,12 @@ def gaps(payload):
         for match in re.finditer(
             r"\b(Q[1-4])\b\s*[:.)-]?\s*(.*?)(?=\bQ[1-4]\b|\Z)", text, re.S | re.I
         ):
-            question, excerpt = match[1].upper(), " ".join(match[2].split())
+            question = match[1].upper()
             if question in ("Q1", "Q2"):
-                if GRADED_LINEAR_ANSWER.search(excerpt):
+                if has_correct_linear_answer(match[2]):
                     mastered.append(f"Equação linear direta ({question})")
                 continue
+            excerpt = " ".join(match[2].split())
             if question == "Q3":
                 indicator = re.search("em branco|não entendi", excerpt, re.I)
                 topic, barrier = "Leitura de enunciados longos", "TEXT_COMPREHENSION"
