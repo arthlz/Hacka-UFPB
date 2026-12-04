@@ -132,6 +132,28 @@
     background-size: 100%;
   }
 
+  /* O botão nativo de escolher arquivo, no desenho do botão secundário. */
+  input[type="file"]::file-selector-button {
+    margin-right: 0.75rem;
+    min-height: 2.5rem;
+    padding: 0 0.875rem;
+    border: 1px solid theme("colors.line.strong");
+    border-radius: theme("borderRadius.control");
+    background: theme("colors.sheet");
+    color: theme("colors.ink.DEFAULT");
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 150ms ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    input[type="file"]::file-selector-button:hover {
+      border-color: theme("colors.ink.DEFAULT");
+    }
+  }
+
   input[type="checkbox"]:disabled,
   input[type="radio"]:disabled {
     cursor: not-allowed;
