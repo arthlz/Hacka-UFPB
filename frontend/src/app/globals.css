@@ -202,6 +202,74 @@
   transition: color 150ms ease;
 }
 
+/*
+ * Entrada da página inicial, uma vez, ao carregar: o título sobe linha a linha,
+ * depois o texto e os botões, e por fim a janela do produto assenta.
+ */
+.enter-line {
+  display: block;
+  overflow: hidden;
+  /* Folga para as hastes descendentes não serem cortadas pela máscara. */
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
+}
+
+.enter-line > span {
+  display: block;
+  animation: line-rise 800ms var(--ease-out) both;
+}
+
+.enter-line:nth-child(2) > span {
+  animation-delay: 90ms;
+}
+
+.enter-fade {
+  animation: fade-rise 700ms var(--ease-out) 260ms both;
+}
+
+.enter-frame {
+  animation: frame-settle 900ms var(--ease-out) 380ms both;
+}
+
+@keyframes line-rise {
+  from {
+    transform: translateY(108%);
+  }
+}
+
+@keyframes fade-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes frame-settle {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.985);
+  }
+}
+
+/* Troca de página no resumo: o desfoque curto une o texto que sai ao que entra. */
+.swap-in {
+  animation: swap-in 240ms var(--ease-out) both;
+}
+
+@keyframes swap-in {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+    transform: translateY(4px);
+  }
+}
+
+.ruler-slot {
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
+}
+
 /* Marcas da régua: a única animação que não responde a um clique. */
 @keyframes mark-land {
   from {

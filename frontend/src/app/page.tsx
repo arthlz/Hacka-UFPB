@@ -4,7 +4,6 @@ import { SiteHeader } from "../components/SiteHeader";
 import { GuestLink } from "../components/auth/GuestLink";
 import { DemoProvider } from "../components/landing/DemoContext";
 import { HeroStage } from "../components/landing/HeroStage";
-import { PageBrief } from "../components/landing/PageBrief";
 import { TwoRooms } from "../components/landing/TwoRooms";
 import { buttonClass } from "../components/ui/Button";
 
@@ -50,49 +49,45 @@ export default function Landing() {
       <SiteHeader variant="site" />
       <main id="conteudo" tabIndex={-1} className="outline-none">
         <DemoProvider>
-          <section className="mx-auto max-w-[84rem] px-4 pb-16 pt-10 sm:px-6 sm:pt-16">
-            <div className="grid gap-12 lg:grid-cols-[minmax(0,1.04fr)_minmax(0,0.96fr)] lg:gap-14 xl:gap-20">
-              <div className="lg:col-start-1 lg:row-start-1">
-                <h1 className="max-w-[22ch] text-[2rem] leading-[1.08] sm:text-3xl lg:text-4xl">
-                  Teste a aula antes de dar a aula.
-                </h1>
-                <p className="mt-5 max-w-[46ch] text-lg text-ink-soft">
-                  Descreva a sala e envie o material. Alunos simulados a partir de
-                  provas corrigidas leem página por página e mostram onde se
-                  perdem. O plano volta com o que fazer em cada momento, só com o
-                  que a sua sala tem.
+          <section className="wrap pb-16 pt-8 lg:pb-24" data-enter>
+            <div className="grid items-end gap-x-12 gap-y-6 lg:grid-cols-12">
+              <h1 className="text-[2.5rem] leading-[1.02] tracking-[-0.035em] sm:text-4xl lg:col-span-7 xl:text-[4.25rem] xl:tracking-[-0.042em]">
+                <span className="enter-line">
+                  <span>Teste a aula antes</span>
+                </span>
+                <span className="enter-line">
+                  <span>de dar a aula.</span>
+                </span>
+              </h1>
+              <div className="enter-fade lg:col-span-5 lg:pb-1.5">
+                <p className="max-w-[46ch] text-ink-soft">
+                  Envie o PDF da aula e descreva a sala. Alunos simulados a partir
+                  de provas corrigidas mostram, página por página, onde travam e
+                  o que fazer com o que a sala tem.
                 </p>
-                <div className="mt-7 flex flex-wrap gap-3">
-                  <Link href="/entrar" className={buttonClass({ size: "lg" })}>
-                    Entrar
-                  </Link>
+                <div className="mt-5 flex flex-wrap gap-3">
                   <GuestLink
                     href={EXAMPLE_HREF}
-                    className={buttonClass({ size: "lg", variant: "secondary" })}
+                    className={buttonClass({ size: "lg", className: "w-full sm:w-auto" })}
                   >
                     Testar a aula de exemplo
                   </GuestLink>
+                  <Link
+                    href="/entrar"
+                    className={buttonClass({
+                      size: "lg",
+                      variant: "secondary",
+                      className: "w-full sm:w-auto",
+                    })}
+                  >
+                    Entrar
+                  </Link>
                 </div>
-                <p className="mt-4 text-sm text-ink-soft">
-                  Vai avaliar a demonstração?{" "}
-                  <GuestLink href="/planejar" className="font-bold text-mark-deep">
-                    Entrar sem cadastro
-                  </GuestLink>{" "}
-                  ou{" "}
-                  <GuestLink href="/orquestrar" className="font-bold text-mark-deep">
-                    orquestrar turma e aula com o DeepSeek ao vivo
-                  </GuestLink>
-                  .
-                </p>
               </div>
+            </div>
 
-              <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
-                <HeroStage />
-              </div>
-
-              <div className="lg:col-start-1 lg:row-start-2">
-                <PageBrief />
-              </div>
+            <div className="enter-frame mt-8">
+              <HeroStage />
             </div>
           </section>
 
