@@ -1,9 +1,9 @@
 "use client";
 
 import { Check, Lock, Plus } from "lucide-react";
-import Link from "next/link";
 
 import { cn } from "../../lib/cn";
+import { Wordmark } from "../SiteHeader";
 import { joinList, roomShortName } from "../../lib/labels";
 import type { ClassroomContext } from "../../types/domain";
 
@@ -33,16 +33,14 @@ function TurmaButton({
       aria-current={selected ? "true" : undefined}
       onClick={onSelect}
       className={cn(
-        "block w-full rounded-control border-l-4 px-3 py-2 text-left transition-colors",
-        selected
-          ? "border-hi bg-white/10"
-          : "border-transparent hover:bg-white/5",
+        "btn block w-full rounded-control px-3 py-2 text-left",
+        selected ? "bg-white/10" : "hover:bg-white/[0.06]",
       )}
     >
-      <span className="block font-display text-lg font-bold leading-tight">
+      <span className="block font-semibold leading-snug">
         {roomShortName(turma.name)}
       </span>
-      <span className="block text-sm text-white/75">
+      <span className="block text-sm text-white/60">
         {turma.grade_level}, {turma.subject}
       </span>
     </button>
@@ -128,7 +126,7 @@ export function WorkspaceSidebar({
       <li key={turma.id}>
         <TurmaButton turma={turma} selected={selected} onSelect={() => onSelect(turma.id)} />
         {selected && progress ? (
-          <ol className="mb-2 ml-4 mt-1 space-y-1 border-l border-white/25 pl-3" aria-label="Etapas da turma">
+          <ol className="mb-2 ml-4 mt-1 space-y-1 border-l border-white/15 pl-3" aria-label="Etapas da turma">
             {steps.map((item, index) => {
               const current = item.id === step;
               return (
@@ -141,8 +139,8 @@ export function WorkspaceSidebar({
                       if (!item.locked) onStep(item.id);
                     }}
                     className={cn(
-                      "flex w-full items-start gap-2.5 rounded-control px-2 py-1.5 text-left transition-colors",
-                      current && "bg-white text-board-deep",
+                      "btn flex w-full items-start gap-2.5 rounded-control px-2 py-1.5 text-left",
+                      current && "bg-white text-board-night",
                       !current && !item.locked && "hover:bg-white/10",
                       item.locked && "cursor-not-allowed text-white/65",
                     )}
@@ -150,9 +148,9 @@ export function WorkspaceSidebar({
                     <span
                       aria-hidden="true"
                       className={cn(
-                        "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold tabular-nums",
-                        current ? "border-board-deep" : "border-current",
-                        item.done && !current && "border-hi bg-hi text-board-deep",
+                        "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-[1.5px] text-xs font-semibold tabular-nums",
+                        current ? "border-board-night" : "border-white/50",
+                        item.done && !current && "border-hi bg-hi text-board-night",
                       )}
                     >
                       {item.locked ? (
@@ -164,8 +162,8 @@ export function WorkspaceSidebar({
                       )}
                     </span>
                     <span className="min-w-0">
-                      <span className="block font-bold leading-snug">{item.label}</span>
-                      <span className={cn("block text-sm", current ? "text-ink-soft" : "text-white/75")}>
+                      <span className="block font-semibold leading-snug">{item.label}</span>
+                      <span className={cn("block text-sm", current ? "text-ink-soft" : "text-white/60")}>
                         {item.hint}
                         {item.locked ? <span className="sr-only"> (etapa bloqueada)</span> : null}
                       </span>
@@ -181,39 +179,27 @@ export function WorkspaceSidebar({
   };
 
   return (
-    <aside className="on-board bg-board-deep text-white print:hidden lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto">
-      <div className="flex h-full flex-col gap-6 px-4 py-5">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2.5 font-display text-lg font-bold leading-none text-white no-underline"
-        >
-          <span aria-hidden="true" className="flex h-7 items-end gap-[3px]">
-            <span className="h-3 w-[3px] bg-white" />
-            <span className="h-5 w-[3px] bg-white" />
-            <span className="h-7 w-[3px] rotate-[14deg] rounded-full bg-hi" />
-            <span className="h-5 w-[3px] bg-white" />
-            <span className="h-3 w-[3px] bg-white" />
-          </span>
-          Isaila
-        </Link>
+    <aside className="on-board bg-board-night text-white print:hidden lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto">
+      <div className="flex h-full flex-col gap-7 px-4 py-5">
+        <Wordmark tone="light" />
 
         <nav aria-label="Turmas" className="space-y-5">
           <div>
-            <h2 className="px-3 font-sans text-sm font-bold text-white/75">Suas turmas</h2>
+            <h2 className="px-3 font-sans text-sm font-medium text-white/60">Suas turmas</h2>
             {own.length ? (
               <ul className="mt-2 space-y-1">{own.map(renderTurma)}</ul>
             ) : (
-              <p className="mt-2 px-3 text-sm text-white/75">Nenhuma turma cadastrada ainda.</p>
+              <p className="mt-2 px-3 text-sm text-white/60">Nenhuma turma cadastrada ainda.</p>
             )}
             <button
               type="button"
               aria-current={creating ? "true" : undefined}
               onClick={onCreate}
               className={cn(
-                "mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-control border-2 px-3 font-bold transition-colors",
+                "btn mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-control border px-3 font-semibold",
                 creating
-                  ? "border-hi bg-hi text-board-deep"
-                  : "border-white/60 hover:border-white hover:bg-white/10",
+                  ? "border-hi bg-hi text-board-night"
+                  : "border-white/25 hover:border-white/60 hover:bg-white/10",
               )}
             >
               <Plus aria-hidden="true" className="h-5 w-5" />
@@ -223,7 +209,7 @@ export function WorkspaceSidebar({
 
           {presets.length ? (
             <div>
-              <h2 className="px-3 font-sans text-sm font-bold text-white/75">Turmas de exemplo</h2>
+              <h2 className="px-3 font-sans text-sm font-medium text-white/60">Turmas de exemplo</h2>
               <ul className="mt-2 space-y-1">{presets.map(renderTurma)}</ul>
             </div>
           ) : null}

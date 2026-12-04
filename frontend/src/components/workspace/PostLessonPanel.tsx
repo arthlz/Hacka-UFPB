@@ -487,9 +487,9 @@ export function PostLessonPanel({ simulation }: { simulation: SimulationRecord }
                         entry.adaptation_id
                       )}
                       {entry.applied && entry.worked ? (
-                        <> — {OUTCOME_LABELS[entry.worked] ?? entry.worked}</>
+                        <>, {OUTCOME_LABELS[entry.worked] ?? entry.worked}</>
                       ) : null}
-                      {entry.note ? <span className="text-ink-soft"> — {entry.note}</span> : null}
+                      {entry.note ? <span className="text-ink-soft">, {entry.note}</span> : null}
                     </span>
                   </li>
                 );
@@ -509,20 +509,20 @@ export function PostLessonPanel({ simulation }: { simulation: SimulationRecord }
                   <strong>
                     {entry.pseudonym ? studentName(entry.pseudonym) : entry.student_id}
                   </strong>
-                  {!entry.attended ? " — faltou" : ""}
+                  {!entry.attended ? ", faltou" : ""}
                   {entry.participated ? (
-                    <> — participou: {OUTCOME_LABELS[entry.participated] ?? entry.participated}</>
+                    <>, participou: {OUTCOME_LABELS[entry.participated] ?? entry.participated}</>
                   ) : null}
                   {entry.completed_activity ? (
                     <>
                       {" "}
-                      — atividade: {OUTCOME_LABELS[entry.completed_activity] ?? entry.completed_activity}
+                      , atividade: {OUTCOME_LABELS[entry.completed_activity] ?? entry.completed_activity}
                     </>
                   ) : null}
                   {entry.needed_support != null ? (
-                    <> — {entry.needed_support ? "precisou de apoio" : "sem apoio extra"}</>
+                    <>, {entry.needed_support ? "precisou de apoio" : "sem apoio extra"}</>
                   ) : null}
-                  {entry.note ? <span className="text-ink-soft"> — {entry.note}</span> : null}
+                  {entry.note ? <span className="text-ink-soft">, {entry.note}</span> : null}
                 </li>
               ))}
             </ul>

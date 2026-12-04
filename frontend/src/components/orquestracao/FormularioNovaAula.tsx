@@ -168,9 +168,9 @@ export function FormularioNovaAula({
         <div>
           <h2 className="text-xl">Planejar nova aula para {turma.nome}</h2>
           <p className="mt-1 text-sm text-ink-soft">
-            {turma.turma.serie} · {turma.turma.total_alunos} alunos ·{" "}
-            <strong>{turma.sala.total_cadeiras} cadeiras confirmadas</strong> ·{" "}
-            {turma.turma.duracao_min} min · recursos:{" "}
+            {turma.turma.serie}, {turma.turma.total_alunos} alunos,{" "}
+            <strong>{turma.sala.total_cadeiras} cadeiras confirmadas</strong>,{" "}
+            {turma.turma.duracao_min} min. Recursos:{" "}
             {turma.turma.recursos.map((r) => RECURSO_ORQ_ROTULOS[r]).join(", ")}.
           </p>
           {turma.alunos.length ? (
@@ -228,7 +228,7 @@ export function FormularioNovaAula({
             </p>
             <p className="text-xs text-ink-soft">
               Sugerimos pelas habilidades do {turma.turma.serie} ligadas ao assunto que você
-              digitou. Você só confirma — não precisa abrir o documento da BNCC para descobrir o
+              digitou. Você só confirma, sem abrir o documento da BNCC para descobrir o
               código.
             </p>
           </div>
@@ -299,7 +299,7 @@ export function FormularioNovaAula({
             <BookOpen aria-hidden="true" className="h-5 w-5 text-board" />
             <div>
               <p className="text-sm font-bold text-ink">
-                Conteúdo base da aula — opcional (ex.: capítulo do livro didático ou apostila)
+                Conteúdo base da aula, opcional (ex.: capítulo do livro didático ou apostila)
               </p>
               <p className="text-xs text-ink-soft">
                 Usado pelos agentes para ancorar exemplos e exercícios e para gerar o{" "}
@@ -330,7 +330,7 @@ export function FormularioNovaAula({
           <input
             value={tituloBase}
             onChange={(e) => setTituloBase(e.target.value)}
-            placeholder="Ex.: Capítulo 4 — Livro do 7º Ano: Equações do 1º grau"
+            placeholder="Ex.: Capítulo 4 do livro do 7º ano, equações do 1º grau"
             className="field"
           />
         </label>
@@ -373,7 +373,7 @@ export function FormularioNovaAula({
           isLoading={iniciando || emExecucao}
           icon={<Play aria-hidden="true" className="h-5 w-5" />}
         >
-          {emExecucao ? "Orquestração em andamento…" : "Executar orquestração multiagente (DeepSeek)"}
+          {emExecucao ? "Os agentes estão discutindo…" : "Montar o plano com os agentes"}
         </Button>
       </div>
 

@@ -211,26 +211,32 @@ function Workspace() {
       />
 
       <div className="min-w-0">
-        <div className="flex items-center justify-between gap-x-6 gap-y-2 border-b border-line px-4 py-3 max-md:flex-wrap sm:px-8 print:hidden">
+        <div className="flex items-center justify-between gap-x-6 gap-y-2 border-b border-line px-4 py-3 max-md:flex-wrap sm:px-10 print:hidden">
           <ServiceStatus />
-          <div className="flex shrink-0 items-center gap-4">
-            <Link href="/orquestrar" className="text-sm font-bold text-ink">
-              Orquestrar turma e aula
+          <div className="flex shrink-0 items-center gap-5">
+            <Link
+              href="/orquestrar"
+              className="nav-link text-sm font-medium text-ink-soft no-underline hover:text-ink"
+            >
+              Orquestração ao vivo
             </Link>
-            <Link href="/ajuda" className="text-sm font-bold text-ink">
+            <Link
+              href="/ajuda"
+              className="nav-link text-sm font-medium text-ink-soft no-underline hover:text-ink"
+            >
               Como usar
             </Link>
-            <ReadingToggle />
+            <ReadingToggle compact />
             <Link
               href={teacher ? "/cadastro" : "/entrar"}
-              className="text-sm font-bold text-ink"
+              className="nav-link text-sm font-medium text-ink-soft no-underline hover:text-ink"
             >
               {teacher ? firstName(teacher) : "Entrar"}
             </Link>
           </div>
         </div>
 
-        <main id="conteudo" tabIndex={-1} className="px-4 pb-20 pt-8 outline-none sm:px-8">
+        <main id="conteudo" tabIndex={-1} className="px-4 pb-24 pt-10 outline-none sm:px-10">
           {listError ? (
             <div role="alert" className="notice notice-error max-w-2xl space-y-3">
               <p className="font-bold">Não foi possível carregar as turmas.</p>
@@ -256,7 +262,7 @@ function Workspace() {
                   Quer ver como fica antes?{" "}
                   <button
                     type="button"
-                    className="font-bold text-pen underline underline-offset-4"
+                    className="font-semibold underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
                     onClick={() => select(presets[0].id)}
                   >
                     Abrir a turma de exemplo
@@ -282,7 +288,7 @@ function Workspace() {
                 <p className="text-ink-soft">
                   {roomShortName(classroom.name)}, {classroom.grade_level}, {classroom.subject}
                 </p>
-                <h1 className="mt-1 text-2xl sm:text-3xl">{STEP_TITLES[current]}</h1>
+                <h1 className="mt-1 text-2xl lg:text-3xl">{STEP_TITLES[current]}</h1>
               </header>
 
               {current === "sala" ? (

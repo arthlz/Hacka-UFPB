@@ -2,7 +2,6 @@
 
 import { Check, Circle, Info } from "lucide-react";
 
-import { Badge } from "../ui/Badge";
 import type { TurmaOrquestrada } from "../../lib/orquestracaoApi";
 
 interface ItemProps {
@@ -21,12 +20,12 @@ function Item({ pronto, titulo, detalhe, opcional }: ItemProps) {
         className={cnIcone(pronto, opcional)}
       />
       <div className="min-w-0">
-        <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-ink">
+        <p className="text-sm font-semibold text-ink">
           {titulo}
-          {opcional ? <Badge tone="info">opcional</Badge> : null}
-          {!opcional && !pronto ? <Badge tone="warning">falta</Badge> : null}
+          {opcional ? <span className="font-normal text-ink-faint"> (opcional)</span> : null}
+          {!opcional && !pronto ? <span className="font-normal text-hi-deep"> (falta)</span> : null}
         </p>
-        <p className="text-xs text-ink-soft">{detalhe}</p>
+        <p className="text-sm text-ink-soft">{detalhe}</p>
       </div>
     </li>
   );
@@ -50,20 +49,18 @@ export function ChecklistEntradas({
   const salaConfirmada = Boolean(turma && turma.sala.total_cadeiras > 0);
 
   return (
-    <section className="rounded-card border border-line bg-sheet p-4 print:hidden">
+    <section className="rounded-card border border-line bg-sheet p-5 shadow-sheet sm:p-6 print:hidden">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-bold">O que o professor fornece</h2>
-        <span className="inline-flex items-center gap-1.5 text-xs text-ink-soft">
-          <Info aria-hidden="true" className="h-3.5 w-3.5" />
-          Nada disso é inventado pelos agentes: eles só decidem o plano e os assentos.
+        <h2 className="text-lg font-semibold">O que você informa</h2>
+        <span className="inline-flex items-center gap-1.5 text-sm text-ink-soft">
+          <Info aria-hidden="true" className="h-4 w-4" />
+          Os agentes não inventam nada disto. Eles decidem o plano e os assentos.
         </span>
       </div>
 
-      <div className="mt-3 grid gap-4 sm:grid-cols-2">
+      <div className="mt-5 grid gap-x-10 gap-y-6 sm:grid-cols-2">
         <div>
-          <p className="mb-2 text-xs font-bold uppercase tracking-wide text-ink-faint">
-            Antes de iniciar
-          </p>
+          <p className="mb-3 text-sm font-semibold text-ink-soft">Antes de começar</p>
           <ul className="space-y-3">
             <Item
               pronto={temTurma}
@@ -77,32 +74,30 @@ export function ChecklistEntradas({
             />
             <Item
               pronto={temAlunos}
-              titulo="Cada aluno com especificidade"
+              titulo="Cada aluno acompanhado"
               detalhe="Descrição livre do que trava e do que ajuda, mais a posição atual na sala."
             />
             <Item
               pronto={salaConfirmada}
-              titulo="Fotos da sala e confirmação das cadeiras"
-              detalhe="A leitura visual é conferida pelo professor: número de cadeiras, grade e estruturas."
+              titulo="Fotos da sala e número de cadeiras"
+              detalhe="Você confere o que a IA leu nas fotos: cadeiras, fileiras, quadro, porta e janelas."
             />
             <Item
               pronto={aulaIniciada}
               titulo="Disciplina, assunto e habilidade da BNCC"
-              detalhe="Você digita o assunto e o sistema sugere a habilidade; basta confirmar, sem consultar a BNCC."
+              detalhe="Você digita o assunto e o sistema sugere a habilidade. Basta confirmar."
             />
           </ul>
         </div>
 
         <div>
-          <p className="mb-2 text-xs font-bold uppercase tracking-wide text-ink-faint">
-            Pode entrar depois
-          </p>
+          <p className="mb-3 text-sm font-semibold text-ink-soft">Pode entrar depois</p>
           <ul className="space-y-3">
             <Item
               opcional
               pronto={false}
               titulo="Capítulo ou texto base do livro"
-              detalhe="Entra na aula e no documento base de slides; sem ele o plano sai só com o assunto."
+              detalhe="Entra na aula e no roteiro de slides. Sem ele, o plano sai só com o assunto."
             />
             <Item
               opcional

@@ -113,7 +113,7 @@ export function GradeEditorSala({
                   type="button"
                   onClick={() => onClicarCelula(p)}
                   aria-label={descricaoAcessivel}
-                  title={`${descricaoAcessivel} — clique para aplicar "${pincelAtivo}"`}
+                  title={`${descricaoAcessivel}. Clique para aplicar "${pincelAtivo}"`}
                   className={cn(
                     "flex min-h-12 flex-col items-center justify-center rounded-control border px-1 py-1.5 text-xs transition-colors",
                     semCadeira
@@ -243,7 +243,7 @@ export function ComparadorSalaViva({
       <div className="grid gap-6 lg:grid-cols-[1.25fr_0.85fr]">
         <div className="surface space-y-3">
           <div className="rounded-control border border-board-line bg-board-tint px-3 py-1.5 text-center text-xs font-bold text-board">
-            {frente} · {sala.total_cadeiras} cadeiras confirmadas
+            {frente}, {sala.total_cadeiras} cadeiras confirmadas
           </div>
 
           <div className="flex items-stretch gap-2">

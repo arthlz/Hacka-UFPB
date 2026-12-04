@@ -2,21 +2,36 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --font-text: "Schibsted Grotesk Variable", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+  /* Curvas de movimento: saída forte para o que entra, vai-e-volta para o que viaja. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --header-h: 4rem;
+}
+
 @layer base {
   html {
     color-scheme: light;
     scroll-behavior: smooth;
-    scroll-padding-top: 6rem;
+    scroll-padding-top: calc(var(--header-h) + 1.5rem);
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
     @apply bg-paper font-sans text-base text-ink antialiased;
     min-height: 100vh;
+    font-optical-sizing: auto;
+    font-kerning: normal;
+    text-rendering: optimizeLegibility;
+    -webkit-tap-highlight-color: transparent;
   }
 
   :focus-visible {
-    outline: 3px solid theme("colors.pen.DEFAULT");
-    outline-offset: 2px;
+    outline: 2px solid theme("colors.ink.DEFAULT");
+    outline-offset: 3px;
+    border-radius: 4px;
   }
 
   ::selection {
@@ -33,11 +48,28 @@
   h3,
   h4,
   h5 {
-    @apply font-sans font-bold text-ink;
+    @apply font-sans font-semibold text-ink;
   }
 
+  p,
+  li,
+  dd {
+    text-wrap: pretty;
+  }
+
+  /* Link de texto: tinta do texto sobre um fio fino, que escurece ao passar. */
   a {
-    @apply text-pen underline underline-offset-4;
+    @apply text-ink underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+    text-decoration-color: rgb(15 26 22 / 0.32);
+    transition: text-decoration-color 150ms ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    a:hover {
+      text-decoration-color: currentColor;
+    }
   }
 
   mark {
@@ -53,25 +85,106 @@
   textarea,
   button {
     font: inherit;
+    letter-spacing: inherit;
   }
 
+  button,
+  [role="button"],
+  label,
+  summary {
+    touch-action: manipulation;
+  }
+
+  /* Caixas e bolinhas de marcar desenhadas no mesmo traço dos campos. */
   input[type="checkbox"],
   input[type="radio"] {
-    accent-color: theme("colors.board.DEFAULT");
+    appearance: none;
+    flex-shrink: 0;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+    border: 1.5px solid theme("colors.line.strong");
+    border-radius: 6px;
+    background: theme("colors.sheet") center / 0.8rem no-repeat;
+    cursor: pointer;
+    vertical-align: -0.2em;
+    transition:
+      background-color 120ms ease,
+      border-color 120ms ease;
+  }
+
+  input[type="radio"] {
+    border-radius: 999px;
+  }
+
+  input[type="checkbox"]:checked,
+  input[type="radio"]:checked {
+    border-color: theme("colors.board.DEFAULT");
+    background-color: theme("colors.board.DEFAULT");
+  }
+
+  input[type="checkbox"]:checked {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E");
+  }
+
+  input[type="radio"]:checked {
+    background-image: radial-gradient(circle, white 0 36%, transparent 40%);
+    background-size: 100%;
+  }
+
+  /* O botão nativo de escolher arquivo, no desenho do botão secundário. */
+  input[type="file"]::file-selector-button {
+    margin-right: 0.75rem;
+    min-height: 2.5rem;
+    padding: 0 0.875rem;
+    border: 1px solid theme("colors.line.strong");
+    border-radius: theme("borderRadius.control");
+    background: theme("colors.sheet");
+    color: theme("colors.ink.DEFAULT");
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 150ms ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    input[type="file"]::file-selector-button:hover {
+      border-color: theme("colors.ink.DEFAULT");
+    }
+  }
+
+  input[type="checkbox"]:disabled,
+  input[type="radio"]:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    input[type="checkbox"]:not(:checked):not(:disabled):hover,
+    input[type="radio"]:not(:checked):not(:disabled):hover {
+      border-color: theme("colors.ink.soft");
+    }
   }
 }
 
 @layer components {
   .skip-link {
-    @apply fixed left-4 top-4 z-50 -translate-y-24 rounded-control bg-ink px-4 py-3 text-sm font-bold text-white no-underline transition-transform;
+    @apply fixed left-4 top-4 z-[60] -translate-y-24 rounded-control bg-ink px-4 py-3 text-sm font-semibold text-white no-underline;
+    transition: transform 200ms var(--ease-out);
   }
 
   .skip-link:focus {
     @apply translate-y-0;
   }
 
+  /* As margens da página: todo bloco alinha nestas duas linhas. */
+  .wrap {
+    @apply mx-auto w-full max-w-wrap px-5 sm:px-8;
+  }
+
   .surface {
-    @apply rounded-card border border-line bg-sheet p-5;
+    @apply rounded-card border border-line bg-sheet p-5 shadow-sheet;
   }
 
   .muted {
@@ -79,15 +192,47 @@
   }
 
   .field-label {
-    @apply block text-sm font-bold text-ink;
+    @apply block text-sm font-semibold text-ink;
   }
 
   .field {
-    @apply mt-1 min-h-11 w-full rounded-control border border-line-strong bg-sheet px-3 py-2 font-normal text-ink;
+    @apply mt-1.5 min-h-12 w-full rounded-control border border-line-strong bg-sheet px-3.5 py-2 font-normal text-ink;
+    transition:
+      border-color 150ms ease,
+      box-shadow 150ms ease;
+  }
+
+  select.field {
+    appearance: none;
+    padding-right: 2.5rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2346524D' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.875rem center;
+    background-size: 1rem;
+  }
+
+  .field::placeholder {
+    color: theme("colors.ink.faint");
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .field:hover {
+      border-color: theme("colors.ink.soft");
+    }
+  }
+
+  .field:focus-visible {
+    outline: none;
+    border-color: theme("colors.board.DEFAULT");
+    box-shadow: 0 0 0 4px theme("colors.board.tint");
   }
 
   .field[aria-invalid="true"] {
     @apply border-mark;
+  }
+
+  .field[aria-invalid="true"]:focus-visible {
+    box-shadow: 0 0 0 4px theme("colors.mark.tint");
   }
 
   .notice {
@@ -101,6 +246,147 @@
   .notice-error {
     @apply border-mark-line bg-mark-tint text-mark-deep;
   }
+
+  /* Botões: respondem ao toque na hora, encolhendo um pouco. */
+  .btn {
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      color 150ms ease,
+      transform 160ms var(--ease-out);
+  }
+
+  .btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+}
+
+/* Cabeçalho: vidro fosco sobre a página; o fio de baixo aparece ao rolar. */
+.site-header {
+  background: rgb(243 245 241 / 0.82);
+  -webkit-backdrop-filter: saturate(1.6) blur(14px);
+  backdrop-filter: saturate(1.6) blur(14px);
+  box-shadow: 0 1px 0 rgb(15 26 22 / 0);
+  transition: box-shadow 200ms ease;
+}
+
+.site-header[data-scrolled] {
+  box-shadow: 0 1px 0 rgb(15 26 22 / 0.1);
+}
+
+.nav-link {
+  transition: color 150ms ease;
+}
+
+/*
+ * Entrada da página inicial, uma vez, ao carregar: o título sobe linha a linha,
+ * depois o texto e os botões, e por fim a janela do produto assenta.
+ */
+.enter-line {
+  display: block;
+  overflow: hidden;
+  /* Folga para as hastes descendentes não serem cortadas pela máscara. */
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
+}
+
+.enter-line > span {
+  display: block;
+  animation: line-rise 800ms var(--ease-out) both;
+}
+
+.enter-line:nth-child(2) > span {
+  animation-delay: 90ms;
+}
+
+.enter-fade {
+  animation: fade-rise 700ms var(--ease-out) 260ms both;
+}
+
+.enter-frame {
+  animation: frame-settle 900ms var(--ease-out) 380ms both;
+}
+
+@keyframes line-rise {
+  from {
+    transform: translateY(108%);
+  }
+}
+
+@keyframes fade-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes frame-settle {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.985);
+  }
+}
+
+/* Troca de página no resumo: o desfoque curto une o texto que sai ao que entra. */
+.swap-in {
+  animation: swap-in 240ms var(--ease-out) both;
+}
+
+@keyframes swap-in {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+    transform: translateY(4px);
+  }
+}
+
+/*
+ * Privacidade: a tarja cobre o dado e o marca-texto passa pelo substituto, uma
+ * vez, quando o quadro entra na tela. Sem script o quadro já aparece pronto.
+ */
+.redact {
+  display: inline-block;
+  height: 1.05em;
+  transform: translateY(0.18em);
+  border-radius: 3px;
+  background: theme("colors.ink.DEFAULT");
+}
+
+mark.stroke {
+  background: linear-gradient(theme("colors.hi.DEFAULT"), theme("colors.hi.DEFAULT")) no-repeat left
+    center / 100% 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .privacy-demo[data-armed]:not([data-seen]) .redact {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  .privacy-demo[data-armed]:not([data-seen]) mark.stroke {
+    background-size: 0% 100%;
+  }
+
+  .privacy-demo .redact {
+    transition: clip-path 520ms var(--ease-in-out);
+  }
+
+  .privacy-demo .redact:nth-of-type(3) {
+    transition-delay: 160ms;
+  }
+
+  .privacy-demo mark.stroke {
+    transition: background-size 560ms var(--ease-in-out) 620ms;
+  }
+
+  .privacy-demo mark.stroke:last-of-type {
+    transition-delay: 800ms;
+  }
+}
+
+.ruler-slot {
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
 }
 
 /* Marcas da régua: a única animação que não responde a um clique. */
@@ -120,9 +406,14 @@
   animation-delay: calc(var(--mark-order, 0) * 70ms + 200ms);
 }
 
-/* Barra lateral verde-lousa: o foco em sépia sumiria sobre ela. */
+/* Sobre a lousa escura, o foco e os links passam para o claro. */
 .on-board :focus-visible {
   outline-color: theme("colors.hi.DEFAULT");
+}
+
+.on-board a {
+  color: inherit;
+  text-decoration-color: rgb(255 255 255 / 0.4);
 }
 
 /* Mapa da sala. As medidas em cqw acompanham a largura da cena. */
@@ -226,8 +517,10 @@
   }
 }
 
+/* "Letra maior": corpo ampliado e a Atkinson Hyperlegible, desenhada para leitura difícil. */
 html[data-reading="comfortable"] {
   font-size: 118%;
+  --font-text: "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
 }
 
 html[data-reading="comfortable"] body {

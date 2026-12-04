@@ -187,7 +187,7 @@ export function CadastroForm() {
   if (deleted) {
     return (
       <div className="max-w-xl">
-        <h1 className="text-2xl sm:text-3xl">Conta apagada</h1>
+        <h1 className="text-3xl">Conta apagada</h1>
         <p className="mt-4 text-lg text-ink-soft">
           Sua conta e seu cadastro saíram do servidor. As turmas e os alunos
           continuam como estão.
@@ -200,9 +200,9 @@ export function CadastroForm() {
   }
 
   return (
-    <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-16">
+    <div className="grid gap-x-16 gap-y-12 lg:grid-cols-2">
       <div className="max-w-xl">
-        <h1 className="text-2xl sm:text-3xl">
+        <h1 className="text-3xl">
           {editing ? "Seu cadastro" : "Crie seu cadastro"}
         </h1>
         <p className="mt-4 text-lg text-ink-soft">
@@ -213,7 +213,7 @@ export function CadastroForm() {
         {editing ? null : (
           <p className="mt-2 text-sm text-ink-soft">
             Já tem conta?{" "}
-            <Link href="/entrar" className="font-bold text-mark-deep">
+            <Link href="/entrar" className="font-semibold">
               Entrar
             </Link>
             .
@@ -222,7 +222,7 @@ export function CadastroForm() {
 
         <form noValidate onSubmit={submit} className="mt-8 space-y-10">
           <fieldset className="space-y-5">
-            <legend className="font-display text-xl font-bold">Sobre você</legend>
+            <legend className="text-xl font-semibold">Sobre você</legend>
 
             <div>
               <label htmlFor={id("name")} className="field-label">
@@ -241,11 +241,11 @@ export function CadastroForm() {
                 className="field"
               />
               {errors.name ? (
-                <p id={id("name-error")} className="mt-1 text-sm font-bold text-mark-deep">
+                <p id={id("name-error")} className="mt-1.5 text-sm font-semibold text-mark-deep">
                   {errors.name}
                 </p>
               ) : (
-                <p id={id("name-help")} className="mt-1 text-sm text-ink-soft">
+                <p id={id("name-help")} className="mt-1.5 text-sm text-ink-soft">
                   Aparece no planejamento e nos planos que você imprimir.
                 </p>
               )}
@@ -278,11 +278,11 @@ export function CadastroForm() {
                 className={editing ? "field bg-paper-dim" : "field"}
               />
               {errors.email ? (
-                <p id={id("email-error")} className="mt-1 text-sm font-bold text-mark-deep">
+                <p id={id("email-error")} className="mt-1.5 text-sm font-semibold text-mark-deep">
                   {errors.email}
                 </p>
               ) : editing ? (
-                <p id={id("email-help")} className="mt-1 text-sm text-ink-soft">
+                <p id={id("email-help")} className="mt-1.5 text-sm text-ink-soft">
                   O e-mail da conta não muda por aqui.
                 </p>
               ) : null}
@@ -311,13 +311,13 @@ export function CadastroForm() {
                 {errors.password ? (
                   <p
                     id={id("password-error")}
-                    className="mt-1 text-sm font-bold text-mark-deep"
+                    className="mt-1.5 text-sm font-semibold text-mark-deep"
                   >
                     {errors.password}
                   </p>
                 ) : (
-                  <p id={id("password-help")} className="mt-1 text-sm text-ink-soft">
-                    Pelo menos 8 caracteres. Guardamos só o hash, nunca a senha.
+                  <p id={id("password-help")} className="mt-1.5 text-sm text-ink-soft">
+                    Pelo menos 8 caracteres. Ela é guardada embaralhada.
                   </p>
                 )}
               </div>
@@ -328,11 +328,11 @@ export function CadastroForm() {
               aria-invalid={Boolean(errors.role)}
             >
               <legend className="field-label">Sua função</legend>
-              <div className="mt-2 divide-y divide-line rounded-control border border-line-strong bg-sheet">
+              <div className="mt-2 divide-y divide-line overflow-hidden rounded-control border border-line-strong bg-sheet">
                 {ROLES.map((role, index) => (
                   <label
                     key={role.value}
-                    className="flex min-h-12 cursor-pointer items-center gap-3 px-3 py-2 has-[:checked]:bg-board-tint has-[:checked]:font-bold"
+                    className="flex min-h-12 cursor-pointer items-center gap-3 px-3 py-2 has-[:checked]:bg-board-tint has-[:checked]:font-semibold"
                   >
                     <input
                       ref={index === 0 ? roleRef : undefined}
@@ -351,7 +351,7 @@ export function CadastroForm() {
                 ))}
               </div>
               {errors.role ? (
-                <p id={id("role-error")} className="mt-1 text-sm font-bold text-mark-deep">
+                <p id={id("role-error")} className="mt-1.5 text-sm font-semibold text-mark-deep">
                   {errors.role}
                 </p>
               ) : null}
@@ -359,7 +359,7 @@ export function CadastroForm() {
           </fieldset>
 
           <fieldset className="space-y-5">
-            <legend className="font-display text-xl font-bold">
+            <legend className="text-xl font-semibold">
               Onde você trabalha
             </legend>
             <p className="text-sm text-ink-soft">
@@ -439,7 +439,7 @@ export function CadastroForm() {
                 aria-describedby={id("subjects-help")}
                 className="field"
               />
-              <p id={id("subjects-help")} className="mt-1 text-sm text-ink-soft">
+              <p id={id("subjects-help")} className="mt-1.5 text-sm text-ink-soft">
                 Por exemplo: Matemática e Ciências, ou sala de recursos.
               </p>
             </div>
@@ -499,14 +499,14 @@ export function CadastroForm() {
         ) : null}
       </div>
 
-      <aside aria-labelledby={id("dados")} className="self-start border-l-[3px] border-board pl-5 lg:mt-24">
-        <h2 id={id("dados")} className="text-lg">
+      <aside aria-labelledby={id("dados")} className="on-board w-full max-w-md self-start rounded-frame bg-board-night p-7 text-white sm:p-9 lg:sticky lg:top-24 lg:justify-self-end">
+        <h2 id={id("dados")} className="text-xl text-white">
           O que fazemos com estes dados
         </h2>
-        <ul className="mt-4 space-y-4 text-ink-soft">
+        <ul className="mt-5 divide-y divide-white/15 text-white/80 [&>li]:py-3.5 [&>li:first-child]:pt-0 [&>li:last-child]:pb-0">
           <li>Seu cadastro fica na sua conta, no servidor do Isaila.</li>
           <li>
-            A senha é guardada só como um hash. Ninguém no Isaila consegue lê-la.
+            A senha é guardada embaralhada. Ninguém do Isaila consegue ler.
           </li>
           <li>Nada do seu cadastro é enviado a uma IA.</li>
           <li>Você pode sair da conta ou apagá-la nesta mesma página.</li>

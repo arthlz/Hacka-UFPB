@@ -180,7 +180,7 @@ export function PainelOrquestracaoAoVivo({
                           className="rounded-control border border-line bg-paper p-2.5 text-xs"
                         >
                           <span className="font-bold">{pt.etapa_id.toUpperCase()}:</span>{" "}
-                          “{pt.trecho_exato}” → {pt.motivo}
+                          “{pt.trecho_exato}”: {pt.motivo}
                         </div>
                       ))}
                     </div>
@@ -217,7 +217,7 @@ export function PainelOrquestracaoAoVivo({
                           className="rounded-control border border-line bg-paper p-2.5 text-xs"
                         >
                           <span className="font-bold">{pt.etapa_id.toUpperCase()}:</span>{" "}
-                          “{pt.trecho_exato}” → {pt.motivo}
+                          “{pt.trecho_exato}”: {pt.motivo}
                         </div>
                       ))}
                     </div>
@@ -245,7 +245,7 @@ export function PainelOrquestracaoAoVivo({
                 <table className="w-full border-collapse text-left text-sm">
                   <thead>
                     <tr className="border-b-2 border-line-strong">
-                      <th className="py-2 pr-3 font-bold">Quem reage ↓ \ Pedido de →</th>
+                      <th className="py-2 pr-3 font-semibold">Quem reage (linha) ao pedido de (coluna)</th>
                       {aula.replicas.map((r) => (
                         <th key={r.agente_id} className="py-2 px-2 font-bold">
                           {nomeExibicaoAgente(r.agente_id, nomesLocais)}
@@ -754,7 +754,7 @@ export function PainelOrquestracaoAoVivo({
 
       <details className="border-t border-line pt-3 text-sm print:hidden">
         <summary className="cursor-pointer font-bold text-ink-soft hover:text-ink">
-          Bastidores técnicos (DeepSeek V4.1 Flash): tempos, tokens e custo
+          Bastidores: modelo, tempos, tokens e custo
         </summary>
         <div className="mt-3 grid gap-6 md:grid-cols-2">
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">

@@ -50,10 +50,13 @@ Entrar não é exigido para a demonstração: a home e `/entrar` têm **Entrar s
 
 O produto se chama **Isaila** na interface.
 
-- Título `Teste a aula antes de dar a aula.` e dois botões: `Entrar` (primário) e `Testar a aula de exemplo` (secundário). Abaixo, para quem vai avaliar a demonstração, os links `Entrar sem cadastro` e `orquestrar turma e aula com o DeepSeek ao vivo`, que leva a `/orquestrar`.
-- **Aula de exemplo viva** (`landing/HeroStage.tsx`): a sala do 8º ano B desenhada com o `RoomScene` do planejamento e ligada à régua dos 50 minutos (`landing/DemoContext.tsx`). Escolher uma página muda quem trava (`landing/ClassroomSample.tsx`), a pose do professor e o texto do quadro. Ao lado, `landing/PageBrief.tsx` mostra trecho, fala do aluno e ação da página escolhida, com o resultado real do mock (`lib/sample.ts`).
-- **Duas salas** (`landing/TwoRooms.tsx`): a mesma página nas duas salas do seed, com a ação que cabe em cada uma e as ideias descartadas.
-- Três passos com as poses do professor, para quem é e privacidade.
+- Título `Teste a aula antes de dar a aula.`, com o texto e dois botões ao lado: `Testar a aula de exemplo` (primário) e `Entrar` (secundário). O fechamento repete os botões e traz, para quem avalia o projeto, os links `Entre sem cadastro` e `montarem um plano ao vivo`, que leva a `/orquestrar`.
+- **Janela do produto** (`landing/HeroStage.tsx`): uma moldura só com a régua dos 50 minutos, a sala do 8º ano B (`landing/ClassroomSample.tsx`, sobre o `RoomScene` do planejamento) e o resumo da página escolhida (`landing/PageBrief.tsx`): trecho, fala do aluno e ação, com o resultado real do mock (`lib/sample.ts`). `landing/DemoContext.tsx` guarda a página, anda sozinho da 1 à 3 na abertura e passa as seis páginas no botão `Passar a aula`.
+- **Três passos** (`landing/Steps.tsx`): cada passo mostra um fragmento estático da tela em que acontece.
+- **Duas salas** (`landing/TwoRooms.tsx`): a mesma página nas duas salas do seed, com seletor de página próprio e a ação que cabe em cada uma.
+- **O plano em uma folha** (`landing/PlanSheet.tsx`): o roteiro da aula de exemplo como folha impressa, ao lado de para quem ele serve.
+- **Privacidade** (`landing/PrivacyDemo.tsx`): o texto que o professor escreve e o que a IA recebe.
+- Rodapé comum às páginas públicas (`SiteFooter.tsx`).
 
 ### Entrar (`app/entrar/`, `components/auth/EntrarForm.tsx`)
 
@@ -123,8 +126,12 @@ Os rótulos falam em conversa, não em mecanismo: "rodadas", "pareceres" e "rép
 ```text
 app/page.tsx                      Início
 ├── SiteHeader (Wordmark, ReadingToggle)
-├── landing/HeroStage ── landing/ClassroomSample (room/RoomScene) · landing/PageBrief
-└── landing/TwoRooms
+├── landing/HeroStage ── landing/ClassroomSample (room/RoomScene), landing/PageBrief
+├── landing/Steps
+├── landing/TwoRooms
+├── landing/PlanSheet
+├── landing/PrivacyDemo
+└── SiteFooter
 
 app/entrar/page.tsx               Entrar
 └── auth/EntrarForm ── auth/GuestLink
@@ -236,22 +243,22 @@ Cada cor vem de um material da sala e tem um significado só. Os tokens estão e
 
 | Token | Valor | Uso |
 | :--- | :--- | :--- |
-| `paper` (sulfite) | `#F7F9F6` | fundo |
+| `paper` (a mesa) | `#F3F5F1` | fundo |
 | `sheet` | `#FFFFFF` | folhas: material, painéis, campos |
-| `ink` (grafite) | `#262B33` | texto |
-| `board` (verde-quadro) | `#1F5A49` | ações e "o que fazer" |
-| `pen` (azul-caneta) | `#2B4C9B` | fala dos alunos, links, foco |
-| `mark` (vermelho-caneta) | `#C2362F` | só onde a aula trava, erros e limites da sala |
-| `hi` (marca-texto) | `#FFE270` | trecho do material, o que falta, risco médio |
+| `ink` (lousa apagada) | `#0F1A16` | texto |
+| `board` (verde-quadro) | `#0E4D3C` | ações e "o que fazer"; `board-night` `#0A2A21` nas faixas escuras e na barra lateral |
+| `pen` (tinta sépia) | `#7A3B10` | fala dos alunos |
+| `mark` (vermelho-caneta) | `#C8372D` | só onde a aula trava, erros e limites da sala |
+| `hi` (marca-texto) | `#FFDF5E` | trecho do material, o que falta, risco médio |
 
 | Item | Valor |
 | :--- | :--- |
-| Tipografia | Besley (títulos `h1`/`h2` e numerais da régua) + Atkinson Hyperlegible Next (texto e controles) |
-| Escala | 13 / 15 / 17 / 20 / 24 / 32 / 44 / 60 px, em `rem`, para "Letra maior" ampliar tudo |
-| Raio | 4 px (folhas e avisos), 6 px (botões e campos), 999 px (etiquetas) |
-| Sombra | apenas em modal e aviso flutuante |
+| Tipografia | Schibsted Grotesk em tudo, peso 600 nos títulos, com o espaço entre letras fechando conforme o corpo cresce. Atkinson Hyperlegible Next entra no modo "Letra maior" (`--font-text`) |
+| Escala | 13 / 15 / 17 / 20 / 24 / 32 / 44 / 60 / 76 px, em `rem`, para "Letra maior" ampliar tudo |
+| Raio | 20 px (molduras), 14 px (folhas e avisos), 10 px (botões e campos), 999 px (etiquetas) |
+| Sombra | `sheet` (folha pousada), `frame` (janela do produto e folha impressa) e `overlay` (modal) |
 | Ícones | Lucide, 16/20 px |
-| Movimento | só as marcas da régua caem em sequência; o resto responde a uma ação |
+| Movimento | curvas `--ease-out` e `--ease-in-out`. Sem ação do usuário movem só a entrada da página inicial (título, texto, janela e a régua até a página 3) e as tarjas da seção de privacidade, uma vez. O resto responde a uma ação: botões encolhem ao toque, o resumo da página troca com desfoque curto. Nada surge ao rolar |
 
 **Semântica de risco:** alto em vermelho-caneta, médio em marca-texto, baixo sem cor. Sempre com ícone e texto ("Risco alto").
 

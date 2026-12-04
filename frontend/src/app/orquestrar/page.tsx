@@ -80,22 +80,22 @@ export default function OrquestrarPage() {
       <main
         id="conteudo"
         tabIndex={-1}
-        className="mx-auto max-w-6xl space-y-8 px-4 pb-20 pt-8 outline-none sm:px-6"
+        className="wrap space-y-8 pb-24 pt-10 outline-none lg:pt-14"
       >
         <div className="flex flex-wrap items-start justify-between gap-4 print:hidden">
           <div>
-            <h1 className="text-2xl sm:text-3xl">
-              Orquestração Multiagente da Sala de Aula
-            </h1>
-            <p className="mt-2 max-w-3xl text-ink-soft">
-              Cadastre a turma, confirme as cadeiras lidas nas fotos da sala e descreva os alunos uma única vez. A cada aula, informe a disciplina, o assunto e (se quiser) o capítulo base do livro para acompanhar os agentes, o mapa de assentos e o documento base de slides em ação.
+            <h1 className="text-3xl">Monte o plano com os agentes</h1>
+            <p className="mt-3 max-w-2xl text-lg text-ink-soft">
+              Cadastre a turma, a sala e os alunos uma vez. A cada aula, informe a
+              disciplina e o assunto e acompanhe os agentes discutindo o plano e o
+              mapa de assentos.
             </p>
           </div>
           {statusMotor ? (
             <Badge tone={statusMotor.deepseek_ativo ? "success" : "danger"}>
               {statusMotor.deepseek_ativo
-                ? "DeepSeek V4.1 Flash ativo em todos os agentes"
-                : "Chave OpenRouter ausente no backend"}
+                ? "IA conectada: os agentes usam o DeepSeek"
+                : "IA desligada: falta a chave no servidor"}
             </Badge>
           ) : null}
         </div>
@@ -104,9 +104,9 @@ export default function OrquestrarPage() {
 
         {/* Seletor de turmas salvas ou botão Nova Turma */}
         {turmas.length > 0 ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-sheet p-4 print:hidden">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-sheet p-4 shadow-sheet print:hidden">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-bold text-ink-soft">Turmas salvas:</span>
+              <span className="text-sm font-semibold text-ink-soft">Turmas salvas</span>
               {turmas.map((t) => (
                 <Button
                   key={t.id}
@@ -122,7 +122,8 @@ export default function OrquestrarPage() {
                     setAulaIdAtiva(null);
                   }}
                 >
-                  {t.nome} ({t.sala.total_cadeiras} cadeiras · {t.alunos.length} esp.)
+                  {t.nome} ({t.sala.total_cadeiras} cadeiras, {t.alunos.length}{" "}
+                  {t.alunos.length === 1 ? "aluno descrito" : "alunos descritos"})
                 </Button>
               ))}
             </div>
@@ -160,8 +161,8 @@ export default function OrquestrarPage() {
 
             {historicoAulas.length > 1 ? (
               <div className="flex flex-wrap items-center gap-2 print:hidden">
-                <span className="text-xs font-bold text-ink-soft">
-                  Aulas geradas para esta turma:
+                <span className="text-sm font-semibold text-ink-soft">
+                  Aulas desta turma
                 </span>
                 {historicoAulas.map((h) => (
                   <Button
