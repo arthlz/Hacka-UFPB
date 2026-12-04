@@ -93,18 +93,19 @@ export default function Landing() {
           <section
             id="duas-salas"
             aria-labelledby="duas-salas-titulo"
-            className="on-board scroll-mt-8 bg-board py-16 text-white"
+            className="on-board bg-board-night py-20 text-white lg:py-28"
           >
-            <div className="mx-auto max-w-6xl px-4 sm:px-6">
-              <h2 id="duas-salas-titulo" className="max-w-3xl text-2xl text-white">
-                A mesma página pede coisas diferentes em cada sala
-              </h2>
-              <p className="mt-4 max-w-2xl text-lg text-white/85">
-                O que vai para o quadro numa escola sem projetor não é o que
-                funciona numa sala com internet. Escolha outra página na régua
-                acima: as duas salas mudam juntas.
-              </p>
-
+            <div className="wrap">
+              <div className="max-w-2xl">
+                <h2 id="duas-salas-titulo" className="text-2xl text-white lg:text-3xl">
+                  A mesma página pede coisas diferentes em cada sala
+                </h2>
+                <p className="mt-4 text-lg text-white/70">
+                  O que vai para o quadro numa escola sem projetor não é o que
+                  funciona numa sala com internet. Troque a página e veja o que
+                  muda nas duas.
+                </p>
+              </div>
               <TwoRooms />
             </div>
           </section>
