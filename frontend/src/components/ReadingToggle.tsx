@@ -8,7 +8,14 @@ import { cn } from "../lib/cn";
 const KEY = "simulador.leitura";
 
 /** Letra e espaçamento maiores em todo o site (Spec 04, §7). */
-export function ReadingToggle({ className }: { className?: string }) {
+export function ReadingToggle({
+  className,
+  compact = false,
+}: {
+  className?: string;
+  /** No cabeçalho do site o rótulo some em tela estreita; o nome fica para o leitor de tela. */
+  compact?: boolean;
+}) {
   const [comfortable, setComfortable] = useState(false);
 
   useEffect(() => {
@@ -38,15 +45,15 @@ export function ReadingToggle({ className }: { className?: string }) {
         }
       }}
       className={cn(
-        "inline-flex min-h-10 items-center gap-1.5 rounded-control border px-3 text-sm font-bold transition-colors print:hidden",
+        "btn inline-flex min-h-10 items-center gap-1.5 rounded-control px-2.5 text-sm font-medium print:hidden",
         comfortable
-          ? "border-board bg-board-tint text-board"
-          : "border-line-strong bg-sheet text-ink hover:border-board",
+          ? "bg-board-tint text-board"
+          : "text-ink-soft hover:bg-paper-dim hover:text-ink",
         className,
       )}
     >
       <AArrowUp aria-hidden="true" className="h-5 w-5" />
-      Letra maior
+      <span className={compact ? "sr-only lg:not-sr-only" : undefined}>Letra maior</span>
     </button>
   );
 }
