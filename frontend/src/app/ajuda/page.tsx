@@ -17,11 +17,17 @@ const STEPS: Array<{ id: string; title: string; body: ReactNode }> = [
     id: "turma",
     title: "Crie a turma",
     body: (
-      <p>
-        Só na primeira vez. Informe nome ou código, série, disciplina, duração da
-        aula (15 a 180 min) e quantos alunos há (1 a 60). Cada turma guarda a
-        própria sala e os próprios alunos. As turmas de exemplo já vêm prontas.
-      </p>
+      <>
+        <p>
+          Sem nenhuma turma cadastrada, informe nome ou código, série, disciplina,
+          duração da aula (15 a 180 min) e quantos alunos há (1 a 60). Depois,{" "}
+          <B>Cadastrar nova turma</B> fica na barra lateral.
+        </p>
+        <p>
+          Cada turma guarda a própria sala e os próprios alunos. As turmas de
+          exemplo já vêm prontas e não aceitam aluno novo.
+        </p>
+      </>
     ),
   },
   {
@@ -30,13 +36,19 @@ const STEPS: Array<{ id: string; title: string; body: ReactNode }> = [
     body: (
       <>
         <p>
-          Confira duração, lotação e barulho, e marque o que a sala tem: quadro
-          branco, material impresso, projetor, internet, tablets, caixa de som e
-          professor de apoio. A lista <B>O que esta sala não permite</B> mostra
-          as regras que o plano vai respeitar.
+          Se quiser, comece por fotos da sala vazia: <B>Escolher fotos</B>,
+          confirme que não há ninguém nelas e clique em <B>Ler as fotos</B>. A foto
+          não sai do seu navegador, e a leitura só propõe o preenchimento.
         </p>
         <p>
-          Ao terminar, clique em <B>Salvar ajustes da sala</B>.
+          Revise o mobiliário e o layout (quadro, mesa, porta, janelas, fileiras e
+          carteiras), os recursos (impresso, projetor, internet, caixa de som,
+          tablets, tomadas e professor de apoio) e as condições do ambiente
+          (iluminação, reflexos, barulho, lotação e duração). O mapa da sala
+          acompanha cada campo.
+        </p>
+        <p>
+          Clique em <B>Salvar sala</B>. Sem isso, a simulação não libera.
         </p>
       </>
     ),
@@ -47,13 +59,20 @@ const STEPS: Array<{ id: string; title: string; body: ReactNode }> = [
     body: (
       <>
         <p>
-          Clique em <B>Adicionar aluno</B> e siga os quatro passos: o perfil e o
-          que você observa em sala; uma prova corrigida em PDF, PNG ou JPG de até
-          15 MB, se tiver; a conferência do que foi retirado do texto; e salvar.
+          Clique em <B>Cadastrar aluno</B> e preencha a ficha: nome, o que ele já
+          faz bem, as barreiras e os apoios que funcionam. Em <em>Adicionais</em>{" "}
+          entram observações, gatilhos sensoriais, perfil ou laudo e a prova
+          corrigida em PDF, se houver. É preciso escrever ao menos uma barreira,
+          um apoio ou uma observação.
         </p>
         <p>
-          Para ver como funciona sem dados reais, use <B>Usar exemplo fictício</B>{" "}
-          e <B>Usar prova de exemplo</B>.
+          <B>Conferir antes de salvar</B> mostra, lado a lado, o que você escreveu e
+          o que fica guardado. Marque que leu a coluna da direita e clique em{" "}
+          <B>Salvar aluno</B>. O nome real não é enviado à IA nem gravado no banco.
+        </p>
+        <p>
+          Cada aluno ganha uma carteira no mapa. Toque nela para editar, remover ou
+          mudar de lugar. Para só ver como funciona, abra uma turma de exemplo.
         </p>
       </>
     ),
@@ -133,7 +152,8 @@ const NOTES: Array<{ id: string; title: string; items: string[] }> = [
     items: [
       "Nomes e documentos saem do texto antes de qualquer IA ler.",
       "O nome do aluno fica só no seu navegador. O sistema trabalha com um pseudônimo, como Aluno A.",
-      "Quando o sistema pede que você confira o texto, sua confirmação fica registrada.",
+      "Salvar aluno só libera depois da conferência do texto que fica guardado.",
+      "Nada do seu cadastro é enviado a uma IA, e a senha fica guardada embaralhada.",
     ],
   },
   {
@@ -142,9 +162,16 @@ const NOTES: Array<{ id: string; title: string; items: string[] }> = [
     items: [
       "O PDF precisa ter texto selecionável. Página escaneada ou manuscrita não é lida.",
       "A demonstração usa dados fictícios e respostas de exemplo, sem IA externa.",
+      "As turmas ainda não são separadas por conta, e não há recuperação de senha.",
       "O teste sugere. Quem decide é o professor.",
     ],
   },
+];
+
+const TOC = [
+  { id: "entrar", label: "Como entrar", n: null },
+  ...STEPS.map((step, index) => ({ id: step.id, label: step.title, n: index + 1 })),
+  ...NOTES.map((note) => ({ id: note.id, label: note.title, n: null })),
 ];
 
 export default function AjudaPage() {
@@ -158,24 +185,16 @@ export default function AjudaPage() {
             className="hidden self-start text-sm lg:sticky lg:top-24 lg:block"
           >
             <ol className="space-y-1 border-l border-line">
-              {STEPS.map((step, index) => (
-                <li key={step.id}>
+              {TOC.map((item) => (
+                <li key={item.id}>
                   <a
-                    href={`#${step.id}`}
+                    href={`#${item.id}`}
                     className="nav-link -ml-px flex gap-2.5 border-l border-transparent py-1.5 pl-4 text-ink-soft no-underline hover:border-ink hover:text-ink"
                   >
-                    <span className="tabular-nums text-ink-faint">{index + 1}</span>
-                    {step.title}
-                  </a>
-                </li>
-              ))}
-              {NOTES.map((note) => (
-                <li key={note.id}>
-                  <a
-                    href={`#${note.id}`}
-                    className="nav-link -ml-px block border-l border-transparent py-1.5 pl-4 text-ink-soft no-underline hover:border-ink hover:text-ink"
-                  >
-                    {note.title}
+                    {item.n ? (
+                      <span className="tabular-nums text-ink-faint">{item.n}</span>
+                    ) : null}
+                    {item.label}
                   </a>
                 </li>
               ))}
@@ -185,14 +204,38 @@ export default function AjudaPage() {
           <div>
             <h1 className="text-3xl lg:text-4xl">Como usar o Isaila</h1>
             <p className="mt-5 max-w-measure text-lg text-ink-soft">
-              Sete passos, do cadastro da turma ao plano na mão. Tudo acontece em{" "}
+              Do cadastro da turma ao plano na mão. Tudo acontece em{" "}
               <Link href="/planejar">Planejar aula</Link>.
             </p>
-            <p className="mt-4 max-w-measure text-ink-soft">
-              O botão <B>Testar aula</B> libera quando a turma tem a sala salva, ao
-              menos um aluno acompanhado e o material da aula. Enquanto faltar
-              algo, o texto ao lado do botão diz o quê.
-            </p>
+
+            <div className="mt-8 rounded-card border border-board-line bg-board-tint px-5 py-4">
+              <p className="font-semibold text-board">Em dois minutos</p>
+              <p className="mt-1 text-ink">
+                Abra a turma, salve a sala, confira os alunos, envie o PDF da aula,
+                clique em <B>Testar aula</B> e leia o plano página a página.
+              </p>
+            </div>
+
+            <section id="entrar" className="mt-14 scroll-mt-24">
+              <h2 className="text-xl">Como entrar</h2>
+              <div className="mt-3 space-y-3 text-ink-soft">
+                <p>
+                  Com conta, use <B>Entrar</B> na página inicial. Quem ainda não tem
+                  conta segue por <B>Criar cadastro</B>. Para só conhecer,{" "}
+                  <B>Entrar sem cadastro</B> abre o planejamento na demonstração.
+                </p>
+                <p>
+                  A conta identifica você, mas as turmas ainda não são separadas por
+                  conta: quem usa o mesmo servidor vê as mesmas turmas.
+                </p>
+                <p>
+                  A etapa <B>Simular aula</B> fica bloqueada até a turma ter a sala
+                  revisada e salva e ao menos um aluno acompanhado. Dentro dela, o
+                  botão <B>Testar aula</B> espera o material da aula. Enquanto faltar
+                  algo, a barra lateral e o texto ao lado do botão dizem o quê.
+                </p>
+              </div>
+            </section>
 
             <ol className="mt-14 space-y-12">
               {STEPS.map((step, index) => (

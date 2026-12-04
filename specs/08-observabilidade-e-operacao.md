@@ -148,6 +148,8 @@ O bloco acima é o desenho original. As variáveis que o código lê hoje (`back
 | `TRANSCRIBER_MODEL` | `small` | modelo do Whisper local do relato pós-aula (extra `audio`) |
 | `PRACTICE_TEACHER_KEY` | ausente | chave docente dos links de prática, com 32 caracteres ou mais |
 | `STUDENT_PORTAL_ORIGIN` | `http://127.0.0.1:8010` | origem do portal do aluno; HTTPS fora do loopback |
+| `PASSWORD_ITERATIONS` | `600000` | custo do PBKDF2 da senha das contas; os testes usam um valor baixo |
+| `SESSION_TTL_DAYS` | `30` | validade da sessão da conta, em dias |
 | `LLM_API_KEY` | vazia | chave do OpenRouter para a orquestração de `/orquestrar`; vazia, nenhuma chamada sai |
 | `LLM_BASE_URL` | `https://openrouter.ai/api/v1` | API compatível com OpenAI |
 | `FAST_MODEL`, `VISION_MODEL`, `JUDGE_MODEL` | `deepseek/deepseek-v4.1-flash-1017` | modelo de cada papel da orquestração |
@@ -213,8 +215,8 @@ O bloco acima é o desenho original. As variáveis que o código lê hoje (`back
 
 ## 8. Backup e restauração
 
-- `data/simulador.db` copiado antes da demo (`data/backup_pre_demo.db`).
-- Restaurar: parar backend, substituir arquivo, subir.
+- Com a API parada, `data/simulador.sqlite` é copiado antes da demo: `cp data/simulador.sqlite data/backup_pre_demo.db`.
+- Restaurar: parar backend, copiar o backup sobre `data/simulador.sqlite`, subir.
 - Seed idempotente garante presets mesmo com banco parcial.
 - Exportar `eval_report.md` e fixtures para pendrive/segundo notebook.
 

@@ -2,6 +2,8 @@
 
 > **Isaila, o Túnel de Vento Pedagógico:** o professor testa a aula **antes** da aula.
 
+**Site publicado:** <https://isaila.vercel.app/>
+
 **Repositório:** <https://github.com/arthlz/Hacka-UFPB>
 
 ---
@@ -179,7 +181,7 @@ docker compose up --build     # backend :8000 + frontend :3000
 bash scripts/deploy.sh        # API no Render (render.yaml) + site na Vercel
 ```
 
-O site também é publicado a cada push na `main`: o projeto da Vercel usa `frontend` como Root Directory e lê `NEXT_PUBLIC_API_URL` das variáveis do projeto.
+O site está em <https://isaila.vercel.app/> e é publicado a cada push na `main`: o projeto da Vercel usa `frontend` como Root Directory e lê `NEXT_PUBLIC_API_URL` das variáveis do projeto. Ele usa a API hospedada no Render em modo demonstração; no plano gratuito, os dados gravados ali, inclusive contas, somem a cada reinício.
 
 ---
 
@@ -215,8 +217,10 @@ O seed traz as turmas `cls_restrita` e `cls_completa`, três alunos globais e a 
 
 ## Time
 
-- **arthlz** — integração, backend e frontend.
-- Demais integrantes: preencher nome/contato antes da submissão.
+- **Cauã Emanuel** — `@cauaemano`
+- **Arthur Gabriel** — `@arthlz` · integração, backend e frontend
+- **Maria Letícia** — `@mleticiaisabel`
+- **Gabriel Belo** — `@gabrielbelo2007`
 
 ---
 

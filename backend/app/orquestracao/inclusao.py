@@ -60,6 +60,12 @@ _GUARDRAILS: list[tuple[str, str]] = [
     ),
 ]
 
+# "Não usar versão simplificada" e "nunca retirar da aula" são o oposto do erro: não bloqueiam.
+_NEGACAO = re.compile(
+    r"\b(nao|nunca|jamais|sem|evite|evitar|evitando|proibido|proibida|nenhum|nenhuma|nada|"
+    r"em vez de)\b[^.;]{0,40}$"
+)
+
 _METODOS_NO_OBJETIVO = re.compile(
     r"\b(copiar|preencher|assistir|ler em voz alta|resolver por escrito|entregar em folha)\b"
 )
@@ -144,8 +150,11 @@ def violacoes_de_inclusao(plano: PlanoAula, restricoes: Restricoes) -> list[str]
         erros.append("camada 1 sem opções de representação para a turma inteira")
     if not plano.camada_1_dua.acao_expressao_opcoes:
         erros.append("camada 1 sem opções de ação e expressão para a turma inteira")
-    if not plano.avaliacao_formativa.formatos_equivalentes_entrega:
-        erros.append("avaliação sem pelo menos dois formatos equivalentes de entrega")
+    if len(plano.avaliacao_formativa.formatos_equivalentes_entrega) < 2:
+        erros.append(
+            "avaliação precisa de pelo menos dois formatos equivalentes de entrega "
+            "(ex.: resolução escrita e explicação oral)"
+        )
 
     # A aula nuclear não pode ser substituída por atendimento paralelo.
     if not plano.etapas:
@@ -158,9 +167,18 @@ def violacoes_de_inclusao(plano: PlanoAula, restricoes: Restricoes) -> list[str]
     for onde, texto in _textos_do_plano(plano):
         normalizado = _normalizar(texto)
         for padrao, motivo in _GUARDRAILS:
-            if re.search(padrao, normalizado):
+            if _tem_erro(normalizado, padrao):
                 erros.append(f"{onde}: {motivo} — reescreva sem essa formulação")
     return erros
+
+
+def _tem_erro(texto: str, padrao: str) -> bool:
+    """Ignora o trecho quando ele aparece negado ("não usar versão simplificada")."""
+    for achado in re.finditer(padrao, texto):
+        antes = texto[: achado.start()]
+        if not _NEGACAO.search(antes):
+            return True
+    return False
 
 
 def resumo_para_entrega(plano: PlanoAula) -> dict:

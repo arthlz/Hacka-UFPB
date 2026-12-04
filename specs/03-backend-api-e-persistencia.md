@@ -441,6 +441,7 @@ A ampliação tem seus próprios testes:
 | `test_student_portal.py`, `test_workspace.py` | Portal de prática; ficha do aluno e leitura de fotos da sala. |
 | `test_shared_rules.py` | Conta de carteiras igual à do frontend. |
 | `test_orquestracao_api.py` | Orquestração com cliente de modelo falso: turma, sala confirmada, aula até `CONCLUIDA`, SSE, exportações, BNCC e conferência de sala vazia; nenhum canário no que seria enviado ao provedor. |
+| `test_auth.py` | Conta: cadastro, login e perfil; e-mail único sem diferenciar maiúsculas; mesma mensagem para e-mail inexistente e senha errada; senha e token guardados só como hash; sessão vencida recusada; logout e exclusão da conta; rotas da demonstração seguem abertas. |
 
 ---
 

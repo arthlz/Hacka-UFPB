@@ -237,6 +237,11 @@ wait_until() {
 }
 
 api_healthy() { curl -fsS -m 20 "$DEPLOY_API_URL/health" 2>/dev/null | grep -q '"status":"ok"'; }
+# A orquestração só sai do mock quando a chave chegou ao serviço.
+orq_real() {
+  curl -fsS -m 20 "$DEPLOY_API_URL/api/orquestracao/status" 2>/dev/null |
+    grep -q '"deepseek_ativo": *true'
+}
 site_up() { curl -fsS -m 20 -o /dev/null "$DEPLOY_SITE_URL/" 2>/dev/null; }
 cors_ok() {
   curl -s -m 20 -o /dev/null -D - -H "Origin: $DEPLOY_SITE_URL" "$DEPLOY_API_URL/health" 2>/dev/null |
@@ -285,6 +290,8 @@ else
   step "Dê um nome ao Blueprint e escolha o branch: $BRANCH"
   step "No campo FRONTEND_ORIGIN, digite: https://$PROJECT_NAME.vercel.app"
   note "É provisório. O endereço real do site entra na etapa 5."
+  step "No campo LLM_API_KEY, cole o valor de LLM_API_KEY do backend/.env."
+  note "É a chave que liga o /orquestrar no DeepSeek; sem ela a orquestração fica desligada."
   step "Confira o serviço $SERVICE_NAME no plano Free e clique em Deploy Blueprint."
   pause "Enter quando o deploy tiver começado"
   step "Abra o serviço $SERVICE_NAME e copie o endereço https://....onrender.com do topo."
@@ -298,6 +305,16 @@ else
   if ! wait_until "API respondendo em $DEPLOY_API_URL/health" 20 api_healthy; then
     warn "A API não respondeu em 20 min. Veja a aba Logs do serviço no Render."
     confirm "Seguir mesmo assim?" || exit 1
+  fi
+  if orq_real; then
+    say "A orquestração já está no DeepSeek de verdade."
+  else
+    warn "A API respondeu, mas a orquestração está desligada (deepseek_ativo=false)."
+    step "No Render, abra $SERVICE_NAME > Environment e preencha LLM_API_KEY"
+    say  "  com o valor de LLM_API_KEY do backend/.env, depois reimplante."
+    pause "Enter depois de salvar"
+    wait_until "orquestração real ativa" 10 orq_real ||
+      warn "Segue desligada: /orquestrar vai recusar gerar aula até a chave entrar."
   fi
   write_env DEPLOY_API_URL "$DEPLOY_API_URL"
   pause
@@ -380,6 +397,13 @@ stage "Conferir no navegador"
 open_url "$DEPLOY_SITE_URL/planejar?classroom=cls_restrita&lesson=les_demo_mat"
 step "A frase de preparação deve mostrar a sala, os Alunos A, B e C e a aula de exemplo."
 step "Clique em Testar aula e espere o plano aparecer."
+step "Abra $DEPLOY_SITE_URL/orquestrar e confira se a tela mostra o DeepSeek ativo."
+if orq_real; then
+  say "Orquestração real confirmada em $DEPLOY_API_URL/api/orquestracao/status."
+else
+  warn "Orquestração desligada: /orquestrar recusa gerar aula."
+  step "Preencha LLM_API_KEY em $SERVICE_NAME > Environment e reimplante."
+fi
 note "No plano gratuito, a API dorme após 15 min sem visitas e leva cerca de 1 min"
 note "para acordar. Alunos e testes criados somem a cada vez que ela reinicia."
 warn "O site é público e a API não tem login: use só dados fictícios."

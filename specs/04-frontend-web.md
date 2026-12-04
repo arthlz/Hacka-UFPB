@@ -29,13 +29,14 @@
   ├─ Barra lateral: suas turmas, turmas de exemplo, cadastrar nova turma
   ├─ 1. Contexto da sala: fotos da sala vazia, mobiliário, recursos e ambiente, mapa 2D
   ├─ 2. Alunos: ficha de quem é acompanhado de perto, com conferência de privacidade
-  └─ 3. Simular aula: material, teste ao vivo no mapa e saída em quatro blocos
+  ├─ 3. Criar plano de aula: orquestração com modelo real a partir da sala e dos alunos já cadastrados
+  └─ 4. Avaliação da aula: material, teste ao vivo no mapa e saída em quatro blocos
         (Plano de aula | Parecer da turma | Materiais | Pós-aula) + Bastidores
 /orquestrar  Orquestração agêntica com modelo real: turma e sala, aula, acompanhamento ao vivo
 /ajuda       Guia de uso do professor
 ```
 
-A URL guarda a turma, a aula e a etapa (`/planejar?classroom=cls_restrita&lesson=les_demo_mat&aba=simular`); a última turma aberta fica no `localStorage`. "Testar a aula de exemplo", no início, usa esse link. Ao abrir uma turma sem teste em andamento, a tela traz de volta o último teste concluído dela.
+A URL guarda a turma, a aula e a etapa (`/planejar?classroom=cls_restrita&lesson=les_demo_mat&aba=avaliar`; links antigos com `aba=simular` continuam abrindo a avaliação); a última turma aberta fica no `localStorage`. "Testar a aula de exemplo", no início, usa esse link. Ao abrir uma turma sem teste em andamento, a tela traz de volta o último teste concluído dela.
 
 A conta fica no servidor (`users`/`auth_sessions`, Spec 03 §3.11), com senha guardada só como hash. O navegador guarda o token da sessão e uma cópia do perfil (`lib/teacher.ts`) para a tela abrir sem esperar a rede. A sessão dura 30 dias.
 

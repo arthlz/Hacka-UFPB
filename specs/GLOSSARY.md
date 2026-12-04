@@ -39,6 +39,7 @@
 
 | Termo | Definição |
 | :--- | :--- |
+| **Isaila** | Nome do produto na interface (antes "Simulador de Sala de Aula"). O serviço da API no Render e as chaves do `localStorage` mantêm o prefixo `simulador`. |
 | **Gêmeo digital da turma** | Representação simulada de alunos e do coletivo, calibrada por evidências, usada para testar o material. |
 | **Túnel de vento pedagógico** | Metáfora do produto: testar a aula em condições controladas antes de "voar" (entrar em sala). |
 | **Agente Aluno** | Persona simulada que lê a aula sob a perspectiva de um perfil cognitivo e relata atritos. |

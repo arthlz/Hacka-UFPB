@@ -1,5 +1,6 @@
 # Spec 06 — Produto, Pitch e Impacto
 
+> **Nome do produto:** **Isaila** (antes "Simulador de Sala de Aula"; ver `DECISIONS.md`).
 > **Fonte:** `Resumo_Hack_IA_Brasil_Simulador_PEI.docx`, refinado e conectado às specs técnicas.
 > **Tese:** o problema não é "gerar PEI"; é **evitar que o aluno trave nos primeiros minutos** de uma aula que não foi desenhada para ele.
 
