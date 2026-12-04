@@ -299,7 +299,7 @@ function ActivityForm({
               {pages.map((page) => (
                 <option key={page.page_index} value={page.page_index}>
                   Página {page.page_index}
-                  {page.title_guess ? ` — ${page.title_guess}` : ""}
+                  {page.title_guess ? `, ${page.title_guess}` : ""}
                 </option>
               ))}
             </select>
@@ -350,7 +350,7 @@ function ActivityForm({
                   />
                   <label htmlFor={`adaptacao-${item.id}`} className="text-sm">
                     <strong>{item.action_title}</strong>
-                    {" — "}
+                    {", "}
                     {item.concrete_instruction}
                   </label>
                 </li>

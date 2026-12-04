@@ -345,7 +345,7 @@ export function ConfiguradorTurmaSala({
           onClick={preencherExemplo}
           icon={<Sparkles aria-hidden="true" className="h-4 w-4" />}
         >
-          Preencher exemplo editável (7º ano · 3 alunos)
+          Preencher com um exemplo (7º ano, 3 alunos)
         </Button>
       </div>
 
@@ -357,10 +357,9 @@ export function ConfiguradorTurmaSala({
               1. Ambiente físico da sala e confirmação do número de cadeiras
             </h3>
             <p className="muted mt-1">
-              Envie de 1 a 4 fotos da sala para o DeepSeek identificar o que existe no ambiente, ou ajuste a grade diretamente abaixo.
+              Envie de 1 a 4 fotos da sala para a IA identificar o que existe na sala, ou ajuste a grade diretamente abaixo.
             </p>
           </div>
-          <Badge tone="info">DeepSeek Visão</Badge>
         </div>
 
         <div className="grid gap-4 rounded-card border border-dashed border-line-strong bg-paper p-4 md:grid-cols-[1fr_auto]">
@@ -420,7 +419,7 @@ export function ConfiguradorTurmaSala({
               disabled={!imagensSala.length || !semPessoas || rostos.found > 0}
               icon={<Camera aria-hidden="true" className="h-4 w-4" />}
             >
-              Analisar imagens com DeepSeek
+              Ler as fotos
             </Button>
           </div>
         </div>
@@ -429,7 +428,7 @@ export function ConfiguradorTurmaSala({
           <div className="space-y-3 rounded-card border-2 border-hi-line bg-hi-tint p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="font-bold text-hi-deep">
-                O que o DeepSeek identificou nas imagens — confirme antes de salvar
+                O que a IA leu nas fotos. Confira antes de salvar
               </p>
               <Badge tone="warning">Confiança visual: {analiseVisual.confianca}</Badge>
             </div>
@@ -467,7 +466,7 @@ export function ConfiguradorTurmaSala({
                 />
               </label>
               <label className="field-label">
-                Fileiras (frente→fundo)
+                Fileiras (da frente ao fundo)
                 <input
                   type="number"
                   min={2}
@@ -671,7 +670,7 @@ export function ConfiguradorTurmaSala({
             <input
               value={nome}
               onChange={(e) => setNome(e.target.value)}
-              placeholder="Ex.: 7º Ano B — Manhã"
+              placeholder="Ex.: 7º Ano B, manhã"
               className="field"
               required
             />
@@ -785,7 +784,7 @@ export function ConfiguradorTurmaSala({
 
         {alunos.length === 0 ? (
           <p className="rounded-card border border-dashed border-line-strong p-4 text-sm text-ink-soft">
-            Nenhum aluno com especificidade adicionado — a simulação rodará com o Agente Turma. Use o botão acima para adicionar quantos alunos quiser acompanhar.
+            Nenhum aluno descrito ainda. Sem eles, o plano considera só a turma toda. Use o botão acima para adicionar quem você quer acompanhar.
           </p>
         ) : (
           <div className="grid gap-4 lg:grid-cols-3">
@@ -880,10 +879,10 @@ export function ConfiguradorTurmaSala({
           isLoading={salvando}
           icon={<CheckCircle2 aria-hidden="true" className="h-5 w-5" />}
         >
-          Confirmar sala ({sala.total_cadeiras} cadeiras) e estruturar turma com DeepSeek
+          Salvar turma com {sala.total_cadeiras} cadeiras
         </Button>
         <span className="text-sm text-ink-soft">
-          Estrutura os perfis dos {alunos.length} alunos e da turma com DeepSeek V4.1 Flash.
+          A IA organiza o perfil da turma e dos {alunos.length} alunos descritos.
         </span>
       </div>
     </form>
