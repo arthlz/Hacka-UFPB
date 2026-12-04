@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-import "@fontsource-variable/besley/wght.css";
+import "@fontsource-variable/schibsted-grotesk/wght.css";
 import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
 import "./globals.css";
 

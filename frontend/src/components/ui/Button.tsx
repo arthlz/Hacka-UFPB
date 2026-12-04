@@ -7,18 +7,18 @@ type Size = "sm" | "md" | "lg";
 
 const VARIANTS: Record<Variant, string> = {
   primary:
-    "bg-board text-white hover:bg-board-deep disabled:bg-line disabled:text-ink-soft",
+    "bg-board text-white hover:bg-board-deep disabled:bg-line disabled:text-ink-faint",
   secondary:
-    "border border-line-strong bg-sheet text-ink hover:border-board hover:text-board disabled:border-line disabled:text-ink-faint",
+    "border border-line-strong bg-sheet text-ink hover:border-ink disabled:border-line disabled:text-ink-faint",
   ghost: "text-ink-soft hover:bg-paper-dim hover:text-ink disabled:text-ink-faint",
   danger:
     "border border-mark-line bg-sheet text-mark-deep hover:bg-mark-tint disabled:text-mark-line",
 };
 
 const SIZES: Record<Size, string> = {
-  sm: "min-h-10 px-3 py-1.5 text-sm",
+  sm: "min-h-10 px-3.5 py-1.5 text-sm",
   md: "min-h-11 px-4 py-2 text-base",
-  lg: "min-h-14 px-6 py-3 text-lg",
+  lg: "min-h-[3.25rem] px-6 py-3 text-base",
 };
 
 /** Mesma aparência para `<button>` e para `<Link>`. */
@@ -28,7 +28,7 @@ export function buttonClass({
   className,
 }: { variant?: Variant; size?: Size; className?: string } = {}) {
   return cn(
-    "inline-flex cursor-pointer items-center justify-center gap-2 rounded-control font-bold no-underline transition-colors disabled:cursor-not-allowed",
+    "btn inline-flex cursor-pointer select-none items-center justify-center gap-2 whitespace-nowrap rounded-control font-semibold no-underline disabled:cursor-not-allowed",
     VARIANTS[variant],
     SIZES[size],
     className,

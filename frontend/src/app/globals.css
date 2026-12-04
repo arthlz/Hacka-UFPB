@@ -2,21 +2,36 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --font-text: "Schibsted Grotesk Variable", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+  /* Curvas de movimento: saída forte para o que entra, vai-e-volta para o que viaja. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --header-h: 4rem;
+}
+
 @layer base {
   html {
     color-scheme: light;
     scroll-behavior: smooth;
-    scroll-padding-top: 6rem;
+    scroll-padding-top: calc(var(--header-h) + 1.5rem);
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
     @apply bg-paper font-sans text-base text-ink antialiased;
     min-height: 100vh;
+    font-optical-sizing: auto;
+    font-kerning: normal;
+    text-rendering: optimizeLegibility;
+    -webkit-tap-highlight-color: transparent;
   }
 
   :focus-visible {
-    outline: 3px solid theme("colors.pen.DEFAULT");
-    outline-offset: 2px;
+    outline: 2px solid theme("colors.ink.DEFAULT");
+    outline-offset: 3px;
+    border-radius: 4px;
   }
 
   ::selection {
@@ -33,11 +48,28 @@
   h3,
   h4,
   h5 {
-    @apply font-sans font-bold text-ink;
+    @apply font-sans font-semibold text-ink;
   }
 
+  p,
+  li,
+  dd {
+    text-wrap: pretty;
+  }
+
+  /* Link de texto: tinta do texto sobre um fio fino, que escurece ao passar. */
   a {
-    @apply text-pen underline underline-offset-4;
+    @apply text-ink underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+    text-decoration-color: rgb(15 26 22 / 0.32);
+    transition: text-decoration-color 150ms ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    a:hover {
+      text-decoration-color: currentColor;
+    }
   }
 
   mark {
@@ -53,6 +85,14 @@
   textarea,
   button {
     font: inherit;
+    letter-spacing: inherit;
+  }
+
+  button,
+  [role="button"],
+  label,
+  summary {
+    touch-action: manipulation;
   }
 
   input[type="checkbox"],
@@ -63,15 +103,21 @@
 
 @layer components {
   .skip-link {
-    @apply fixed left-4 top-4 z-50 -translate-y-24 rounded-control bg-ink px-4 py-3 text-sm font-bold text-white no-underline transition-transform;
+    @apply fixed left-4 top-4 z-[60] -translate-y-24 rounded-control bg-ink px-4 py-3 text-sm font-semibold text-white no-underline;
+    transition: transform 200ms var(--ease-out);
   }
 
   .skip-link:focus {
     @apply translate-y-0;
   }
 
+  /* As margens da página: todo bloco alinha nestas duas linhas. */
+  .wrap {
+    @apply mx-auto w-full max-w-wrap px-5 sm:px-8;
+  }
+
   .surface {
-    @apply rounded-card border border-line bg-sheet p-5;
+    @apply rounded-card border border-line bg-sheet p-5 shadow-sheet;
   }
 
   .muted {
@@ -79,15 +125,38 @@
   }
 
   .field-label {
-    @apply block text-sm font-bold text-ink;
+    @apply block text-sm font-semibold text-ink;
   }
 
   .field {
-    @apply mt-1 min-h-11 w-full rounded-control border border-line-strong bg-sheet px-3 py-2 font-normal text-ink;
+    @apply mt-1.5 min-h-12 w-full rounded-control border border-line-strong bg-sheet px-3.5 py-2 font-normal text-ink;
+    transition:
+      border-color 150ms ease,
+      box-shadow 150ms ease;
+  }
+
+  .field::placeholder {
+    color: theme("colors.ink.faint");
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .field:hover {
+      border-color: theme("colors.ink.soft");
+    }
+  }
+
+  .field:focus-visible {
+    outline: none;
+    border-color: theme("colors.board.DEFAULT");
+    box-shadow: 0 0 0 4px theme("colors.board.tint");
   }
 
   .field[aria-invalid="true"] {
     @apply border-mark;
+  }
+
+  .field[aria-invalid="true"]:focus-visible {
+    box-shadow: 0 0 0 4px theme("colors.mark.tint");
   }
 
   .notice {
@@ -101,6 +170,36 @@
   .notice-error {
     @apply border-mark-line bg-mark-tint text-mark-deep;
   }
+
+  /* Botões: respondem ao toque na hora, encolhendo um pouco. */
+  .btn {
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      color 150ms ease,
+      transform 160ms var(--ease-out);
+  }
+
+  .btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+}
+
+/* Cabeçalho: vidro fosco sobre a página; o fio de baixo aparece ao rolar. */
+.site-header {
+  background: rgb(243 245 241 / 0.82);
+  -webkit-backdrop-filter: saturate(1.6) blur(14px);
+  backdrop-filter: saturate(1.6) blur(14px);
+  box-shadow: 0 1px 0 rgb(15 26 22 / 0);
+  transition: box-shadow 200ms ease;
+}
+
+.site-header[data-scrolled] {
+  box-shadow: 0 1px 0 rgb(15 26 22 / 0.1);
+}
+
+.nav-link {
+  transition: color 150ms ease;
 }
 
 /* Marcas da régua: a única animação que não responde a um clique. */
@@ -120,9 +219,14 @@
   animation-delay: calc(var(--mark-order, 0) * 70ms + 200ms);
 }
 
-/* Barra lateral verde-lousa: o foco em sépia sumiria sobre ela. */
+/* Sobre a lousa escura, o foco e os links passam para o claro. */
 .on-board :focus-visible {
   outline-color: theme("colors.hi.DEFAULT");
+}
+
+.on-board a {
+  color: inherit;
+  text-decoration-color: rgb(255 255 255 / 0.4);
 }
 
 /* Mapa da sala. As medidas em cqw acompanham a largura da cena. */
@@ -226,8 +330,10 @@
   }
 }
 
+/* "Letra maior": corpo ampliado e a Atkinson Hyperlegible, desenhada para leitura difícil. */
 html[data-reading="comfortable"] {
   font-size: 118%;
+  --font-text: "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
 }
 
 html[data-reading="comfortable"] body {
