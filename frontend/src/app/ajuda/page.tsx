@@ -1,173 +1,236 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
+import { SiteFooter } from "../../components/SiteFooter";
 import { SiteHeader } from "../../components/SiteHeader";
 import { buttonClass } from "../../components/ui/Button";
 
 export const metadata: Metadata = { title: "Como usar" };
 
-function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
-  return (
-    <section aria-labelledby={`passo-${n}`} className="mt-10">
-      <h2 id={`passo-${n}`} className="flex items-baseline gap-3 text-xl">
-        <span aria-hidden="true" className="font-display text-2xl font-bold text-board">
-          {n}.
-        </span>
-        {title}
-      </h2>
-      <div className="mt-3 space-y-3 text-ink-soft">{children}</div>
-    </section>
-  );
+function B({ children }: { children: ReactNode }) {
+  return <strong className="font-semibold text-ink">{children}</strong>;
 }
+
+const STEPS: Array<{ id: string; title: string; body: ReactNode }> = [
+  {
+    id: "turma",
+    title: "Crie a turma",
+    body: (
+      <p>
+        Só na primeira vez. Informe nome ou código, série, disciplina, duração da
+        aula (15 a 180 min) e quantos alunos há (1 a 60). Cada turma guarda a
+        própria sala e os próprios alunos. As turmas de exemplo já vêm prontas.
+      </p>
+    ),
+  },
+  {
+    id: "sala",
+    title: "Descreva a sala",
+    body: (
+      <>
+        <p>
+          Confira duração, lotação e barulho, e marque o que a sala tem: quadro
+          branco, material impresso, projetor, internet, tablets, caixa de som e
+          professor de apoio. A lista <B>O que esta sala não permite</B> mostra
+          as regras que o plano vai respeitar.
+        </p>
+        <p>
+          Ao terminar, clique em <B>Salvar ajustes da sala</B>.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "alunos",
+    title: "Cadastre os alunos acompanhados",
+    body: (
+      <>
+        <p>
+          Clique em <B>Adicionar aluno</B> e siga os quatro passos: o perfil e o
+          que você observa em sala; uma prova corrigida em PDF, PNG ou JPG de até
+          15 MB, se tiver; a conferência do que foi retirado do texto; e salvar.
+        </p>
+        <p>
+          Para ver como funciona sem dados reais, use <B>Usar exemplo fictício</B>{" "}
+          e <B>Usar prova de exemplo</B>.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "material",
+    title: "Envie o material da aula",
+    body: (
+      <p>
+        Arraste o PDF ou clique em <B>Escolher PDF</B>. Servem slides ou apostila
+        com texto selecionável, até 15 MB e 25 páginas. Se preferir, clique em{" "}
+        <B>Usar a aula de exemplo</B>: Matemática do 8º ano, equações do primeiro
+        grau.
+      </p>
+    ),
+  },
+  {
+    id: "teste",
+    title: "Teste a aula",
+    body: (
+      <p>
+        Clique em <B>Testar aula</B>. O andamento passa por quatro etapas: nomes e
+        documentos retirados, alunos e turma lendo a aula, plano conferido com a
+        sala e plano pronto. O botão <B>Cancelar teste</B> interrompe a qualquer
+        momento.
+      </p>
+    ),
+  },
+  {
+    id: "resultado",
+    title: "Leia o resultado",
+    body: (
+      <dl className="divide-y divide-line border-y border-line">
+        {[
+          [
+            "Plano de aula",
+            "O cronograma e a nota de BNCC, com os botões Copiar roteiro e Baixar roteiro.",
+          ],
+          [
+            "Parecer da turma",
+            "O ritmo previsto, onde cada aluno acompanhado trava e, em cada página, para quem é a ação, o que ela usa, como saber se deu certo e o que fazer se não der.",
+          ],
+          [
+            "Materiais",
+            "As folhas de atividade. Compare a folha-base com a versão de cada aluno, aprove e imprima.",
+          ],
+          [
+            "Pós-aula",
+            "Conte como foi a aula, por texto ou por voz, e decida quais sugestões vão para o PEI.",
+          ],
+        ].map(([name, text]) => (
+          <div key={name} className="grid gap-x-6 gap-y-1 py-4 sm:grid-cols-[11rem_1fr]">
+            <dt className="font-semibold text-ink">{name}</dt>
+            <dd>{text}</dd>
+          </div>
+        ))}
+      </dl>
+    ),
+  },
+  {
+    id: "mudou",
+    title: "Se a sala mudar",
+    body: (
+      <p>
+        Depois de um teste, <B>Ajustar o plano à nova sala</B> aproveita o que os
+        alunos já disseram e troca só o que depende da sala.{" "}
+        <B>Testar do zero na nova sala</B> faz todos lerem a aula de novo.
+      </p>
+    ),
+  },
+];
+
+const NOTES: Array<{ id: string; title: string; items: string[] }> = [
+  {
+    id: "privacidade",
+    title: "Privacidade",
+    items: [
+      "Nomes e documentos saem do texto antes de qualquer IA ler.",
+      "O nome do aluno fica só no seu navegador. O sistema trabalha com um pseudônimo, como Aluno A.",
+      "Quando o sistema pede que você confira o texto, sua confirmação fica registrada.",
+    ],
+  },
+  {
+    id: "limites",
+    title: "Limites desta versão",
+    items: [
+      "O PDF precisa ter texto selecionável. Página escaneada ou manuscrita não é lida.",
+      "A demonstração usa dados fictícios e respostas de exemplo, sem IA externa.",
+      "O teste sugere. Quem decide é o professor.",
+    ],
+  },
+];
 
 export default function AjudaPage() {
   return (
     <>
       <SiteHeader variant="form" />
-      <main id="conteudo" tabIndex={-1} className="mx-auto max-w-3xl px-4 py-10 outline-none sm:px-6 sm:py-14">
-        <h1 className="text-3xl sm:text-4xl">Como submeter uma aula</h1>
-        <p className="mt-3 max-w-measure text-ink-soft">
-          Teste a aula antes de entrar em sala: descreva a sala, cadastre os alunos
-          acompanhados, envie o material e rode o teste. Tudo acontece em{" "}
-          <Link href="/planejar" className="font-bold text-pen underline underline-offset-4">
-            Planejar aula
-          </Link>
-          .
-        </p>
+      <main id="conteudo" tabIndex={-1} className="wrap py-12 outline-none lg:py-20">
+        <div className="grid gap-x-16 gap-y-10 lg:grid-cols-[14rem_minmax(0,44rem)]">
+          <nav
+            aria-label="Nesta página"
+            className="hidden self-start text-sm lg:sticky lg:top-24 lg:block"
+          >
+            <ol className="space-y-1 border-l border-line">
+              {STEPS.map((step, index) => (
+                <li key={step.id}>
+                  <a
+                    href={`#${step.id}`}
+                    className="nav-link -ml-px flex gap-2.5 border-l border-transparent py-1.5 pl-4 text-ink-soft no-underline hover:border-ink hover:text-ink"
+                  >
+                    <span className="tabular-nums text-ink-faint">{index + 1}</span>
+                    {step.title}
+                  </a>
+                </li>
+              ))}
+              {NOTES.map((note) => (
+                <li key={note.id}>
+                  <a
+                    href={`#${note.id}`}
+                    className="nav-link -ml-px block border-l border-transparent py-1.5 pl-4 text-ink-soft no-underline hover:border-ink hover:text-ink"
+                  >
+                    {note.title}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </nav>
 
-        <div className="mt-6 rounded-card border border-board-line bg-board-tint p-4">
-          <p className="font-bold text-board">Resumo em 2 minutos</p>
-          <p className="mt-1 text-ink-soft">
-            Escolha a sala → confira os alunos → envie o PDF da aula →{" "}
-            <strong className="text-ink">Testar aula</strong> → leia o plano página a página.
-          </p>
-        </div>
+          <div>
+            <h1 className="text-3xl lg:text-4xl">Como usar o Isaila</h1>
+            <p className="mt-5 max-w-measure text-lg text-ink-soft">
+              Sete passos, do cadastro da turma ao plano na mão. Tudo acontece em{" "}
+              <Link href="/planejar">Planejar aula</Link>.
+            </p>
+            <p className="mt-4 max-w-measure text-ink-soft">
+              O botão <B>Testar aula</B> libera quando a turma tem a sala salva, ao
+              menos um aluno acompanhado e o material da aula. Enquanto faltar
+              algo, o texto ao lado do botão diz o quê.
+            </p>
 
-        <section aria-labelledby="requisitos" className="mt-10">
-          <h2 id="requisitos" className="text-xl">
-            O que é preciso
-          </h2>
-          <p className="mt-3 text-ink-soft">
-            O botão <strong className="text-ink">Testar aula</strong> só libera quando a turma tem:
-          </p>
-          <ul className="mt-2 list-disc space-y-1 pl-6 text-ink-soft">
-            <li>a <strong className="text-ink">sala</strong> descrita e salva;</li>
-            <li>ao menos <strong className="text-ink">um aluno</strong> acompanhado;</li>
-            <li>o <strong className="text-ink">material</strong> da aula (PDF ou a aula de exemplo).</li>
-          </ul>
-          <p className="mt-2 text-ink-soft">
-            Se faltar algo, o botão fica desabilitado e o texto ao lado diz o que falta.
-          </p>
-        </section>
+            <ol className="mt-14 space-y-12">
+              {STEPS.map((step, index) => (
+                <li key={step.id} id={step.id} className="scroll-mt-24">
+                  <h2 className="flex items-baseline gap-3 text-xl">
+                    <span aria-hidden="true" className="text-base tabular-nums text-ink-faint">
+                      {index + 1}
+                    </span>
+                    {step.title}
+                  </h2>
+                  <div className="mt-3 space-y-3 text-ink-soft">{step.body}</div>
+                </li>
+              ))}
+            </ol>
 
-        <Step n={1} title="Criar a turma (só na primeira vez)">
-          <p>
-            Sem nenhuma turma cadastrada, informe nome ou código, série ou ano, disciplina,
-            duração (15 a 180 min) e a quantidade de alunos (1 a 60). A turma guarda a própria
-            sala e os próprios alunos. As turmas de exemplo já vêm liberadas.
-          </p>
-        </Step>
+            {NOTES.map((note) => (
+              <section key={note.id} id={note.id} className="mt-14 scroll-mt-24">
+                <h2 className="text-xl">{note.title}</h2>
+                <ul className="mt-3 space-y-2 text-ink-soft">
+                  {note.items.map((item) => (
+                    <li key={item} className="flex gap-3">
+                      <span aria-hidden="true" className="mt-[0.7em] h-px w-3 shrink-0 bg-line-strong" />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
 
-        <Step n={2} title="Contexto da sala">
-          <p>
-            Revise duração e lotação, o barulho (baixo, moderado ou alto) e o que a sala tem:
-            quadro branco, material impresso, projetor, internet, tablets individuais, caixa de som
-            e assistente ou professor de apoio. Ao lado, <em>O que esta sala não permite</em> mostra
-            as regras que o plano é obrigado a respeitar.
-          </p>
-          <p>Depois de alterar, clique em <strong className="text-ink">Salvar ajustes da sala</strong>.</p>
-        </Step>
-
-        <Step n={3} title="Alunos acompanhados">
-          <p>
-            Clique em <strong className="text-ink">Adicionar aluno</strong>. O assistente tem quatro
-            passos: <strong className="text-ink">Perfil</strong> (escolha o perfil, escreva o que observa
-            em sala e os gatilhos sensoriais), <strong className="text-ink">Prova</strong> (PDF, PNG ou JPG
-            até 15 MB; opcional), <strong className="text-ink">Privacidade</strong> (confira o que foi
-            retirado e marque a caixa se o sistema pedir) e <strong className="text-ink">Salvar</strong>.
-          </p>
-          <p>
-            Para só ver como funciona, use <strong className="text-ink">Usar exemplo fictício</strong> e{" "}
-            <strong className="text-ink">Usar prova de exemplo (dados fictícios)</strong>. O nome real
-            nunca é enviado à IA nem gravado no banco.
-          </p>
-        </Step>
-
-        <Step n={4} title="Material da aula">
-          <p>
-            Arraste o PDF ou clique em <strong className="text-ink">Escolher PDF</strong>: slides ou
-            apostila com texto selecionável, até 15 MB e 25 páginas. Ou use{" "}
-            <strong className="text-ink">Usar a aula de exemplo</strong> (Matemática do 8º ano:
-            equações do primeiro grau).
-          </p>
-        </Step>
-
-        <Step n={5} title="Testar aula">
-          <p>
-            Clique em <strong className="text-ink">Testar aula</strong>. O progresso mostra quatro etapas:
-            nomes e documentos retirados; alunos e turma leem a aula; plano conferido com a sala;
-            plano pronto. Dá para <strong className="text-ink">Cancelar teste</strong> a qualquer momento.
-          </p>
-        </Step>
-
-        <Step n={6} title="Ler o resultado">
-          <p>O resultado aparece em quatro blocos:</p>
-          <ul className="list-disc space-y-1 pl-6">
-            <li>
-              <strong className="text-ink">Plano de aula</strong> — cronograma e nota de BNCC, com
-              <em> Copiar roteiro</em> e <em>Baixar roteiro</em>.
-            </li>
-            <li>
-              <strong className="text-ink">Parecer da turma</strong> — o ritmo previsto, onde cada aluno
-              acompanhado encontra atrito e cada página anotada com <em>Para, Usa, Deu certo se</em> e{" "}
-              <em>Se não der</em>.
-            </li>
-            <li>
-              <strong className="text-ink">Materiais</strong> — as atividades e suas folhas: compare a
-              folha-base com a versão personalizada, aprove e imprima a cópia do aluno.
-            </li>
-            <li>
-              <strong className="text-ink">Pós-aula</strong> — conte como foi a aula, por texto ou fala,
-              e decida as sugestões para o PEI.
-            </li>
-          </ul>
-        </Step>
-
-        <Step n={7} title="Mudou a sala?">
-          <p>
-            Depois de um teste, você pode <strong className="text-ink">Ajustar o plano à nova sala</strong>{" "}
-            (reaproveita o parecer dos alunos) ou <strong className="text-ink">Testar do zero na nova sala</strong>.
-          </p>
-        </Step>
-
-        <section aria-labelledby="privacidade" className="mt-10">
-          <h2 id="privacidade" className="text-xl">
-            Privacidade
-          </h2>
-          <ul className="mt-3 list-disc space-y-1 pl-6 text-ink-soft">
-            <li>Nomes e documentos são retirados antes de qualquer IA ler o texto.</li>
-            <li>O nome do aluno fica só no seu navegador; o sistema usa um pseudônimo (Aluno A, Aluno B…).</li>
-            <li>A conferência de privacidade fica registrada quando o sistema pede revisão.</li>
-          </ul>
-        </section>
-
-        <section aria-labelledby="limites" className="mt-10">
-          <h2 id="limites" className="text-xl">
-            Limites desta versão
-          </h2>
-          <ul className="mt-3 list-disc space-y-1 pl-6 text-ink-soft">
-            <li>O PDF precisa ter texto selecionável; manuscrito escaneado não é lido.</li>
-            <li>A demo usa dados fictícios e o modo demonstração (respostas de exemplo, sem IA externa).</li>
-            <li>A decisão final é sempre do professor: o teste sugere, não decide.</li>
-          </ul>
-        </section>
-
-        <div className="mt-12 border-t border-line pt-6">
-          <Link href="/planejar" className={buttonClass({ size: "lg" })}>
-            Voltar ao planejamento
-          </Link>
+            <div className="mt-16">
+              <Link href="/planejar" className={buttonClass({ size: "lg" })}>
+                Abrir o planejamento
+              </Link>
+            </div>
+          </div>
         </div>
       </main>
+      <SiteFooter />
     </>
   );
 }
