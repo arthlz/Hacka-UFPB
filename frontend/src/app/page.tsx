@@ -4,29 +4,11 @@ import { SiteHeader } from "../components/SiteHeader";
 import { GuestLink } from "../components/auth/GuestLink";
 import { DemoProvider } from "../components/landing/DemoContext";
 import { HeroStage } from "../components/landing/HeroStage";
+import { Steps } from "../components/landing/Steps";
 import { TwoRooms } from "../components/landing/TwoRooms";
 import { buttonClass } from "../components/ui/Button";
 
 const EXAMPLE_HREF = "/planejar?classroom=cls_restrita&lesson=les_demo_mat";
-
-// Os três passos são a própria sequência do professor: senta, entrega, escreve.
-const STEPS = [
-  {
-    sprite: "professor-sentado",
-    title: "Diga como é a sala",
-    text: "Tempo de aula, número de alunos, barulho e o que existe de recurso: quadro, folhas impressas, projetor, internet. O plano nunca pede o que a sala não tem.",
-  },
-  {
-    sprite: "professor-atividade",
-    title: "Mostre onde cada aluno erra",
-    text: "Envie uma prova corrigida ou escreva o que você observa. Das questões erradas sai um mapa de lacunas com a evidência ao lado. É hipótese de trabalho, não diagnóstico.",
-  },
-  {
-    sprite: "professor-piloto",
-    title: "Envie a aula e teste",
-    text: "Em PDF, até 25 páginas. Os alunos simulados e a turma leem cada página ao mesmo tempo, e em poucos segundos você vê onde cada um se perde.",
-  },
-];
 
 const AUDIENCES = [
   {
@@ -94,32 +76,18 @@ export default function Landing() {
           <section
             id="como-funciona"
             aria-labelledby="como-funciona-titulo"
-            className="mx-auto max-w-6xl scroll-mt-8 px-4 py-14 sm:px-6"
+            className="wrap py-20 lg:py-28"
           >
-            <h2 id="como-funciona-titulo" className="text-2xl">
-              Três passos antes do sinal bater
-            </h2>
-            <ol className="mt-10 grid gap-10 md:grid-cols-3 md:gap-12">
-              {STEPS.map((step, index) => (
-                <li key={step.title} className="border-t-2 border-ink pt-4">
-                  <div className="flex items-end justify-between gap-4">
-                    <span
-                      aria-hidden="true"
-                      className="font-display text-3xl font-bold leading-none text-board"
-                    >
-                      {index + 1}
-                    </span>
-                    <img
-                      src={`/sala/${step.sprite}.png`}
-                      alt=""
-                      className="h-24 w-auto"
-                    />
-                  </div>
-                  <h3 className="mt-4 text-lg">{step.title}</h3>
-                  <p className="mt-2 text-ink-soft">{step.text}</p>
-                </li>
-              ))}
-            </ol>
+            <div className="max-w-2xl">
+              <h2 id="como-funciona-titulo" className="text-2xl lg:text-3xl">
+                Três passos antes do sinal bater
+              </h2>
+              <p className="mt-4 text-lg text-ink-soft">
+                O primeiro você faz uma vez por turma. Os outros dois, a cada
+                aula nova.
+              </p>
+            </div>
+            <Steps />
           </section>
 
           <section
