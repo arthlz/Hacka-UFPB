@@ -56,9 +56,9 @@ export function EntrarForm() {
   };
 
   return (
-    <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-16">
+    <div className="grid gap-x-16 gap-y-12 lg:grid-cols-2">
       <div className="max-w-md">
-        <h1 className="text-2xl sm:text-3xl">Entrar</h1>
+        <h1 className="text-3xl">Entrar</h1>
         <p className="mt-4 text-lg text-ink-soft">
           Use o e-mail e a senha do seu cadastro para abrir o planejamento.
         </p>
@@ -130,14 +130,14 @@ export function EntrarForm() {
                 </p>
               ) : null}
 
-              <Button type="submit" size="lg" isLoading={saving}>
+              <Button type="submit" size="lg" isLoading={saving} className="w-full sm:w-auto sm:min-w-40">
                 Entrar
               </Button>
             </form>
 
-            <p className="mt-6 border-t border-line pt-5 text-ink-soft">
+            <p className="mt-8 text-ink-soft">
               Ainda não tem cadastro?{" "}
-              <Link href="/cadastro" className="font-bold text-mark-deep">
+              <Link href="/cadastro" className="font-semibold">
                 Criar cadastro
               </Link>
               .
@@ -147,7 +147,7 @@ export function EntrarForm() {
 
         {teacher ? null : (
           <div className="mt-8 border-t border-line pt-6">
-            <p className="text-ink-soft">Vai avaliar a demonstração?</p>
+            <p className="text-ink-soft">Avaliando o projeto?</p>
             <GuestLink
               href="/planejar"
               className={buttonClass({ variant: "secondary", size: "lg", className: "mt-3" })}
@@ -160,18 +160,18 @@ export function EntrarForm() {
 
       <aside
         aria-labelledby={id("conta")}
-        className="self-start border-l-[3px] border-board pl-5 lg:mt-24"
+        className="on-board w-full max-w-md self-start rounded-frame bg-board-night p-7 text-white sm:p-9 lg:sticky lg:top-24 lg:justify-self-end"
       >
-        <h2 id={id("conta")} className="text-lg">
+        <h2 id={id("conta")} className="text-xl text-white">
           O que a conta guarda
         </h2>
-        <ul className="mt-4 space-y-4 text-ink-soft">
+        <ul className="mt-5 divide-y divide-white/15 text-white/80 [&>li]:py-3.5 [&>li:first-child]:pt-0 [&>li:last-child]:pb-0">
           <li>
             Seu cadastro, para você entrar em outro computador sem preencher de
             novo.
           </li>
           <li>
-            A senha fica só como um hash. Ninguém no Isaila consegue lê-la.
+            A senha é guardada embaralhada. Ninguém do Isaila consegue ler.
           </li>
           <li>Nada do seu cadastro é enviado a uma IA.</li>
           <li>
