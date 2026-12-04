@@ -4,10 +4,11 @@ import { SiteHeader } from "../components/SiteHeader";
 import { GuestLink } from "../components/auth/GuestLink";
 import { DemoProvider } from "../components/landing/DemoContext";
 import { HeroStage } from "../components/landing/HeroStage";
-import { Steps } from "../components/landing/Steps";
 import { PlanSheet } from "../components/landing/PlanSheet";
 import { PrivacyDemo } from "../components/landing/PrivacyDemo";
+import { Steps } from "../components/landing/Steps";
 import { TwoRooms } from "../components/landing/TwoRooms";
+import { SiteFooter } from "../components/SiteFooter";
 import { buttonClass } from "../components/ui/Button";
 
 const EXAMPLE_HREF = "/planejar?classroom=cls_restrita&lesson=les_demo_mat";
@@ -161,36 +162,42 @@ export default function Landing() {
             </div>
           </section>
 
-          <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-            <h2 className="max-w-3xl text-2xl">
-              Comece pela próxima aula que você vai dar.
-            </h2>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Link href="/entrar" className={buttonClass({ size: "lg" })}>
-                Entrar
-              </Link>
-              <GuestLink
-                href={EXAMPLE_HREF}
-                className={buttonClass({ size: "lg", variant: "secondary" })}
-              >
-                Testar a aula de exemplo
-              </GuestLink>
+          <section className="wrap py-24 lg:py-32">
+            <div className="grid items-end gap-x-12 gap-y-8 lg:grid-cols-12">
+              <h2 className="text-3xl lg:col-span-7 lg:text-4xl xl:text-[4.25rem] xl:leading-[0.98] xl:tracking-[-0.042em]">
+                Comece pela próxima aula que você vai dar.
+              </h2>
+              <div className="lg:col-span-5 lg:pb-2">
+                <div className="flex flex-wrap gap-3">
+                  <GuestLink
+                    href={EXAMPLE_HREF}
+                    className={buttonClass({ size: "lg", className: "w-full sm:w-auto" })}
+                  >
+                    Testar a aula de exemplo
+                  </GuestLink>
+                  <Link
+                    href="/entrar"
+                    className={buttonClass({
+                      size: "lg",
+                      variant: "secondary",
+                      className: "w-full sm:w-auto",
+                    })}
+                  >
+                    Entrar
+                  </Link>
+                </div>
+                <p className="mt-5 max-w-[46ch] text-sm text-ink-soft">
+                  Avaliando o projeto?{" "}
+                  <GuestLink href="/planejar">Entre sem cadastro</GuestLink> ou
+                  veja os agentes{" "}
+                  <GuestLink href="/orquestrar">montarem um plano ao vivo</GuestLink>.
+                </p>
+              </div>
             </div>
-            <p className="mt-4 text-sm text-ink-soft">
-              Vai avaliar a demonstração?{" "}
-              <GuestLink href="/planejar" className="font-bold text-mark-deep">
-                Entrar sem cadastro
-              </GuestLink>
-              .
-            </p>
           </section>
         </DemoProvider>
       </main>
-      <footer className="border-t border-line">
-        <p className="mx-auto max-w-6xl px-4 py-6 text-sm text-ink-soft sm:px-6">
-          Isaila. Projeto do Hackathon UFPB, trilha de educação inclusiva.
-        </p>
-      </footer>
+      <SiteFooter />
     </>
   );
 }
