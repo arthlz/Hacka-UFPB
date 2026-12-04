@@ -5,6 +5,7 @@ import { GuestLink } from "../components/auth/GuestLink";
 import { DemoProvider } from "../components/landing/DemoContext";
 import { HeroStage } from "../components/landing/HeroStage";
 import { Steps } from "../components/landing/Steps";
+import { PlanSheet } from "../components/landing/PlanSheet";
 import { TwoRooms } from "../components/landing/TwoRooms";
 import { buttonClass } from "../components/ui/Button";
 
@@ -13,15 +14,15 @@ const EXAMPLE_HREF = "/planejar?classroom=cls_restrita&lesson=les_demo_mat";
 const AUDIENCES = [
   {
     who: "Quem dá a aula",
-    text: "Sai com o que fazer em cada página, quanto tempo reservar e como saber se deu certo. Tudo cabe em uma folha impressa.",
+    text: "Entra em sala com o que fazer em cada página e quanto tempo reservar.",
   },
   {
     who: "AEE e professores de apoio",
-    text: "Recebem, por aluno, a lacuna vista na prova, onde ele travou nesta aula e a adaptação combinada, prontos para entrar no PEI.",
+    text: "Recebem, por aluno, a lacuna vista na prova, onde ele travou e a adaptação combinada, prontas para o PEI.",
   },
   {
     who: "Coordenação e gestão",
-    text: "Têm um registro do que foi adaptado, para quem e com qual recurso, sem depender de equipamento novo na escola.",
+    text: "Têm o registro do que foi adaptado, para quem e com qual recurso, sem comprar equipamento.",
   },
 ];
 
@@ -111,20 +112,28 @@ export default function Landing() {
           </section>
 
           <section
-            aria-labelledby="para-quem-titulo"
-            className="mx-auto max-w-6xl px-4 py-14 sm:px-6"
+            id="plano"
+            aria-labelledby="plano-titulo"
+            className="wrap grid items-center gap-x-16 gap-y-12 py-20 lg:grid-cols-2 lg:py-28"
           >
-            <h2 id="para-quem-titulo" className="text-2xl">
-              Para quem trabalha com a turma
-            </h2>
-            <dl className="mt-8 grid gap-8 md:grid-cols-3 md:gap-10">
-              {AUDIENCES.map((item) => (
-                <div key={item.who}>
-                  <dt className="text-lg font-bold">{item.who}</dt>
-                  <dd className="mt-2 text-ink-soft">{item.text}</dd>
-                </div>
-              ))}
-            </dl>
+            <PlanSheet />
+            <div className="order-first lg:order-none">
+              <h2 id="plano-titulo" className="text-2xl lg:text-3xl">
+                O plano cabe em uma folha
+              </h2>
+              <p className="mt-4 max-w-measure text-lg text-ink-soft">
+                Numa sala sem projetor, o plano precisa sair no papel. Cada linha
+                diz o minuto, o que fazer, para quem e como saber se deu certo.
+              </p>
+              <dl className="mt-10 max-w-measure divide-y divide-line border-y border-line">
+                {AUDIENCES.map((item) => (
+                  <div key={item.who} className="py-5">
+                    <dt className="font-semibold">{item.who}</dt>
+                    <dd className="mt-1 text-ink-soft">{item.text}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
           </section>
 
           <section
