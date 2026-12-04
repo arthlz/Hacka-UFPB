@@ -6,6 +6,7 @@ import { DemoProvider } from "../components/landing/DemoContext";
 import { HeroStage } from "../components/landing/HeroStage";
 import { Steps } from "../components/landing/Steps";
 import { PlanSheet } from "../components/landing/PlanSheet";
+import { PrivacyDemo } from "../components/landing/PrivacyDemo";
 import { TwoRooms } from "../components/landing/TwoRooms";
 import { buttonClass } from "../components/ui/Button";
 
@@ -139,55 +140,24 @@ export default function Landing() {
           <section
             id="privacidade"
             aria-labelledby="privacidade-titulo"
-            className="scroll-mt-8 border-y border-line bg-paper-dim py-14"
+            className="bg-paper-dim py-20 lg:py-28"
           >
-            <div className="mx-auto grid max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-2">
+            <div className="wrap grid items-center gap-x-16 gap-y-10 lg:grid-cols-2">
               <div>
-                <h2 id="privacidade-titulo" className="text-2xl">
+                <h2 id="privacidade-titulo" className="text-2xl lg:text-3xl">
                   O nome do aluno não chega à IA
                 </h2>
-                <p className="mt-4 max-w-measure text-ink-soft">
+                <p className="mt-4 max-w-measure text-lg text-ink-soft">
                   Antes de qualquer IA ler uma prova ou uma observação, nome, CPF,
-                  matrícula e escola são retirados do texto. Você vê o antes e o
-                  depois, e só segue quando confirmar.
+                  matrícula e escola saem do texto. Você vê o antes e o depois, e
+                  só segue quando confirmar.
                 </p>
                 <p className="mt-4 max-w-measure text-ink-soft">
-                  As sugestões são geradas por IA e descrevem barreiras da aula,
-                  nunca um diagnóstico. A decisão final é de quem dá a aula.
+                  As sugestões descrevem barreiras da aula, nunca um diagnóstico.
+                  A decisão final é de quem dá a aula.
                 </p>
               </div>
-              <figure className="self-start rounded-card border border-line bg-sheet p-5">
-                <figcaption className="text-sm font-bold">
-                  O que acontece com uma observação sua
-                </figcaption>
-                <dl className="mt-3 space-y-3 text-base">
-                  <div>
-                    <dt className="text-sm text-ink-soft">Você escreve</dt>
-                    <dd className="mt-1">
-                      Estudante:{" "}
-                      <span
-                        aria-hidden="true"
-                        className="inline-block h-[1.1em] w-28 translate-y-[0.2em] rounded-sm bg-ink"
-                      />
-                      <span className="sr-only">(nome completo do aluno)</span>,
-                      CPF{" "}
-                      <span
-                        aria-hidden="true"
-                        className="inline-block h-[1.1em] w-32 translate-y-[0.2em] rounded-sm bg-ink"
-                      />
-                      <span className="sr-only">(número do CPF)</span>. Perde o foco
-                      após 4 linhas de texto sem pausa.
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-sm text-ink-soft">A IA recebe</dt>
-                    <dd className="mt-1">
-                      Estudante: <mark>Aluno D</mark>, CPF <mark>removido</mark>.
-                      Perde o foco após 4 linhas de texto sem pausa.
-                    </dd>
-                  </div>
-                </dl>
-              </figure>
+              <PrivacyDemo />
             </div>
           </section>
 

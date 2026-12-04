@@ -264,6 +264,49 @@
   }
 }
 
+/*
+ * Privacidade: a tarja cobre o dado e o marca-texto passa pelo substituto, uma
+ * vez, quando o quadro entra na tela. Sem script o quadro já aparece pronto.
+ */
+.redact {
+  display: inline-block;
+  height: 1.05em;
+  transform: translateY(0.18em);
+  border-radius: 3px;
+  background: theme("colors.ink.DEFAULT");
+}
+
+mark.stroke {
+  background: linear-gradient(theme("colors.hi.DEFAULT"), theme("colors.hi.DEFAULT")) no-repeat left
+    center / 100% 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .privacy-demo[data-armed]:not([data-seen]) .redact {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  .privacy-demo[data-armed]:not([data-seen]) mark.stroke {
+    background-size: 0% 100%;
+  }
+
+  .privacy-demo .redact {
+    transition: clip-path 520ms var(--ease-in-out);
+  }
+
+  .privacy-demo .redact:nth-of-type(3) {
+    transition-delay: 160ms;
+  }
+
+  .privacy-demo mark.stroke {
+    transition: background-size 560ms var(--ease-in-out) 620ms;
+  }
+
+  .privacy-demo mark.stroke:last-of-type {
+    transition-delay: 800ms;
+  }
+}
+
 .ruler-slot {
   transition:
     background-color 180ms ease,
